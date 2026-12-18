@@ -309,9 +309,7 @@ public abstract class TileEntityExtraItemToGasFactory<RECIPE extends MekanismRec
                 continue;
             }
             HashedItem item = entry.getKey();
-            // Note: This isn't based on any limits the slot may have (but we currently don't have any reduced ones
-            // here, so it doesn't matter)
-            int maxStackSize = item.getMaxStackSize();
+            int maxStackSize = item.getMaxStackSize() * 8 << tier.ordinal();
             int numberPerSlot = recipeProcessInfo.totalCount / processCount;
             if (numberPerSlot == maxStackSize) {
                 // If all the slots are already maxed out; short-circuit, no balancing is needed
