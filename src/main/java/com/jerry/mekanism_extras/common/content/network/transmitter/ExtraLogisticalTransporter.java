@@ -1,11 +1,11 @@
 package com.jerry.mekanism_extras.common.content.network.transmitter;
 
 import com.jerry.mekanism_extras.MekanismExtras;
-import com.jerry.mekanism_extras.api.IMixinLogisticalTransporterBase;
 import com.jerry.mekanism_extras.common.network.to_client.ExtraPacketTransporterUpdate;
 import com.jerry.mekanism_extras.common.tier.transmitter.TPTier;
 import com.jerry.mekanism_extras.common.tile.transmitter.ExtraTileEntityTransmitter;
 import com.jerry.mekanism_extras.common.util.ExtraTransporterUtils;
+import com.jerry.mekanism_extras.mixin.LogisticalTransporterBaseAccessor;
 
 import mekanism.api.NBTConstants;
 import mekanism.api.providers.IBlockProvider;
@@ -60,8 +60,18 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
         super(tile, Attribute.getTier(blockProvider, TransporterTier.class));
     }
 
+    @Override
     public TransporterTier getTier() {
         return this.tier;
+    }
+
+    @Override
+    public double getCost() {
+        int speed = TPTier.getSpeed(tier);
+        if (speed <= 0) {
+            throw new IllegalStateException("Logistical transporter speeds must be positive");
+        }
+        return TransporterTier.ULTIMATE.getSpeed() / (double) speed;
     }
 
     public InteractionResult onConfigure(Player player, Direction side) {
@@ -222,6 +232,7 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
             }
             if (!transit.isEmpty()) {
                 InventoryNetwork network = getTransmitterNetwork();
+                LogisticalTransporterBaseAccessor accessor = (LogisticalTransporterBaseAccessor) this;
                 // Update stack positions
                 IntSet deletes = new IntOpenHashSet();
                 // Note: Our calls to getTileEntity are not done with a chunkMap as we don't tend to have that many
@@ -232,8 +243,8 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
                 for (Int2ObjectMap.Entry<TransporterStack> entry : transit.int2ObjectEntrySet()) {
                     int stackId = entry.getIntKey();
                     TransporterStack stack = entry.getValue();
-                    if (!stack.initiatedPath && this instanceof IMixinLogisticalTransporterBase mixLog) {
-                        if (stack.itemStack.isEmpty() || !mixLog.mekanismExtras$getRecalculate(stackId, stack, null)) {
+                    if (!stack.initiatedPath) {
+                        if (stack.itemStack.isEmpty() || !accessor.mekanismExtras$recalculate(stackId, stack, null)) {
                             deletes.add(stackId);
                             continue;
                         }
@@ -254,8 +265,9 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
                                 if (!stack.isFinal(this)) {
                                     LogisticalTransporterBase transmitter = network.getTransmitter(next);
                                     if (stack.canInsertToTransporter(transmitter, stack.getSide(this), this)) {
-                                        if (transmitter instanceof IMixinLogisticalTransporterBase mixTransmitter)
-                                            mixTransmitter.mekanismExtras$getEntering(stack, stack.progress % 100);
+                                        if (transmitter instanceof LogisticalTransporterBaseAccessor mixTransmitter) {
+                                            mixTransmitter.mekanismExtras$entityEntering(stack, stack.progress % 100);
+                                        }
                                         deletes.add(stackId);
                                         continue;
                                     }
@@ -287,14 +299,12 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
                                 }
                             }
                         }
-                        if (this instanceof IMixinLogisticalTransporterBase mixLog) {
-                            if (!mixLog.mekanismExtras$getRecalculate(stackId, stack, prevSet)) {
-                                deletes.add(stackId);
-                            } else if (prevSet == null) {
-                                stack.progress = 50;
-                            } else {
-                                stack.progress = 0;
-                            }
+                        if (!accessor.mekanismExtras$recalculate(stackId, stack, prevSet)) {
+                            deletes.add(stackId);
+                        } else if (prevSet == null) {
+                            stack.progress = 50;
+                        } else {
+                            stack.progress = 0;
                         }
                     } else if (prevProgress < 50 && stack.progress >= 50) {
                         boolean tryRecalculate;
@@ -322,10 +332,8 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
                                 tryRecalculate = !stack.canInsertToTransporter(nextTransmitter, stack.getSide(this), this);
                             }
                         }
-                        if (this instanceof IMixinLogisticalTransporterBase mixLog) {
-                            if (tryRecalculate && !mixLog.mekanismExtras$getRecalculate(stackId, stack, null)) {
-                                deletes.add(stackId);
-                            }
+                        if (tryRecalculate && !accessor.mekanismExtras$recalculate(stackId, stack, null)) {
+                            deletes.add(stackId);
                         }
                     }
                 }
