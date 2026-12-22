@@ -1,7 +1,9 @@
 package com.jerry.mekanism_extras.client.gui;
 
 import com.jerry.mekanism_extras.MekanismExtras;
+import com.jerry.mekanism_extras.client.gui.GuiReinforcedMatrixTab.MatrixTab;
 import com.jerry.mekanism_extras.common.network.to_server.ExtraPacketGuiButtonPress;
+import com.jerry.mekanism_extras.common.network.to_server.ExtraPacketGuiButtonPress.ClickedTileButton;
 import com.jerry.mekanism_extras.common.tile.multiblock.TileEntityReinforcedInductionCasing;
 
 import mekanism.api.text.ILangEntry;
@@ -9,14 +11,15 @@ import mekanism.client.SpecialColors;
 import mekanism.client.gui.IGuiWrapper;
 import mekanism.client.gui.element.tab.GuiTabElementType;
 import mekanism.client.gui.element.tab.TabType;
-import mekanism.client.render.lib.ColorAtlas;
+import mekanism.client.render.lib.ColorAtlas.ColorRegistryObject;
 import mekanism.common.MekanismLang;
 import mekanism.common.util.MekanismUtils;
+import mekanism.common.util.MekanismUtils.ResourceType;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-public class GuiReinforcedMatrixTab extends GuiTabElementType<TileEntityReinforcedInductionCasing, GuiReinforcedMatrixTab.MatrixTab> {
+public class GuiReinforcedMatrixTab extends GuiTabElementType<TileEntityReinforcedInductionCasing, MatrixTab> {
 
     public GuiReinforcedMatrixTab(IGuiWrapper gui, TileEntityReinforcedInductionCasing tile, MatrixTab type) {
         super(gui, tile, type);
@@ -24,15 +27,15 @@ public class GuiReinforcedMatrixTab extends GuiTabElementType<TileEntityReinforc
 
     public enum MatrixTab implements TabType<TileEntityReinforcedInductionCasing> {
 
-        MAIN("energy.png", MekanismLang.MAIN_TAB, ExtraPacketGuiButtonPress.ClickedTileButton.TAB_MAIN, SpecialColors.TAB_MULTIBLOCK_MAIN),
-        STAT("stats.png", MekanismLang.MATRIX_STATS, ExtraPacketGuiButtonPress.ClickedTileButton.TAB_STATS, SpecialColors.TAB_MULTIBLOCK_STATS);
+        MAIN("energy.png", MekanismLang.MAIN_TAB, ClickedTileButton.TAB_MAIN, SpecialColors.TAB_MULTIBLOCK_MAIN),
+        STAT("stats.png", MekanismLang.MATRIX_STATS, ClickedTileButton.TAB_STATS, SpecialColors.TAB_MULTIBLOCK_STATS);
 
-        private final ColorAtlas.ColorRegistryObject colorRO;
-        private final ExtraPacketGuiButtonPress.ClickedTileButton button;
+        private final ColorRegistryObject colorRO;
+        private final ClickedTileButton button;
         private final ILangEntry description;
         private final String path;
 
-        MatrixTab(String path, ILangEntry description, ExtraPacketGuiButtonPress.ClickedTileButton button, ColorAtlas.ColorRegistryObject colorRO) {
+        MatrixTab(String path, ILangEntry description, ClickedTileButton button, ColorRegistryObject colorRO) {
             this.path = path;
             this.description = description;
             this.button = button;
@@ -41,7 +44,7 @@ public class GuiReinforcedMatrixTab extends GuiTabElementType<TileEntityReinforc
 
         @Override
         public ResourceLocation getResource() {
-            return MekanismUtils.getResource(MekanismUtils.ResourceType.GUI, path);
+            return MekanismUtils.getResource(ResourceType.GUI, path);
         }
 
         @Override
@@ -55,7 +58,7 @@ public class GuiReinforcedMatrixTab extends GuiTabElementType<TileEntityReinforc
         }
 
         @Override
-        public ColorAtlas.ColorRegistryObject getTabColor() {
+        public ColorRegistryObject getTabColor() {
             return colorRO;
         }
     }

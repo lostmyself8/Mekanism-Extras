@@ -5,6 +5,7 @@ import com.jerry.mekanism_extras.common.tier.TierColor;
 import com.jerry.mekanism_extras.common.tile.ExtraTileEntityEnergyCube;
 
 import mekanism.client.render.RenderTickHandler;
+import mekanism.client.render.RenderTickHandler.LazyRender;
 import mekanism.client.render.tileentity.ModelTileEntityRenderer;
 import mekanism.common.base.ProfilerConstants;
 import mekanism.common.util.MekanismUtils;
@@ -12,7 +13,7 @@ import mekanism.common.util.MekanismUtils;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,7 +27,7 @@ public class RenderExtraEnergyCube extends ModelTileEntityRenderer<ExtraTileEnti
 
     public static final Axis coreVec = Axis.of(new Vector3f(0.0F, MekanismUtils.ONE_OVER_ROOT_TWO, MekanismUtils.ONE_OVER_ROOT_TWO));
 
-    public RenderExtraEnergyCube(BlockEntityRendererProvider.Context context) {
+    public RenderExtraEnergyCube(Context context) {
         super(context, ExtraModelEnergyCore::new);
     }
 
@@ -34,7 +35,7 @@ public class RenderExtraEnergyCube extends ModelTileEntityRenderer<ExtraTileEnti
     protected void render(ExtraTileEntityEnergyCube tile, float partialTicks, @NotNull PoseStack matrix, @NotNull MultiBufferSource renderer, int light, int overlayLight, @NotNull ProfilerFiller profiler) {
         float energyScale = tile.getEnergyScale();
         Vec3 renderPos = Vec3.atCenterOf(tile.getBlockPos());
-        RenderTickHandler.addTransparentRenderer(ExtraModelEnergyCore.BATCHED_RENDER_TYPE, new RenderTickHandler.LazyRender() {
+        RenderTickHandler.addTransparentRenderer(ExtraModelEnergyCore.BATCHED_RENDER_TYPE, new LazyRender() {
 
             @Override
             public void render(Camera camera, VertexConsumer buffer, PoseStack poseStack, int renderTick, float partialTick, ProfilerFiller profiler) {

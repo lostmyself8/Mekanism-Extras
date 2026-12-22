@@ -7,8 +7,9 @@ import mekanism.common.config.BaseMekanismConfig;
 import mekanism.common.config.value.*;
 
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec.Builder;
 import net.minecraftforge.fluids.FluidType;
-import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.config.ModConfig.Type;
 
 public class GeneratorConfig extends BaseMekanismConfig {
 
@@ -30,7 +31,7 @@ public class GeneratorConfig extends BaseMekanismConfig {
     public final CachedLongValue hohlraumFillRate;
 
     public GeneratorConfig() {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        Builder builder = new Builder();
 
         builder.comment("Mekanism Extras(generator part) Config. This config is synced between server and client.").push("generators_extras");
         energyPerReactorFuel = CachedFloatingLongValue.define(this, builder, "Affects the Injection Rate, Max Temp, and Ignition Temp.",
@@ -76,7 +77,7 @@ public class GeneratorConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ModConfig.Type getConfigType() {
-        return ModConfig.Type.SERVER;
+    public Type getConfigType() {
+        return Type.SERVER;
     }
 }

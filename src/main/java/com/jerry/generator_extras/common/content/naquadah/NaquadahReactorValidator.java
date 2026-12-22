@@ -7,7 +7,13 @@ import com.jerry.generator_extras.common.tile.naquadah.TileEntityNaquadahReactor
 import mekanism.common.MekanismLang;
 import mekanism.common.content.blocktype.BlockType;
 import mekanism.common.lib.math.voxel.VoxelCuboid;
+import mekanism.common.lib.math.voxel.VoxelCuboid.CuboidSide;
+import mekanism.common.lib.math.voxel.VoxelCuboid.WallRelative;
 import mekanism.common.lib.multiblock.*;
+import mekanism.common.lib.multiblock.FormationProtocol.CasingType;
+import mekanism.common.lib.multiblock.FormationProtocol.FormationResult;
+import mekanism.common.lib.multiblock.FormationProtocol.StructureRequirement;
+import mekanism.common.lib.multiblock.Structure.Axis;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;
@@ -32,46 +38,46 @@ public class NaquadahReactorValidator extends CuboidStructureValidator<NaquadahR
     };
 
     @Override
-    protected FormationProtocol.StructureRequirement getStructureRequirement(BlockPos pos) {
-        VoxelCuboid.WallRelative relative = cuboid.getWallRelative(pos);
+    protected StructureRequirement getStructureRequirement(BlockPos pos) {
+        WallRelative relative = cuboid.getWallRelative(pos);
         if (relative.isWall()) {
-            Structure.Axis axis = Structure.Axis.get(cuboid.getSide(pos));
-            Structure.Axis h = axis.horizontal(), v = axis.vertical();
+            Axis axis = Axis.get(cuboid.getSide(pos));
+            Axis h = axis.horizontal(), v = axis.vertical();
             pos = pos.subtract(cuboid.getMinPos());
-            return FormationProtocol.StructureRequirement.REQUIREMENTS[ALLOWED_GRID[h.getCoord(pos)][v.getCoord(pos)]];
+            return StructureRequirement.REQUIREMENTS[ALLOWED_GRID[h.getCoord(pos)][v.getCoord(pos)]];
         }
         return super.getStructureRequirement(pos);
     }
 
     @Override
-    protected FormationProtocol.FormationResult validateFrame(FormationProtocol<NaquadahReactorMultiblockData> ctx, BlockPos pos, BlockState state, FormationProtocol.CasingType type, boolean needsFrame) {
+    protected FormationResult validateFrame(FormationProtocol<NaquadahReactorMultiblockData> ctx, BlockPos pos, BlockState state, CasingType type, boolean needsFrame) {
         boolean isControllerPos = pos.getY() == cuboid.getMaxPos().getY() && pos.getX() == cuboid.getMinPos().getX() + 4 && pos.getZ() == cuboid.getMinPos().getZ() + 4;
         boolean controller = structure.getTile(pos) instanceof TileEntityNaquadahReactorController;
         if (isControllerPos && !controller) {
-            return FormationProtocol.FormationResult.fail(MekanismLang.MULTIBLOCK_INVALID_NO_CONTROLLER);
+            return FormationResult.fail(MekanismLang.MULTIBLOCK_INVALID_NO_CONTROLLER);
         } else if (!isControllerPos && controller) {
-            return FormationProtocol.FormationResult.fail(MekanismLang.MULTIBLOCK_INVALID_CONTROLLER_CONFLICT, true);
+            return FormationResult.fail(MekanismLang.MULTIBLOCK_INVALID_CONTROLLER_CONFLICT, true);
         }
         return super.validateFrame(ctx, pos, state, type, needsFrame);
     }
 
     @Override
-    protected FormationProtocol.CasingType getCasingType(BlockState state) {
+    protected CasingType getCasingType(BlockState state) {
         Block block = state.getBlock();
         if (BlockType.is(block, ExtraGenBlockTypes.NAQUADAH_REACTOR_CASING)) {
-            return FormationProtocol.CasingType.FRAME;
+            return CasingType.FRAME;
         } else if (BlockType.is(block, ExtraGenBlockTypes.NAQUADAH_REACTOR_PORT)) {
-            return FormationProtocol.CasingType.VALVE;
+            return CasingType.VALVE;
         } else if (BlockType.is(block, ExtraGenBlockTypes.NAQUADAH_REACTOR_CONTROLLER,
                 ExtraGenBlockTypes.NAQUADAH_REACTOR_LOGIC_ADAPTER, ExtraGenBlockTypes.LEAD_COATED_LASER_FOCUS_MATRIX)) {
-                    return FormationProtocol.CasingType.OTHER;
+                    return CasingType.OTHER;
                 }
-        return FormationProtocol.CasingType.INVALID;
+        return CasingType.INVALID;
     }
 
     @Override
     public boolean precheck() {
-        cuboid = StructureHelper.fetchCuboid(structure, BOUNDS, BOUNDS, EnumSet.allOf(VoxelCuboid.CuboidSide.class), 120);
+        cuboid = StructureHelper.fetchCuboid(structure, BOUNDS, BOUNDS, EnumSet.allOf(CuboidSide.class), 120);
         return cuboid != null;
     }
 

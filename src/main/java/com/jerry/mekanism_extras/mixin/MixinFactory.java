@@ -7,7 +7,7 @@ import com.jerry.mekanism_extras.common.tier.ExtraFactoryTier;
 import mekanism.api.text.ILangEntry;
 import mekanism.common.content.blocktype.BlockType;
 import mekanism.common.content.blocktype.Factory;
-import mekanism.common.content.blocktype.Machine;
+import mekanism.common.content.blocktype.Machine.FactoryMachine;
 import mekanism.common.tier.FactoryTier;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,7 +25,7 @@ public class MixinFactory extends BlockType {
     }
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void injectFactoryUltimateToAbsolute(Supplier<?> tileEntityRegistrar, Supplier<?> containerRegistrar, Machine.FactoryMachine<?> origMachine, FactoryTier tier, CallbackInfo ci) {
+    private void injectFactoryUltimateToAbsolute(Supplier<?> tileEntityRegistrar, Supplier<?> containerRegistrar, FactoryMachine<?> origMachine, FactoryTier tier, CallbackInfo ci) {
         if (tier == FactoryTier.ULTIMATE) {
             add(new ExtraAttributeUpgradeable(() -> ExtraBlocks.getAdvancedFactory(ExtraFactoryTier.ABSOLUTE, origMachine.getFactoryType())));
         }

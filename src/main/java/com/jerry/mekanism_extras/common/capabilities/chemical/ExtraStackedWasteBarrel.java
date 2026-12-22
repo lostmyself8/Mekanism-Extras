@@ -12,7 +12,7 @@ import mekanism.api.chemical.gas.Gas;
 import mekanism.api.chemical.gas.GasStack;
 import mekanism.api.chemical.gas.IGasHandler;
 import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.chemical.gas.attribute.GasAttributes;
+import mekanism.api.chemical.gas.attribute.GasAttributes.Radiation;
 import mekanism.common.capabilities.chemical.variable.VariableCapacityChemicalTank;
 import mekanism.common.util.WorldUtils;
 
@@ -22,7 +22,7 @@ import java.util.Objects;
 
 public class ExtraStackedWasteBarrel extends VariableCapacityChemicalTank<Gas, GasStack> implements IGasHandler, IGasTank {
 
-    private static final ChemicalAttributeValidator ATTRIBUTE_VALIDATOR = ChemicalAttributeValidator.createStrict(GasAttributes.Radiation.class);
+    private static final ChemicalAttributeValidator ATTRIBUTE_VALIDATOR = ChemicalAttributeValidator.createStrict(Radiation.class);
 
     public static ExtraStackedWasteBarrel create(ExtraTileEntityRadioactiveWasteBarrel tile, @Nullable IContentsListener listener) {
         Objects.requireNonNull(tile, "Radioactive Waste Barrel tile entity cannot be null");

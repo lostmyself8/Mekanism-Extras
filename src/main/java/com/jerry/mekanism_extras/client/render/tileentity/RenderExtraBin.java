@@ -12,9 +12,10 @@ import mekanism.common.util.WorldUtils;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -42,7 +43,7 @@ public class RenderExtraBin extends MekanismTileEntityRenderer<ExtraTileEntityBi
         FAKE_NORMALS = new Matrix3f().set(new Quaternionf().setAngleAxis(0, NORMAL.x, NORMAL.y, NORMAL.z));
     }
 
-    public RenderExtraBin(BlockEntityRendererProvider.Context context) {
+    public RenderExtraBin(Context context) {
         super(context);
     }
 
@@ -152,7 +153,7 @@ public class RenderExtraBin extends MekanismTileEntityRenderer<ExtraTileEntityBi
         int offsetX = (realWidth - requiredWidth) / 2;
         int offsetY = (realHeight - requiredHeight) / 2;
         font.drawInBatch(text, offsetX - (float) realWidth / 2, 1 + offsetY - (float) realHeight / 2, overlayLight,
-                false, matrix.last().pose(), renderer, Font.DisplayMode.POLYGON_OFFSET, 0, light);
+                false, matrix.last().pose(), renderer, DisplayMode.POLYGON_OFFSET, 0, light);
         matrix.popPose();
     }
 }

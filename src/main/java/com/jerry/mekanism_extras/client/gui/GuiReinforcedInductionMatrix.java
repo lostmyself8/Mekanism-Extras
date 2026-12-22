@@ -1,22 +1,21 @@
 package com.jerry.mekanism_extras.client.gui;
 
+import com.jerry.mekanism_extras.client.gui.GuiReinforcedMatrixTab.MatrixTab;
 import com.jerry.mekanism_extras.common.content.matrix.ExtraMatrixMultiblockData;
 import com.jerry.mekanism_extras.common.tile.multiblock.TileEntityReinforcedInductionCasing;
+import com.jerry.mekanism_extras.common.util.text.ExtraEnergyDisplay;
 
-import mekanism.api.math.FloatingLong;
 import mekanism.client.SpecialColors;
 import mekanism.client.gui.GuiMekanismTile;
 import mekanism.client.gui.element.GuiElementHolder;
 import mekanism.client.gui.element.GuiInnerScreen;
 import mekanism.client.gui.element.GuiSideHolder;
 import mekanism.client.gui.element.gauge.GaugeType;
-import mekanism.client.gui.element.gauge.GuiEnergyGauge;
 import mekanism.client.gui.element.slot.GuiSlot;
 import mekanism.client.gui.element.slot.SlotType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.MekanismLang;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
-import mekanism.common.util.text.EnergyDisplay;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -44,30 +43,14 @@ public class GuiReinforcedInductionMatrix extends GuiMekanismTile<TileEntityRein
         addRenderableWidget(new GuiSlot(SlotType.INNER_HOLDER_SLOT, this, 145, 50));
         addRenderableWidget(new GuiInnerScreen(this, 49, 21, 84, 46, () -> {
             ExtraMatrixMultiblockData multiblock = tile.getMultiblock();
-            return List.of(MekanismLang.ENERGY.translate(EnergyDisplay.of(multiblock.getEnergy())),
-                    MekanismLang.CAPACITY.translate(EnergyDisplay.of(multiblock.getStorageCap())),
-                    MekanismLang.MATRIX_INPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(EnergyDisplay.of(multiblock.getLastInput()))),
-                    MekanismLang.MATRIX_OUTPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(EnergyDisplay.of(multiblock.getLastOutput()))));
+            return List.of(MekanismLang.ENERGY.translate(ExtraEnergyDisplay.of(multiblock.getExactEnergy())),
+                    MekanismLang.CAPACITY.translate(ExtraEnergyDisplay.of(multiblock.getExactMaxEnergy())),
+                    MekanismLang.MATRIX_INPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(ExtraEnergyDisplay.of(multiblock.getExactLastInput()))),
+                    MekanismLang.MATRIX_OUTPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(ExtraEnergyDisplay.of(multiblock.getExactLastOutput()))));
         }).spacing(2));
-        addRenderableWidget(new GuiReinforcedMatrixTab(this, tile, GuiReinforcedMatrixTab.MatrixTab.STAT));
-        addRenderableWidget(new GuiEnergyGauge(new GuiEnergyGauge.IEnergyInfoHandler() {
-
-            @Override
-            public FloatingLong getEnergy() {
-                return tile.getMultiblock().getEnergy();
-            }
-
-            @Override
-            public FloatingLong getMaxEnergy() {
-                return tile.getMultiblock().getStorageCap();
-            }
-        }, GaugeType.MEDIUM, this, 7, 16, 34, 56));
-        addRenderableWidget(new GuiEnergyTab(this, () -> {
-            ExtraMatrixMultiblockData multiblock = tile.getMultiblock();
-            return List.of(MekanismLang.STORING.translate(EnergyDisplay.of(multiblock.getEnergy(), multiblock.getStorageCap())),
-                    MekanismLang.MATRIX_INPUT_RATE.translate(EnergyDisplay.of(multiblock.getLastInput())),
-                    MekanismLang.MATRIX_OUTPUT_RATE.translate(EnergyDisplay.of(multiblock.getLastOutput())));
-        }));
+        addRenderableWidget(new GuiReinforcedMatrixTab(this, tile, MatrixTab.STAT));
+        addRenderableWidget(new GuiMatrixEnergyGauge(GaugeType.MEDIUM, this, 7, 16, 34, 56, tile::getMultiblock));
+        addRenderableWidget(new GuiEnergyTab(this, () -> GuiMatrixEnergyGauge.getTabInfo(tile.getMultiblock())));
     }
 
     @Override

@@ -2,6 +2,8 @@ package com.jerry.mekanism_extras.common.tile.factory;
 
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerChemicalTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
 import net.minecraft.world.item.ItemStack;
@@ -20,27 +22,27 @@ public class TileEntityExtraItemStackGasToItemStackFactory$ComputerHandler exten
 
     public static Object extraSlot$getChemicalItem(
                                                    TileEntityExtraItemStackGasToItemStackFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.extraSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.extraSlot));
     }
 
     public static Object gasTank$getChemical(
                                              TileEntityExtraItemStackGasToItemStackFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getStack(subject.gasTank));
+        return helper.convert(ComputerChemicalTankWrapper.getStack(subject.gasTank));
     }
 
     public static Object gasTank$getChemicalCapacity(
                                                      TileEntityExtraItemStackGasToItemStackFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getCapacity(subject.gasTank));
+        return helper.convert(ComputerChemicalTankWrapper.getCapacity(subject.gasTank));
     }
 
     public static Object gasTank$getChemicalNeeded(
                                                    TileEntityExtraItemStackGasToItemStackFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getNeeded(subject.gasTank));
+        return helper.convert(ComputerChemicalTankWrapper.getNeeded(subject.gasTank));
     }
 
     public static Object gasTank$getChemicalFilledPercentage(
                                                              TileEntityExtraItemStackGasToItemStackFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getFilledPercentage(subject.gasTank));
+        return helper.convert(ComputerChemicalTankWrapper.getFilledPercentage(subject.gasTank));
     }
 
     public static Object dumpChemical_0(TileEntityExtraItemStackGasToItemStackFactory subject,

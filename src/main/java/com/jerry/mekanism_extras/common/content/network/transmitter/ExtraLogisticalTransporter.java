@@ -17,7 +17,9 @@ import mekanism.common.content.network.transmitter.LogisticalTransporterBase;
 import mekanism.common.content.transporter.PathfinderCache;
 import mekanism.common.content.transporter.TransporterManager;
 import mekanism.common.content.transporter.TransporterStack;
+import mekanism.common.content.transporter.TransporterStack.Path;
 import mekanism.common.lib.inventory.TransitRequest;
+import mekanism.common.lib.inventory.TransitRequest.TransitResponse;
 import mekanism.common.lib.transmitter.ConnectionType;
 import mekanism.common.tier.TransporterTier;
 import mekanism.common.tile.TileEntityLogisticalSorter;
@@ -37,7 +39,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap.Entry;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import lombok.Getter;
@@ -151,22 +153,22 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
     }
 
     @Override
-    public TransitRequest.TransitResponse insert(BlockEntity outputter, TransitRequest request, @Nullable EnumColor color, boolean doEmit, int min) {
+    public TransitResponse insert(BlockEntity outputter, TransitRequest request, @Nullable EnumColor color, boolean doEmit, int min) {
         return insert(outputter, request, color, doEmit, stack -> stack.recalculatePath(request, this, min, doEmit));
     }
 
     @Override
-    public TransitRequest.TransitResponse insertRR(TileEntityLogisticalSorter outputter, TransitRequest request, @Nullable EnumColor color, boolean doEmit, int min) {
+    public TransitResponse insertRR(TileEntityLogisticalSorter outputter, TransitRequest request, @Nullable EnumColor color, boolean doEmit, int min) {
         return insert(outputter, request, color, doEmit, stack -> stack.recalculateRRPath(request, outputter, this, min, doEmit));
     }
 
     @Override
-    public TransitRequest.TransitResponse insertUnchecked(BlockPos outputterPos, TransitRequest request, @Nullable EnumColor color, boolean doEmit, int min) {
+    public TransitResponse insertUnchecked(BlockPos outputterPos, TransitRequest request, @Nullable EnumColor color, boolean doEmit, int min) {
         return insertUnchecked(outputterPos, color, doEmit, stack -> stack.recalculatePath(request, this, min, doEmit));
     }
 
-    private TransitRequest.TransitResponse insert(BlockEntity outputter, TransitRequest request, @Nullable EnumColor color, boolean doEmit,
-                                                  Function<TransporterStack, TransitRequest.TransitResponse> pathCalculator) {
+    private TransitResponse insert(BlockEntity outputter, TransitRequest request, @Nullable EnumColor color, boolean doEmit,
+                                   Function<TransporterStack, TransitResponse> pathCalculator) {
         BlockPos outputterPos = outputter.getBlockPos();
         Direction from = WorldUtils.sideDifference(getTilePos(), outputterPos);
         if (from != null && canReceiveFrom(from.getOpposite())) {
@@ -178,14 +180,14 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
         return request.getEmptyResponse();
     }
 
-    private TransitRequest.TransitResponse insertUnchecked(BlockPos outputterPos, @Nullable EnumColor color, boolean doEmit,
-                                                           Function<TransporterStack, TransitRequest.TransitResponse> pathCalculator) {
+    private TransitResponse insertUnchecked(BlockPos outputterPos, @Nullable EnumColor color, boolean doEmit,
+                                            Function<TransporterStack, TransitResponse> pathCalculator) {
         TransporterStack stack = createInsertStack(outputterPos, color);
         return updateTransit(doEmit, stack, pathCalculator.apply(stack));
     }
 
     @Contract("_, _, _ -> param3")
-    private TransitRequest.TransitResponse updateTransit(boolean doEmit, TransporterStack stack, TransitRequest.TransitResponse response) {
+    private TransitResponse updateTransit(boolean doEmit, TransporterStack stack, TransitResponse response) {
         if (!response.isEmpty()) {
             stack.itemStack = response.getStack();
             if (doEmit) {
@@ -215,7 +217,7 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
                         TransitRequest request = TransitRequest.anyItem(tile, side.getOpposite(), TPTier.getPullAmount(tier));
                         // There's a stack available to insert into the network...
                         if (!request.isEmpty()) {
-                            TransitRequest.TransitResponse response = insert(tile, request, getColor(), true, 0);
+                            TransitResponse response = insert(tile, request, getColor(), true, 0);
                             if (response.isEmpty()) {
                                 // Insert failed; increment the backoff and calculate delay. Note that we cap retries
                                 // at a max of 40 ticks (2 seconds), which would be 4 consecutive retries
@@ -240,7 +242,7 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
                 // are checking at once from here and given this gets called each tick, it would cause unnecessary
                 // garbage
                 // collection to occur actually causing the tick time to go up slightly.
-                for (Int2ObjectMap.Entry<TransporterStack> entry : transit.int2ObjectEntrySet()) {
+                for (Entry<TransporterStack> entry : transit.int2ObjectEntrySet()) {
                     int stackId = entry.getIntKey();
                     TransporterStack stack = entry.getValue();
                     if (!stack.initiatedPath) {
@@ -272,11 +274,11 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
                                         continue;
                                     }
                                     prevSet = next;
-                                } else if (stack.getPathType() != TransporterStack.Path.NONE) {
+                                } else if (stack.getPathType() != Path.NONE) {
                                     BlockEntity tile = WorldUtils.getTileEntity(getTileWorld(), next);
                                     if (tile != null) {
-                                        TransitRequest.TransitResponse response = TransitRequest.simple(stack.itemStack).addToInventory(tile, stack.getSide(this), 0,
-                                                stack.getPathType() == TransporterStack.Path.HOME);
+                                        TransitResponse response = TransitRequest.simple(stack.itemStack).addToInventory(tile, stack.getSide(this), 0,
+                                                stack.getPathType() == Path.HOME);
                                         if (!response.isEmpty()) {
                                             // We were able to add at least part of the stack to the inventory
                                             ItemStack rejected = response.getRejected();
@@ -309,19 +311,19 @@ public class ExtraLogisticalTransporter extends LogisticalTransporterBase implem
                     } else if (prevProgress < 50 && stack.progress >= 50) {
                         boolean tryRecalculate;
                         if (stack.isFinal(this)) {
-                            TransporterStack.Path pathType = stack.getPathType();
-                            if (pathType == TransporterStack.Path.DEST || pathType == TransporterStack.Path.HOME) {
+                            Path pathType = stack.getPathType();
+                            if (pathType == Path.DEST || pathType == Path.HOME) {
                                 Direction side = stack.getSide(this);
                                 ConnectionType connectionType = getConnectionType(side);
                                 tryRecalculate = connectionType != ConnectionType.NORMAL && connectionType != ConnectionType.PUSH ||
                                         !TransporterUtils.canInsert(WorldUtils.getTileEntity(getTileWorld(), stack.getDest()), stack.color, stack.itemStack,
-                                                side, pathType == TransporterStack.Path.HOME);
+                                                side, pathType == Path.HOME);
                             } else {
-                                tryRecalculate = pathType == TransporterStack.Path.NONE;
+                                tryRecalculate = pathType == Path.NONE;
                             }
                         } else {
                             LogisticalTransporterBase nextTransmitter = network.getTransmitter(stack.getNext(this));
-                            if (nextTransmitter == null && stack.getPathType() == TransporterStack.Path.NONE && stack.getPath().size() == 2) {
+                            if (nextTransmitter == null && stack.getPathType() == Path.NONE && stack.getPath().size() == 2) {
                                 // If there is no next transmitter, and it was an idle path, assume that we are idling
                                 // in a single length transmitter, in which case we only recalculate it at 50 if it
                                 // won't

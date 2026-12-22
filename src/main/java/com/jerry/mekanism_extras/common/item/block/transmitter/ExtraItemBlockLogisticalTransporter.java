@@ -12,7 +12,6 @@ import mekanism.common.item.block.ItemBlockMekanism;
 import mekanism.common.tier.TransporterTier;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -25,7 +24,7 @@ import javax.annotation.Nonnull;
 public class ExtraItemBlockLogisticalTransporter extends ItemBlockMekanism<ExtraBlockLogisticalTransporter> {
 
     public ExtraItemBlockLogisticalTransporter(ExtraBlockLogisticalTransporter block) {
-        super(block, new Item.Properties());
+        super(block, new Properties());
     }
 
     @Nonnull

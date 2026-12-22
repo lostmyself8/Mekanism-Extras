@@ -5,7 +5,8 @@ import mekanism.common.config.BaseMekanismConfig;
 import mekanism.common.config.value.CachedFloatingLongValue;
 
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.common.ForgeConfigSpec.Builder;
+import net.minecraftforge.fml.config.ModConfig.Type;
 
 public class ExtraUsageConfig extends BaseMekanismConfig {
 
@@ -14,7 +15,7 @@ public class ExtraUsageConfig extends BaseMekanismConfig {
     public final CachedFloatingLongValue advanceElectricPump;
 
     public ExtraUsageConfig() {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        Builder builder = new Builder();
         builder.comment("Machine Energy Usage Config. This config is synced from server to client.").push("usage");
 
         advanceElectricPump = CachedFloatingLongValue.define(this, builder, "Energy per operation tick (Joules).", "advanceElectricPump",
@@ -35,8 +36,8 @@ public class ExtraUsageConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ModConfig.Type getConfigType() {
-        return ModConfig.Type.SERVER;
+    public Type getConfigType() {
+        return Type.SERVER;
     }
 
     @Override

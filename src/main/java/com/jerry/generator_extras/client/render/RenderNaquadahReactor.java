@@ -12,7 +12,7 @@ import mekanism.client.render.tileentity.RenderEnergyCube;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +27,7 @@ public class RenderNaquadahReactor extends MultiblockTileEntityRenderer<Naquadah
     private static final double SCALE = 100_000_000;
     private final ModelEnergyCore core;
 
-    public RenderNaquadahReactor(BlockEntityRendererProvider.Context context) {
+    public RenderNaquadahReactor(Context context) {
         super(context);
         core = new ModelEnergyCore(context.getModelSet());
     }

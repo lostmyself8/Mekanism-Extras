@@ -68,6 +68,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.IntSupplier;
 
@@ -374,7 +375,7 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
             // If all input slots are empty, just exit
             return;
         }
-        for (Map.Entry<HashedItem, PRCRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<HashedItem, PRCRecipeProcessInfo> entry : processes.entrySet()) {
             PRCRecipeProcessInfo recipeProcessInfo = entry.getValue();
             if (recipeProcessInfo.lazyMinPerSlot == null) {
                 // If we don't have a lazy initializer for our minPerSlot setup, that means that there is
@@ -407,7 +408,7 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
     }
 
     private void addEmptySlotsAsTargets(Map<HashedItem, PRCRecipeProcessInfo> processes, List<PRCProcessInfo> emptyProcesses) {
-        for (Map.Entry<HashedItem, PRCRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<HashedItem, PRCRecipeProcessInfo> entry : processes.entrySet()) {
             PRCRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int minPerSlot = recipeProcessInfo.getMinPerSlot();
             int maxSlots = recipeProcessInfo.totalCount / minPerSlot;
@@ -450,7 +451,7 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
     }
 
     private void distributeItems(Map<HashedItem, PRCRecipeProcessInfo> processes) {
-        for (Map.Entry<HashedItem, PRCRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<HashedItem, PRCRecipeProcessInfo> entry : processes.entrySet()) {
             PRCRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int processCount = recipeProcessInfo.processes.size();
             if (processCount == 1) {

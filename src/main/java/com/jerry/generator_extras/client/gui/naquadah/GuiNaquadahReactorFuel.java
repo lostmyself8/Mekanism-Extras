@@ -1,7 +1,9 @@
 package com.jerry.generator_extras.client.gui.naquadah;
 
 import com.jerry.generator_extras.client.gui.element.GuiNaquadahReactorTab;
+import com.jerry.generator_extras.client.gui.element.GuiNaquadahReactorTab.NaquadahReactorTab;
 import com.jerry.generator_extras.common.network.to_server.ExtraPacketGeneratorsGuiInteract;
+import com.jerry.generator_extras.common.network.to_server.ExtraPacketGeneratorsGuiInteract.ExtraGeneratorsGuiInteraction;
 import com.jerry.generator_extras.common.tile.naquadah.TileEntityNaquadahReactorController;
 
 import mekanism.client.gui.element.gauge.GaugeType;
@@ -36,8 +38,8 @@ public class GuiNaquadahReactorFuel extends GuiNaquadahReactorInfo {
         addRenderableWidget(new GuiGasGauge(() -> tile.getMultiblock().uraniumTank, () -> tile.getMultiblock().getGasTanks(null), GaugeType.SMALL, this, 133, 64));
         addRenderableWidget(new GuiProgress(() -> tile.getMultiblock().isBurning(), ProgressType.SMALL_RIGHT, this, 47, 76));
         addRenderableWidget(new GuiProgress(() -> tile.getMultiblock().isBurning(), ProgressType.SMALL_LEFT, this, 101, 76));
-        addRenderableWidget(new GuiNaquadahReactorTab(this, tile, GuiNaquadahReactorTab.NaquadahReactorTab.HEAT));
-        addRenderableWidget(new GuiNaquadahReactorTab(this, tile, GuiNaquadahReactorTab.NaquadahReactorTab.STAT));
+        addRenderableWidget(new GuiNaquadahReactorTab(this, tile, NaquadahReactorTab.HEAT));
+        addRenderableWidget(new GuiNaquadahReactorTab(this, tile, NaquadahReactorTab.STAT));
         injectionRateField = addRenderableWidget(new GuiTextField(this, 98, 115, 26, 11));
         injectionRateField.setFocused(true);
         injectionRateField.setInputValidator(InputValidator.DIGIT)
@@ -55,7 +57,7 @@ public class GuiNaquadahReactorFuel extends GuiNaquadahReactorInfo {
 
     private void setInjection() {
         if (!injectionRateField.getText().isEmpty()) {
-            MekanismGenerators.packetHandler().sendToServer(new ExtraPacketGeneratorsGuiInteract(ExtraPacketGeneratorsGuiInteract.ExtraGeneratorsGuiInteraction.INJECTION_RATE, tile, Integer.parseInt(injectionRateField.getText())));
+            MekanismGenerators.packetHandler().sendToServer(new ExtraPacketGeneratorsGuiInteract(ExtraGeneratorsGuiInteraction.INJECTION_RATE, tile, Integer.parseInt(injectionRateField.getText())));
             injectionRateField.setText("");
         }
     }

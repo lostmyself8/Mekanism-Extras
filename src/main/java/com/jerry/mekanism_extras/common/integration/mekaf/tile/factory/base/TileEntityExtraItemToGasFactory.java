@@ -47,6 +47,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.IntSupplier;
 
@@ -225,7 +226,7 @@ public abstract class TileEntityExtraItemToGasFactory<RECIPE extends MekanismRec
             // If all input slots are empty, just exit
             return;
         }
-        for (Map.Entry<HashedItem, ItemToGasRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<HashedItem, ItemToGasRecipeProcessInfo> entry : processes.entrySet()) {
             ItemToGasRecipeProcessInfo recipeProcessInfo = entry.getValue();
             if (recipeProcessInfo.lazyMinPerSlot == null) {
                 // If we don't have a lazy initializer for our minPerSlot setup, that means that there is
@@ -258,7 +259,7 @@ public abstract class TileEntityExtraItemToGasFactory<RECIPE extends MekanismRec
     }
 
     private void addEmptySlotsAsTargets(Map<HashedItem, ItemToGasRecipeProcessInfo> processes, List<ItemToGasProcessInfo> emptyProcesses) {
-        for (Map.Entry<HashedItem, ItemToGasRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<HashedItem, ItemToGasRecipeProcessInfo> entry : processes.entrySet()) {
             ItemToGasRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int minPerSlot = recipeProcessInfo.getMinPerSlot();
             int maxSlots = recipeProcessInfo.totalCount / minPerSlot;
@@ -301,7 +302,7 @@ public abstract class TileEntityExtraItemToGasFactory<RECIPE extends MekanismRec
     }
 
     private void distributeItems(Map<HashedItem, ItemToGasRecipeProcessInfo> processes) {
-        for (Map.Entry<HashedItem, ItemToGasRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<HashedItem, ItemToGasRecipeProcessInfo> entry : processes.entrySet()) {
             ItemToGasRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int processCount = recipeProcessInfo.processes.size();
             if (processCount == 1) {

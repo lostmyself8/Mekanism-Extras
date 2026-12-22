@@ -161,7 +161,7 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
             recheckAllRecipeErrors[i] = TileEntityRecipeMachine.shouldRecheckAllErrors(this);
         }
 
-        errorTracker = new TileEntityExtraAdvancedFactoryBase.ErrorTracker(errorTypes, globalErrorTypes, tier.processes);
+        errorTracker = new ErrorTracker(errorTypes, globalErrorTypes, tier.processes);
     }
 
     protected void addSupported(TransmissionType... types) {

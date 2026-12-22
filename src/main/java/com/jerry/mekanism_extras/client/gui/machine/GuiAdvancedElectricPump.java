@@ -12,7 +12,7 @@ import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.MekanismLang;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
-import mekanism.common.inventory.warning.WarningTracker;
+import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.util.text.EnergyDisplay;
 import mekanism.common.util.text.TextUtils;
 
@@ -55,12 +55,12 @@ public class GuiAdvancedElectricPump extends GuiMekanismTile<TileEntityAdvancedE
         }));
         addRenderableWidget(new GuiDownArrow(this, 32, 39));
         addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), 164, 15))
-                .warning(WarningTracker.WarningType.NOT_ENOUGH_ENERGY, () -> {
+                .warning(WarningType.NOT_ENOUGH_ENERGY, () -> {
                     MachineEnergyContainer<TileEntityAdvancedElectricPump> energyContainer = tile.getEnergyContainer();
                     return energyContainer.getEnergyPerTick().greaterThan(energyContainer.getEnergy());
                 });
         addRenderableWidget(new GuiFluidGauge(() -> tile.fluidTank, () -> tile.getFluidTanks(null), GaugeType.STANDARD, this, 6, 13))
-                .warning(WarningTracker.WarningType.NO_SPACE_IN_OUTPUT, () -> tile.fluidTank.getNeeded() < tile.estimateIncrementAmount());
+                .warning(WarningType.NO_SPACE_IN_OUTPUT, () -> tile.fluidTank.getNeeded() < tile.estimateIncrementAmount());
         // TODO: Eventually we may want to consider showing a warning if the block under the pump is of the wrong type
         // or there wasn't a valid spot to suck
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::usedEnergy));

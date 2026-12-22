@@ -12,8 +12,9 @@ import mekanism.api.text.TextComponentUtil;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.block.attribute.AttributeEnergy;
 import mekanism.common.block.attribute.AttributeUpgradeSupport;
-import mekanism.common.block.attribute.Attributes;
+import mekanism.common.block.attribute.Attributes.AttributeSecurity;
 import mekanism.common.capabilities.ItemCapabilityWrapper;
+import mekanism.common.capabilities.ItemCapabilityWrapper.ItemCapability;
 import mekanism.common.capabilities.energy.BasicEnergyContainer;
 import mekanism.common.capabilities.energy.item.RateLimitEnergyHandler;
 import mekanism.common.capabilities.security.item.ItemStackSecurityObject;
@@ -89,8 +90,8 @@ public class ItemBlockMekExtra<BLOCK extends Block> extends BlockItem {
         return super.shouldCauseBlockBreakReset(oldStack, newStack);
     }
 
-    protected void gatherCapabilities(List<ItemCapabilityWrapper.ItemCapability> capabilities, ItemStack stack, CompoundTag nbt) {
-        if (Attribute.has(block, Attributes.AttributeSecurity.class)) {
+    protected void gatherCapabilities(List<ItemCapability> capabilities, ItemStack stack, CompoundTag nbt) {
+        if (Attribute.has(block, AttributeSecurity.class)) {
             capabilities.add(new ItemStackSecurityObject());
         }
         if (exposesEnergyCap(stack)) {
@@ -99,7 +100,7 @@ public class ItemBlockMekExtra<BLOCK extends Block> extends BlockItem {
             if (Attribute.matches(block, AttributeUpgradeSupport.class, attribute -> attribute.supportedUpgrades().contains(Upgrade.ENERGY))) {
                 // If our block supports energy upgrades, make a more dynamically updating cache for our item's max
                 // energy
-                maxEnergy = new ItemBlockMekExtra.UpgradeBasedFloatingLongCache(stack, attributeEnergy::getStorage);
+                maxEnergy = new UpgradeBasedFloatingLongCache(stack, attributeEnergy::getStorage);
             } else {
                 // Otherwise, just return that the max is what the base max is
                 maxEnergy = attributeEnergy::getStorage;
@@ -130,12 +131,12 @@ public class ItemBlockMekExtra<BLOCK extends Block> extends BlockItem {
             // Only expose the capabilities if the required configs are loaded
             return super.initCapabilities(stack, nbt);
         }
-        List<ItemCapabilityWrapper.ItemCapability> capabilities = new ArrayList<>();
+        List<ItemCapability> capabilities = new ArrayList<>();
         gatherCapabilities(capabilities, stack, nbt);
         if (capabilities.isEmpty()) {
             return super.initCapabilities(stack, nbt);
         }
-        return new ItemCapabilityWrapper(stack, capabilities.toArray(ItemCapabilityWrapper.ItemCapability[]::new));
+        return new ItemCapabilityWrapper(stack, capabilities.toArray(ItemCapability[]::new));
     }
 
     private static class UpgradeBasedFloatingLongCache implements FloatingLongSupplier {

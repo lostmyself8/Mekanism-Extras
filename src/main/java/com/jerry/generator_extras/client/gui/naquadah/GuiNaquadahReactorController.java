@@ -1,6 +1,7 @@
 package com.jerry.generator_extras.client.gui.naquadah;
 
 import com.jerry.generator_extras.client.gui.element.GuiNaquadahReactorTab;
+import com.jerry.generator_extras.client.gui.element.GuiNaquadahReactorTab.NaquadahReactorTab;
 import com.jerry.generator_extras.common.content.naquadah.NaquadahReactorMultiblockData;
 import com.jerry.generator_extras.common.tile.naquadah.TileEntityNaquadahReactorController;
 
@@ -10,7 +11,7 @@ import mekanism.client.gui.element.tab.GuiHeatTab;
 import mekanism.common.MekanismLang;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.util.MekanismUtils;
-import mekanism.common.util.UnitDisplayUtils;
+import mekanism.common.util.UnitDisplayUtils.TemperatureUnit;
 import mekanism.common.util.text.EnergyDisplay;
 import mekanism.generators.common.GeneratorsLang;
 
@@ -41,14 +42,14 @@ public class GuiNaquadahReactorController extends GuiMekanismTile<TileEntityNaqu
             }));
             addRenderableWidget(new GuiHeatTab(this, () -> {
                 NaquadahReactorMultiblockData multiblock = tile.getMultiblock();
-                Component transfer = MekanismUtils.getTemperatureDisplay(multiblock.lastTransferLoss, UnitDisplayUtils.TemperatureUnit.KELVIN, false);
-                Component environment = MekanismUtils.getTemperatureDisplay(multiblock.lastEnvironmentLoss, UnitDisplayUtils.TemperatureUnit.KELVIN, false);
+                Component transfer = MekanismUtils.getTemperatureDisplay(multiblock.lastTransferLoss, TemperatureUnit.KELVIN, false);
+                Component environment = MekanismUtils.getTemperatureDisplay(multiblock.lastEnvironmentLoss, TemperatureUnit.KELVIN, false);
                 return List.of(MekanismLang.TRANSFERRED_RATE.translate(transfer), MekanismLang.DISSIPATED_RATE.translate(environment));
             }));
 
-            addRenderableWidget(new GuiNaquadahReactorTab(this, tile, GuiNaquadahReactorTab.NaquadahReactorTab.HEAT));
-            addRenderableWidget(new GuiNaquadahReactorTab(this, tile, GuiNaquadahReactorTab.NaquadahReactorTab.FUEL));
-            addRenderableWidget(new GuiNaquadahReactorTab(this, tile, GuiNaquadahReactorTab.NaquadahReactorTab.STAT));
+            addRenderableWidget(new GuiNaquadahReactorTab(this, tile, NaquadahReactorTab.HEAT));
+            addRenderableWidget(new GuiNaquadahReactorTab(this, tile, NaquadahReactorTab.FUEL));
+            addRenderableWidget(new GuiNaquadahReactorTab(this, tile, NaquadahReactorTab.STAT));
         }
     }
 

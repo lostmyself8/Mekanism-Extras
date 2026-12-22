@@ -15,8 +15,9 @@ import mekanism.common.config.BaseMekanismConfig;
 import mekanism.common.config.value.*;
 
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec.Builder;
 import net.minecraftforge.fluids.FluidType;
-import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.config.ModConfig.Type;
 
 import lombok.Getter;
 
@@ -81,7 +82,7 @@ public class ExtraConfig extends BaseMekanismConfig {
     // public final CachedFloatingLongValue forcefieldGenerator;
 
     public ExtraConfig() {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        Builder builder = new Builder();
         builder.comment("Config").push(MekanismExtras.MOD_ID);
 
         final String noteUC = "Internal buffer in Joules of each 'TIER' universal cable.(long)";
@@ -179,7 +180,7 @@ public class ExtraConfig extends BaseMekanismConfig {
         this.configSpec = builder.build();
     }
 
-    private void addEnergyCubeCategory(ForgeConfigSpec.Builder builder) {
+    private void addEnergyCubeCategory(Builder builder) {
         builder.comment("Energy Cubes").push("energy cube");
         for (ECTier tier : ExtraEnumUtils.ENERGY_CUBE_TIERS) {
             String tierName = tier.getAdvanceTier().getSimpleName();
@@ -194,7 +195,7 @@ public class ExtraConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addFluidTankCategory(ForgeConfigSpec.Builder builder) {
+    private void addFluidTankCategory(Builder builder) {
         builder.comment("Fluid Tanks").push("fluid tanks");
         for (FTTier tier : ExtraEnumUtils.FLUID_TANK_TIERS) {
             String tierName = tier.getAdvanceTier().getSimpleName();
@@ -207,7 +208,7 @@ public class ExtraConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addGasTankCategory(ForgeConfigSpec.Builder builder) {
+    private void addGasTankCategory(Builder builder) {
         builder.comment("Chemical Tanks").push("chemical tanks");
         for (CTTier tier : ExtraEnumUtils.CHEMICAL_TANK_TIERS) {
             String tierName = tier.getAdvanceTier().getSimpleName();
@@ -220,7 +221,7 @@ public class ExtraConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addBinCategory(ForgeConfigSpec.Builder builder) {
+    private void addBinCategory(Builder builder) {
         builder.comment("Bins").push("bins");
         for (BTier tier : ExtraEnumUtils.BIN_TIERS) {
             String tierName = tier.getAdvanceTier().getSimpleName();
@@ -231,7 +232,7 @@ public class ExtraConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addInductionCategory(ForgeConfigSpec.Builder builder) {
+    private void addInductionCategory(Builder builder) {
         builder.comment("Induction").push("induction");
         for (ICTier tier : ExtraEnumUtils.INDUCTION_CELL_TIERS) {
             String tierName = tier.getBaseTier().getSimpleName();
@@ -252,7 +253,7 @@ public class ExtraConfig extends BaseMekanismConfig {
         return MekanismExtras.MOD_ID;
     }
 
-    public ModConfig.Type getConfigType() {
-        return ModConfig.Type.SERVER;
+    public Type getConfigType() {
+        return Type.SERVER;
     }
 }

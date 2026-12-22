@@ -2,6 +2,7 @@ package com.jerry.mekanism_extras.common.integration.mekaf.tile.factory.base;
 
 import mekanism.api.math.FloatingLong;
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +25,7 @@ public class TileEntityExtraAdvancedFactoryBase$ComputerHandler extends Computer
     }
 
     public static Object energySlot$getEnergyItem(TileEntityExtraAdvancedFactoryBase subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.energySlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.energySlot));
     }
 
     public static Object isAutoSortEnabled_0(TileEntityExtraAdvancedFactoryBase subject, BaseComputerHelper helper) throws ComputerException {

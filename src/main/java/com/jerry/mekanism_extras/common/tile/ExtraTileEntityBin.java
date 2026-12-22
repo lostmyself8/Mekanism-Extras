@@ -16,12 +16,12 @@ import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.capabilities.resolver.BasicCapabilityResolver;
 import mekanism.common.integration.computer.ComputerException;
-import mekanism.common.integration.computer.SpecialComputerMethodWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.ComputerMethod;
 import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
 import mekanism.common.inventory.slot.BinInventorySlot;
 import mekanism.common.lib.inventory.TileTransitRequest;
-import mekanism.common.lib.inventory.TransitRequest;
+import mekanism.common.lib.inventory.TransitRequest.TransitResponse;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.upgrade.BinUpgradeData;
 import mekanism.common.upgrade.IUpgradeData;
@@ -54,7 +54,7 @@ public class ExtraTileEntityBin extends TileEntityMekanism implements IConfigura
     private BTier tier;
 
     @Getter
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.class, methodNames = "getStored", docPlaceholder = "bin")
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getStored", docPlaceholder = "bin")
     ExtraBinInventorySlot binSlot;
 
     public ExtraTileEntityBin(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
@@ -91,7 +91,7 @@ public class ExtraTileEntityBin extends TileEntityMekanism implements IConfigura
                 BlockEntity tile = WorldUtils.getTileEntity(getLevel(), getBlockPos().below());
                 TileTransitRequest request = new TileTransitRequest(this, Direction.DOWN);
                 request.addItem(binSlot.getBottomStack(), 0);
-                TransitRequest.TransitResponse response;
+                TransitResponse response;
                 if (tile instanceof ExtraTileEntityLogisticalTransporterBase transporter) {
                     response = transporter.getTransmitter().insert(this, request, transporter.getTransmitter().getColor(), true, 0);
                 } else {

@@ -13,7 +13,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
@@ -26,11 +25,11 @@ public class ExtraBlockOre extends Block implements IHasDescription {
     private String descriptionTranslationKey;
 
     public ExtraBlockOre(ExtraOreType ore) {
-        this(ore, BlockStateHelper.applyLightLevelAdjustments(BlockBehaviour.Properties.of().strength(3, 3).requiresCorrectToolForDrops()
+        this(ore, BlockStateHelper.applyLightLevelAdjustments(Properties.of().strength(3, 3).requiresCorrectToolForDrops()
                 .mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM)));
     }
 
-    public ExtraBlockOre(ExtraOreType ore, BlockBehaviour.Properties properties) {
+    public ExtraBlockOre(ExtraOreType ore, Properties properties) {
         super(properties);
         this.ore = ore;
     }

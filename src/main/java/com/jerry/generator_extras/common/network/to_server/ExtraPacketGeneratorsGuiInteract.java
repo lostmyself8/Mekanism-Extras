@@ -2,6 +2,7 @@ package com.jerry.generator_extras.common.network.to_server;
 
 import com.jerry.generator_extras.common.tile.naquadah.TileEntityNaquadahReactorController;
 import com.jerry.generator_extras.common.tile.naquadah.TileEntityNaquadahReactorLogicAdapter;
+import com.jerry.generator_extras.common.tile.naquadah.TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic;
 
 import mekanism.api.functions.TriConsumer;
 import mekanism.common.network.IMekanismPacket;
@@ -12,7 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkEvent.Context;
 
 public class ExtraPacketGeneratorsGuiInteract implements IMekanismPacket {
 
@@ -39,7 +40,7 @@ public class ExtraPacketGeneratorsGuiInteract implements IMekanismPacket {
     }
 
     @Override
-    public void handle(NetworkEvent.Context context) {
+    public void handle(Context context) {
         Player player = context.getSender();
         if (player != null) {
             TileEntityMekanism tile = WorldUtils.getTileEntity(TileEntityMekanism.class, player.level(), tilePosition);
@@ -69,7 +70,7 @@ public class ExtraPacketGeneratorsGuiInteract implements IMekanismPacket {
         }),
         LOGIC_TYPE((tile, player, extra) -> {
             if (tile instanceof TileEntityNaquadahReactorLogicAdapter logicAdapter) {
-                logicAdapter.setLogicTypeFromPacket(TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic.byIndexStatic((int) Math.round(extra)));
+                logicAdapter.setLogicTypeFromPacket(NaquadahReactorLogic.byIndexStatic((int) Math.round(extra)));
             }
         });
 

@@ -7,6 +7,7 @@ import mekanism.api.text.EnumColor;
 import mekanism.common.content.network.transmitter.LogisticalTransporterBase;
 import mekanism.common.content.transporter.SorterFilter;
 import mekanism.common.lib.inventory.TransitRequest;
+import mekanism.common.lib.inventory.TransitRequest.TransitResponse;
 import mekanism.common.tile.TileEntityLogisticalSorter;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.interfaces.ISustainedData;
@@ -33,7 +34,7 @@ public abstract class MixinTileEntityLogisticalSorter extends TileEntityMekanism
     }
 
     @Inject(method = "emitItemToTransporter", at = @At(value = "HEAD"), cancellable = true)
-    private void emitItemToTransporter(BlockEntity front, TransitRequest request, EnumColor filterColor, int min, CallbackInfoReturnable<TransitRequest.TransitResponse> cir) {
+    private void emitItemToTransporter(BlockEntity front, TransitRequest request, EnumColor filterColor, int min, CallbackInfoReturnable<TransitResponse> cir) {
         if (front instanceof ExtraTileEntityLogisticalTransporterBase transporterBase) {
             LogisticalTransporterBase transporter = transporterBase.getTransmitter();
             if (roundRobin) {

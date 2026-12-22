@@ -6,7 +6,8 @@ import com.jerry.mekanism_extras.common.tile.multiblock.ExtraTileEntityInduction
 
 import mekanism.common.content.blocktype.BlockType;
 import mekanism.common.lib.multiblock.CuboidStructureValidator;
-import mekanism.common.lib.multiblock.FormationProtocol;
+import mekanism.common.lib.multiblock.FormationProtocol.CasingType;
+import mekanism.common.lib.multiblock.FormationProtocol.FormationResult;
 import mekanism.common.util.WorldUtils;
 
 import net.minecraft.core.BlockPos;
@@ -26,14 +27,14 @@ public class ExtraMatrixValidator extends CuboidStructureValidator<ExtraMatrixMu
     private final List<ExtraTileEntityInductionProvider> providers = new ArrayList<>();
 
     @Override
-    protected FormationProtocol.CasingType getCasingType(BlockState state) {
+    protected CasingType getCasingType(BlockState state) {
         Block block = state.getBlock();
         if (BlockType.is(block, ExtraBlockTypes.REINFORCED_INDUCTION_CASING)) {
-            return FormationProtocol.CasingType.FRAME;
+            return CasingType.FRAME;
         } else if (BlockType.is(block, ExtraBlockTypes.REINFORCED_INDUCTION_PORT)) {
-            return FormationProtocol.CasingType.VALVE;
+            return CasingType.VALVE;
         }
-        return FormationProtocol.CasingType.INVALID;
+        return CasingType.INVALID;
     }
 
     @Override
@@ -65,9 +66,9 @@ public class ExtraMatrixValidator extends CuboidStructureValidator<ExtraMatrixMu
     }
 
     @Override
-    public FormationProtocol.FormationResult postcheck(ExtraMatrixMultiblockData structure, Long2ObjectMap<ChunkAccess> chunkMap) {
+    public FormationResult postcheck(ExtraMatrixMultiblockData structure, Long2ObjectMap<ChunkAccess> chunkMap) {
         cells.forEach(structure::addCell);
         providers.forEach(structure::addProvider);
-        return FormationProtocol.FormationResult.SUCCESS;
+        return FormationResult.SUCCESS;
     }
 }

@@ -15,10 +15,11 @@ import mekanism.api.security.ISecurityUtils;
 import mekanism.api.text.EnumColor;
 import mekanism.common.Mekanism;
 import mekanism.common.MekanismLang;
-import mekanism.common.capabilities.ItemCapabilityWrapper;
+import mekanism.common.capabilities.ItemCapabilityWrapper.ItemCapability;
 import mekanism.common.item.interfaces.IModeItem;
 import mekanism.common.util.*;
-import mekanism.common.util.text.BooleanStateDisplay;
+import mekanism.common.util.text.BooleanStateDisplay.OnOff;
+import mekanism.common.util.text.BooleanStateDisplay.YesNo;
 import mekanism.common.util.text.TextUtils;
 
 import net.minecraft.core.BlockPos;
@@ -47,14 +48,14 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.common.SoundActions;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.IFluidBlock;
-import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 
 import org.jetbrains.annotations.NotNull;
@@ -96,7 +97,7 @@ public class ExtraItemBlockFluidTank extends ExtraItemBlockMachine implements IM
 
     @Override
     protected void addTypeDetails(@NotNull ItemStack stack, Level world, @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
-        tooltip.add(MekanismLang.BUCKET_MODE.translateColored(EnumColor.INDIGO, BooleanStateDisplay.YesNo.of(getBucketMode(stack))));
+        tooltip.add(MekanismLang.BUCKET_MODE.translateColored(EnumColor.INDIGO, YesNo.of(getBucketMode(stack))));
         super.addTypeDetails(stack, world, tooltip, flag);
     }
 
@@ -121,7 +122,7 @@ public class ExtraItemBlockFluidTank extends ExtraItemBlockMachine implements IM
             // TODO: At some point maybe try to reduce the duplicate code between this and the dispense behavior
             BlockHitResult result = getPlayerPOVHitResult(world, player, player.isShiftKeyDown() ? ClipContext.Fluid.NONE : ClipContext.Fluid.SOURCE_ONLY);
             // It can be null if there is nothing in range
-            if (result.getType() == HitResult.Type.BLOCK) {
+            if (result.getType() == Type.BLOCK) {
                 BlockPos pos = result.getBlockPos();
                 if (!world.mayInteract(player, pos)) {
                     return InteractionResultHolder.fail(stack);
@@ -147,13 +148,13 @@ public class ExtraItemBlockFluidTank extends ExtraItemBlockMachine implements IM
                         FluidStack fluidStack = new FluidStack(fluid, FluidType.BUCKET_VOLUME);
                         Block block = blockState.getBlock();
                         if (block instanceof IFluidBlock fluidBlock) {
-                            fluidStack = fluidBlock.drain(world, pos, IFluidHandler.FluidAction.SIMULATE);
+                            fluidStack = fluidBlock.drain(world, pos, FluidAction.SIMULATE);
                             if (!validFluid(fluidTank, fluidStack)) {
                                 // If the fluid is not valid, pass on doing anything
                                 return InteractionResultHolder.pass(stack);
                             }
                             // Actually drain it
-                            fluidStack = fluidBlock.drain(world, pos, IFluidHandler.FluidAction.EXECUTE);
+                            fluidStack = fluidBlock.drain(world, pos, FluidAction.EXECUTE);
                         } else if (block instanceof BucketPickup bucketPickup && validFluid(fluidTank, fluidStack)) {
                             // If it can be picked up by a bucket, and we actually want to pick it up, do so to update
                             // the fluid type we are doing
@@ -239,7 +240,7 @@ public class ExtraItemBlockFluidTank extends ExtraItemBlockMachine implements IM
     }
 
     @Override
-    protected void gatherCapabilities(List<ItemCapabilityWrapper.ItemCapability> capabilities, ItemStack stack, CompoundTag nbt) {
+    protected void gatherCapabilities(List<ItemCapability> capabilities, ItemStack stack, CompoundTag nbt) {
         super.gatherCapabilities(capabilities, stack, nbt);
         capabilities.add(ExtraRateLimitFluidHandler.create(getAdvanceTier()));
     }
@@ -250,14 +251,14 @@ public class ExtraItemBlockFluidTank extends ExtraItemBlockMachine implements IM
             // We are changing by an odd amount, so toggle the mode
             boolean newState = !getBucketMode(stack);
             setBucketMode(stack, newState);
-            displayChange.sendMessage(player, () -> MekanismLang.BUCKET_MODE.translate(BooleanStateDisplay.OnOff.of(newState, true)));
+            displayChange.sendMessage(player, () -> MekanismLang.BUCKET_MODE.translate(OnOff.of(newState, true)));
         }
     }
 
     @NotNull
     @Override
     public Component getScrollTextComponent(@NotNull ItemStack stack) {
-        return MekanismLang.BUCKET_MODE.translateColored(EnumColor.GRAY, BooleanStateDisplay.OnOff.of(getBucketMode(stack), true));
+        return MekanismLang.BUCKET_MODE.translateColored(EnumColor.GRAY, OnOff.of(getBucketMode(stack), true));
     }
 
     public static class FluidTankItemDispenseBehavior extends DefaultDispenseItemBehavior {
@@ -297,13 +298,13 @@ public class ExtraItemBlockFluidTank extends ExtraItemBlockMachine implements IM
                     FluidStack fluidStack = new FluidStack(fluid, FluidType.BUCKET_VOLUME);
                     Block block = blockState.getBlock();
                     if (block instanceof IFluidBlock fluidBlock) {
-                        fluidStack = fluidBlock.drain(world, pos, IFluidHandler.FluidAction.SIMULATE);
+                        fluidStack = fluidBlock.drain(world, pos, FluidAction.SIMULATE);
                         if (!validFluid(fluidTank, fluidStack)) {
                             // If the fluid is not valid, then eject the stack similar to how vanilla does for buckets
                             return super.execute(source, stack);
                         }
                         // Actually drain it
-                        fluidStack = fluidBlock.drain(world, pos, IFluidHandler.FluidAction.EXECUTE);
+                        fluidStack = fluidBlock.drain(world, pos, FluidAction.EXECUTE);
                     } else if (block instanceof BucketPickup bucketPickup && validFluid(fluidTank, fluidStack)) {
                         // If it can be picked up by a bucket, and we actually want to pick it up, do so to update the
                         // fluid type we are doing

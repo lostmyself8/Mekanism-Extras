@@ -6,7 +6,8 @@ import mekanism.common.config.value.CachedBooleanValue;
 import mekanism.common.config.value.CachedFloatingLongValue;
 
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.common.ForgeConfigSpec.Builder;
+import net.minecraftforge.fml.config.ModConfig.Type;
 
 public class ExtraStorageConfig extends BaseMekanismConfig {
 
@@ -16,7 +17,7 @@ public class ExtraStorageConfig extends BaseMekanismConfig {
     public final CachedBooleanValue allowRadioactiveChemicalInChemicalTanks;
 
     public ExtraStorageConfig() {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        Builder builder = new Builder();
         builder.comment("Machine Storage Config. This config is synced from server to client.").push("storage");
 
         advanceElectricPump = CachedFloatingLongValue.define(this, builder, "Base energy storage (Joules).", "electricPump",
@@ -39,8 +40,8 @@ public class ExtraStorageConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ModConfig.Type getConfigType() {
-        return ModConfig.Type.SERVER;
+    public Type getConfigType() {
+        return Type.SERVER;
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.jerry.mekanism_extras.common.config;
 
 import com.jerry.mekanism_extras.common.resource.ore.ExtraOreType;
+import com.jerry.mekanism_extras.common.resource.ore.ExtraOreType.OreVeinType;
 import com.jerry.mekanism_extras.common.util.ExtraEnumUtils;
 
 import mekanism.api.functions.FloatSupplier;
@@ -13,7 +14,8 @@ import mekanism.common.resource.ore.BaseOreConfig;
 import mekanism.common.world.height.ConfigurableHeightRange;
 
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.common.ForgeConfigSpec.Builder;
+import net.minecraftforge.fml.config.ModConfig.Type;
 
 import com.google.common.collect.ImmutableList;
 
@@ -32,7 +34,7 @@ public class ExtraWorldConfig extends BaseMekanismConfig {
     private final Map<ExtraOreType, OreConfig> ores = new EnumMap<>(ExtraOreType.class);
 
     ExtraWorldConfig() {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        Builder builder = new Builder();
         builder.comment("World generation settings for Mekanism Extras. This config is synced from server to client").push("world_generation");
         enableRegeneration = CachedBooleanValue.wrap(this, builder.comment("Allows chunks to retrogen Mekanism Extras ore blocks.")
                 .define("enableRegeneration", false));
@@ -56,8 +58,8 @@ public class ExtraWorldConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ModConfig.Type getConfigType() {
-        return ModConfig.Type.SERVER;
+    public Type getConfigType() {
+        return Type.SERVER;
     }
 
     @Override
@@ -65,7 +67,7 @@ public class ExtraWorldConfig extends BaseMekanismConfig {
         return false;
     }
 
-    public OreVeinConfig getVeinConfig(ExtraOreType.OreVeinType oreVeinType) {
+    public OreVeinConfig getVeinConfig(OreVeinType oreVeinType) {
         return ores.get(oreVeinType.type()).veinConfigs.get(oreVeinType.index());
     }
 
@@ -77,7 +79,7 @@ public class ExtraWorldConfig extends BaseMekanismConfig {
         private final CachedBooleanValue shouldGenerate;
         private final List<OreVeinConfig> veinConfigs;
 
-        private OreConfig(IMekanismConfig config, ForgeConfigSpec.Builder builder, ExtraOreType extraOreType) {
+        private OreConfig(IMekanismConfig config, Builder builder, ExtraOreType extraOreType) {
             String ore = extraOreType.getResource().getRegistrySuffix();
             builder.comment("Generation Settings for " + ore + " ore.").push(ore);
             this.shouldGenerate = CachedBooleanValue.wrap(config, builder.comment("Determines if " + ore + " ore should be added to world generation.")

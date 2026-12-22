@@ -13,7 +13,6 @@ import mekanism.common.tier.TubeTier;
 import mekanism.common.util.text.TextUtils;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -26,7 +25,7 @@ import java.util.Objects;
 public class ExtraItemBlockPressurizedTube extends ItemBlockMekanism<ExtraBlockPressurizedTube> {
 
     public ExtraItemBlockPressurizedTube(ExtraBlockPressurizedTube block) {
-        super(block, new Item.Properties());
+        super(block, new Properties());
     }
 
     @NotNull

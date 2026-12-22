@@ -8,14 +8,14 @@ import mekanism.common.MekanismLang;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.block.attribute.AttributeHasBounding;
 import mekanism.common.block.attribute.AttributeUpgradeSupport;
-import mekanism.common.block.attribute.Attributes;
+import mekanism.common.block.attribute.Attributes.AttributeInventory;
 import mekanism.common.block.interfaces.IHasDescription;
 import mekanism.common.item.interfaces.IItemSustainedInventory;
 import mekanism.common.util.InventoryUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.StorageUtils;
 import mekanism.common.util.WorldUtils;
-import mekanism.common.util.text.BooleanStateDisplay;
+import mekanism.common.util.text.BooleanStateDisplay.YesNo;
 import mekanism.common.util.text.TextUtils;
 
 import net.minecraft.network.chat.Component;
@@ -88,8 +88,8 @@ public class ExtraItemBlockTooltip<BLOCK extends Block & IHasDescription> extend
         if (!fluidStack.isEmpty()) {
             tooltip.add(MekanismLang.GENERIC_STORED_MB.translateColored(EnumColor.PINK, fluidStack, EnumColor.GRAY, TextUtils.format(fluidStack.getAmount())));
         }
-        if (Attribute.has(getBlock(), Attributes.AttributeInventory.class) && stack.getItem() instanceof IItemSustainedInventory inventory) {
-            tooltip.add(MekanismLang.HAS_INVENTORY.translateColored(EnumColor.AQUA, EnumColor.GRAY, BooleanStateDisplay.YesNo.of(inventory.hasSustainedInventory(stack))));
+        if (Attribute.has(getBlock(), AttributeInventory.class) && stack.getItem() instanceof IItemSustainedInventory inventory) {
+            tooltip.add(MekanismLang.HAS_INVENTORY.translateColored(EnumColor.AQUA, EnumColor.GRAY, YesNo.of(inventory.hasSustainedInventory(stack))));
         }
         if (Attribute.has(getBlock(), AttributeUpgradeSupport.class)) {
             MekanismUtils.addUpgradesToTooltip(stack, tooltip);

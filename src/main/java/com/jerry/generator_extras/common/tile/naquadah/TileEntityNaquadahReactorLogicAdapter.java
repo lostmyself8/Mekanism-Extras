@@ -2,6 +2,7 @@ package com.jerry.generator_extras.common.tile.naquadah;
 
 import com.jerry.generator_extras.common.content.naquadah.NaquadahReactorMultiblockData;
 import com.jerry.generator_extras.common.genregistries.ExtraGenBlocks;
+import com.jerry.generator_extras.common.tile.naquadah.TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic;
 
 import mekanism.api.NBTConstants;
 import mekanism.api.annotations.NothingNullByDefault;
@@ -33,7 +34,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.EnumSet;
 
-public class TileEntityNaquadahReactorLogicAdapter extends TileEntityNaquadahReactorCasing implements IReactorLogic<TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic>, IHasMode {
+public class TileEntityNaquadahReactorLogicAdapter extends TileEntityNaquadahReactorCasing implements IReactorLogic<NaquadahReactorLogic>, IHasMode {
 
     public NaquadahReactorLogic logicType = NaquadahReactorLogic.DISABLED;
     private boolean activeCooled;

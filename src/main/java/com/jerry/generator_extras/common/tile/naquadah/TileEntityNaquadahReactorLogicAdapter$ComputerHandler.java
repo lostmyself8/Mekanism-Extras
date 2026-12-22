@@ -1,5 +1,7 @@
 package com.jerry.generator_extras.common.tile.naquadah;
 
+import com.jerry.generator_extras.common.tile.naquadah.TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic;
+
 import mekanism.common.integration.computer.BaseComputerHelper;
 import mekanism.common.integration.computer.ComputerException;
 import mekanism.common.integration.computer.ComputerMethodFactory;
@@ -15,11 +17,11 @@ public class TileEntityNaquadahReactorLogicAdapter$ComputerHandler extends Compu
 
     private final Class[] TYPES_3db6c47 = new Class[] { Boolean.TYPE };
 
-    private final Class[] TYPES_7061479 = new Class[] { TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic.class };
+    private final Class[] TYPES_7061479 = new Class[] { NaquadahReactorLogic.class };
 
     public TileEntityNaquadahReactorLogicAdapter$ComputerHandler() {
         register(MethodData.builder("isActiveCooledLogic", TileEntityNaquadahReactorLogicAdapter$ComputerHandler::isActiveCooledLogic_0).returnType(Boolean.TYPE));
-        register(MethodData.builder("getLogicMode", TileEntityNaquadahReactorLogicAdapter$ComputerHandler::getLogicMode_0).returnType(TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic.class));
+        register(MethodData.builder("getLogicMode", TileEntityNaquadahReactorLogicAdapter$ComputerHandler::getLogicMode_0).returnType(NaquadahReactorLogic.class));
         register(MethodData.builder("setLogicMode", TileEntityNaquadahReactorLogicAdapter$ComputerHandler::setLogicMode_1).arguments(NAMES_logicType, TYPES_7061479));
         register(MethodData.builder("setActiveCooledLogic", TileEntityNaquadahReactorLogicAdapter$ComputerHandler::setActiveCooledLogic_1).arguments(NAMES_active, TYPES_3db6c47));
     }
@@ -36,7 +38,7 @@ public class TileEntityNaquadahReactorLogicAdapter$ComputerHandler extends Compu
 
     public static Object setLogicMode_1(TileEntityNaquadahReactorLogicAdapter subject,
                                         BaseComputerHelper helper) throws ComputerException {
-        subject.setLogicTypeFromPacket(helper.getEnum(0, TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic.class));
+        subject.setLogicTypeFromPacket(helper.getEnum(0, NaquadahReactorLogic.class));
         return helper.voidResult();
     }
 

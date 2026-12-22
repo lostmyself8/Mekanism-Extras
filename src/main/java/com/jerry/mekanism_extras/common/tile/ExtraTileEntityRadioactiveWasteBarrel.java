@@ -12,9 +12,9 @@ import mekanism.common.capabilities.Capabilities;
 import mekanism.common.capabilities.holder.chemical.ChemicalTankHelper;
 import mekanism.common.capabilities.holder.chemical.IChemicalTankHolder;
 import mekanism.common.capabilities.resolver.BasicCapabilityResolver;
-import mekanism.common.integration.computer.SpecialComputerMethodWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerChemicalTankWrapper;
 import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
-import mekanism.common.tags.MekanismTags;
+import mekanism.common.tags.MekanismTags.Gases;
 import mekanism.common.tile.base.SubstanceType;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.util.ChemicalUtil;
@@ -41,7 +41,7 @@ public class ExtraTileEntityRadioactiveWasteBarrel extends TileEntityMekanism im
 
     private long lastProcessTick;
     @Getter
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.class, methodNames = { "getStored", "getCapacity", "getNeeded", "getFilledPercentage" }, docPlaceholder = "barrel")
+    @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getStored", "getCapacity", "getNeeded", "getFilledPercentage" }, docPlaceholder = "barrel")
     ExtraStackedWasteBarrel gasTank;
     private float prevScale;
     private int processTicks;
@@ -66,7 +66,7 @@ public class ExtraTileEntityRadioactiveWasteBarrel extends TileEntityMekanism im
             // If we are not on the same tick do stuff, otherwise ignore it (anti tick accelerator protection)
             lastProcessTick = level.getGameTime();
             if (LoadConfig.extraConfig.radioactiveWasteBarrelDecayAmount.get() > 0 && !gasTank.isEmpty() &&
-                    !MekanismTags.Gases.WASTE_BARREL_DECAY_LOOKUP.contains(gasTank.getType()) &&
+                    !Gases.WASTE_BARREL_DECAY_LOOKUP.contains(gasTank.getType()) &&
                     ++processTicks >= LoadConfig.extraConfig.radioactiveWasteBarrelProcessTicks.get()) {
                 processTicks = 0;
                 gasTank.shrinkStack(LoadConfig.extraConfig.radioactiveWasteBarrelDecayAmount.get(), Action.EXECUTE);

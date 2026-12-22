@@ -13,6 +13,7 @@ import mekanism.api.chemical.infuse.IInfusionTank;
 import mekanism.api.chemical.infuse.InfuseType;
 import mekanism.api.chemical.infuse.InfusionStack;
 import mekanism.api.chemical.merged.MergedChemicalTank;
+import mekanism.api.chemical.merged.MergedChemicalTank.Current;
 import mekanism.api.chemical.pigment.IPigmentTank;
 import mekanism.api.chemical.pigment.Pigment;
 import mekanism.api.chemical.pigment.PigmentStack;
@@ -53,6 +54,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.LongSupplier;
 
@@ -171,8 +173,8 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     IChemicalTank<?, ?> getInputTank(int process) throws ComputerException {
         validateValidProcess(process);
         MergedChemicalTank tank = processInfoSlots[process].inputTank();
-        MergedChemicalTank.Current current = tank.getCurrent();
-        return tank.getTankFromCurrent(current == MergedChemicalTank.Current.EMPTY ? MergedChemicalTank.Current.GAS : current);
+        Current current = tank.getCurrent();
+        return tank.getTankFromCurrent(current == Current.EMPTY ? Current.GAS : current);
     }
 
     @ComputerMethod
@@ -244,7 +246,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     }
 
     protected void addEmptyGasTanksAsTargets(Map<GasStack, GasToItemRecipeProcessInfo> processes, List<MergedToItemProcessInfo> emptyProcesses) {
-        for (Map.Entry<GasStack, GasToItemRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<GasStack, GasToItemRecipeProcessInfo> entry : processes.entrySet()) {
             GasToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long minPerTank = 1;
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
@@ -274,7 +276,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     }
 
     protected void distributeGas(Map<GasStack, GasToItemRecipeProcessInfo> processes) {
-        for (Map.Entry<GasStack, GasToItemRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<GasStack, GasToItemRecipeProcessInfo> entry : processes.entrySet()) {
             GasToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long processAmount = recipeProcessInfo.processes.size();
             if (processAmount == 1) {
@@ -334,7 +336,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     }
 
     protected void addEmptyInfusionTanksAsTargets(Map<InfusionStack, InfusionToItemRecipeProcessInfo> processes, List<MergedToItemProcessInfo> emptyProcesses) {
-        for (Map.Entry<InfusionStack, InfusionToItemRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<InfusionStack, InfusionToItemRecipeProcessInfo> entry : processes.entrySet()) {
             InfusionToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long minPerTank = 1;
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
@@ -364,7 +366,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     }
 
     protected void distributeInfusion(Map<InfusionStack, InfusionToItemRecipeProcessInfo> processes) {
-        for (Map.Entry<InfusionStack, InfusionToItemRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<InfusionStack, InfusionToItemRecipeProcessInfo> entry : processes.entrySet()) {
             InfusionToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long processAmount = recipeProcessInfo.processes.size();
             if (processAmount == 1) {
@@ -424,7 +426,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     }
 
     protected void addEmptyPigmentTanksAsTargets(Map<PigmentStack, PigmentToItemRecipeProcessInfo> processes, List<MergedToItemProcessInfo> emptyProcesses) {
-        for (Map.Entry<PigmentStack, PigmentToItemRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<PigmentStack, PigmentToItemRecipeProcessInfo> entry : processes.entrySet()) {
             PigmentToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long minPerTank = 1;
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
@@ -454,7 +456,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     }
 
     protected void distributePigment(Map<PigmentStack, PigmentToItemRecipeProcessInfo> processes) {
-        for (Map.Entry<PigmentStack, PigmentToItemRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<PigmentStack, PigmentToItemRecipeProcessInfo> entry : processes.entrySet()) {
             PigmentToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long processAmount = recipeProcessInfo.processes.size();
             if (processAmount == 1) {
@@ -514,7 +516,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     }
 
     protected void addEmptySlurryTanksAsTargets(Map<SlurryStack, SlurryToItemRecipeProcessInfo> processes, List<MergedToItemProcessInfo> emptyProcesses) {
-        for (Map.Entry<SlurryStack, SlurryToItemRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<SlurryStack, SlurryToItemRecipeProcessInfo> entry : processes.entrySet()) {
             SlurryToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long minPerTank = 1;
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
@@ -544,7 +546,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     }
 
     protected void distributeSlurry(Map<SlurryStack, SlurryToItemRecipeProcessInfo> processes) {
-        for (Map.Entry<SlurryStack, SlurryToItemRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<SlurryStack, SlurryToItemRecipeProcessInfo> entry : processes.entrySet()) {
             SlurryToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long processAmount = recipeProcessInfo.processes.size();
             if (processAmount == 1) {

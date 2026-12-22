@@ -6,7 +6,6 @@ import mekanism.common.block.BlockMekanism;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.NotNull;
@@ -18,7 +17,7 @@ public class ExtraBlockResource extends BlockMekanism {
 
     // TODO: Isn't as "generic"? So make it be from one BlockType thing?
     public ExtraBlockResource(@NotNull ExtraBlockResourceInfo resource) {
-        super(resource.modifyProperties(BlockBehaviour.Properties.of().requiresCorrectToolForDrops()));
+        super(resource.modifyProperties(Properties.of().requiresCorrectToolForDrops()));
         this.resource = resource;
     }
 

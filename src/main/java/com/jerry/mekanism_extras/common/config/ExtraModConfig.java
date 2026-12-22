@@ -8,6 +8,7 @@ import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.config.ConfigFileTypeHandler;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.fml.event.config.ModConfigEvent.Unloading;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 import com.electronwill.nightconfig.core.file.CommentedFileConfig;
@@ -32,7 +33,7 @@ public class ExtraModConfig extends ModConfig {
     }
 
     public void clearCache(ModConfigEvent event) {
-        mekanismExtraConfig.clearCache(event instanceof ModConfigEvent.Unloading);
+        mekanismExtraConfig.clearCache(event instanceof Unloading);
     }
 
     private static class ExtraConfigFileTypeHandler extends ConfigFileTypeHandler {
