@@ -8,6 +8,9 @@ import mekanism.api.text.EnumColor;
 import mekanism.common.MekanismLang;
 import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
 import mekanism.common.capabilities.holder.energy.ProxiedEnergyContainerHolder;
+import mekanism.common.integration.computer.BoundMethodHolder;
+import mekanism.common.integration.computer.MethodData;
+import mekanism.common.integration.computer.MethodRestriction;
 import mekanism.common.integration.computer.annotation.ComputerMethod;
 import mekanism.common.lib.multiblock.IMultiblockEjector;
 import mekanism.common.tile.base.SubstanceType;
@@ -21,11 +24,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.Set;
 
 public class TileEntityReinforcedInductionPort extends TileEntityReinforcedInductionCasing implements IMultiblockEjector {
+
+    private static final Set<String> MATRIX_ENERGY_METHODS = Set.of("getEnergy", "getMaxEnergy", "getEnergyNeeded", "getEnergyFilledPercentage");
 
     private Set<Direction> outputDirections = Collections.emptySet();
 
@@ -80,7 +87,29 @@ public class TileEntityReinforcedInductionPort extends TileEntityReinforcedInduc
     }
 
     // Methods relating to IComputerTile
-    @ComputerMethod(methodDescription = "true -> output, false -> input.")// TODO change this to enum?
+    @Override
+    public void getComputerMethods(BoundMethodHolder holder) {
+        if (!getMultiblock().isFormed()) {
+            super.getComputerMethods(holder);
+            return;
+        }
+        // The formed matrix supplies these four queries using its full totals. Binding the inherited
+        // FloatingLong versions as well would make Mekanism reject the duplicate signatures.
+        super.getComputerMethods(new BoundMethodHolder() {
+
+            @Override
+            public <T> void register(MethodData<T> method, @Nullable WeakReference<T> subject, boolean isHelpMethod) {
+                // The destination already owns its help methods, which must reference its own method table.
+                if (isHelpMethod || (method.restriction() == MethodRestriction.ENERGY && method.argumentNames().length == 0 && MATRIX_ENERGY_METHODS.contains(method.name()))) {
+                    return;
+                }
+                holder.register(method, subject, false);
+            }
+        });
+    }
+
+    @ComputerMethod(methodDescription = "true -> output, false -> input.")
+    // TODO change this to enum?
     boolean getMode() {
         return getActive();
     }
