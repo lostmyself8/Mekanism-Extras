@@ -2,6 +2,7 @@ package com.jerry.mekanism_extras.common.tile;
 
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerChemicalTankWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
 @MethodFactory(target = ExtraTileEntityRadioactiveWasteBarrel.class)
@@ -16,21 +17,21 @@ public class ExtraTileEntityRadioactiveWasteBarrel$ComputerHandler extends Compu
 
     public static Object gasTank$getStored(ExtraTileEntityRadioactiveWasteBarrel subject,
                                            BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getStack(subject.gasTank));
+        return helper.convert(ComputerChemicalTankWrapper.getStack(subject.gasTank));
     }
 
     public static Object gasTank$getCapacity(ExtraTileEntityRadioactiveWasteBarrel subject,
                                              BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getCapacity(subject.gasTank));
+        return helper.convert(ComputerChemicalTankWrapper.getCapacity(subject.gasTank));
     }
 
     public static Object gasTank$getNeeded(ExtraTileEntityRadioactiveWasteBarrel subject,
                                            BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getNeeded(subject.gasTank));
+        return helper.convert(ComputerChemicalTankWrapper.getNeeded(subject.gasTank));
     }
 
     public static Object gasTank$getFilledPercentage(ExtraTileEntityRadioactiveWasteBarrel subject,
                                                      BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getFilledPercentage(subject.gasTank));
+        return helper.convert(ComputerChemicalTankWrapper.getFilledPercentage(subject.gasTank));
     }
 }

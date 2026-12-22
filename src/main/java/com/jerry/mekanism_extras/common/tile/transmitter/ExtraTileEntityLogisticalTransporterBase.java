@@ -32,7 +32,7 @@ public abstract class ExtraTileEntityLogisticalTransporterBase extends ExtraTile
 
     protected ExtraTileEntityLogisticalTransporterBase(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        addCapabilityResolver(new ExtraTileEntityLogisticalTransporterBase.TransporterCapabilityResolver());
+        addCapabilityResolver(new TransporterCapabilityResolver());
     }
 
     @Override

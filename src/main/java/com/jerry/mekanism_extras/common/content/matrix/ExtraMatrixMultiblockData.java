@@ -12,7 +12,7 @@ import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.container.sync.dynamic.ContainerSync;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
-import mekanism.common.lib.multiblock.MultiblockCache;
+import mekanism.common.lib.multiblock.MultiblockCache.CacheSubstance;
 import mekanism.common.lib.multiblock.MultiblockData;
 
 import net.minecraft.world.level.Level;
@@ -71,8 +71,8 @@ public class ExtraMatrixMultiblockData extends MultiblockData {
     }
 
     @Override
-    protected boolean shouldCap(MultiblockCache.CacheSubstance<?, ?> type) {
-        return type != MultiblockCache.CacheSubstance.ENERGY;
+    protected boolean shouldCap(CacheSubstance<?, ?> type) {
+        return type != CacheSubstance.ENERGY;
     }
 
     public void addCell(ExtraTileEntityInductionCell cell) {

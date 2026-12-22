@@ -1,5 +1,6 @@
 package com.jerry.mekanism_extras.client.gui;
 
+import com.jerry.mekanism_extras.client.gui.GuiReinforcedMatrixTab.MatrixTab;
 import com.jerry.mekanism_extras.common.content.matrix.ExtraMatrixMultiblockData;
 import com.jerry.mekanism_extras.common.tile.multiblock.TileEntityReinforcedInductionCasing;
 import com.jerry.mekanism_extras.common.util.text.ExtraEnergyDisplay;
@@ -47,7 +48,7 @@ public class GuiReinforcedInductionMatrix extends GuiMekanismTile<TileEntityRein
                     MekanismLang.MATRIX_INPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(ExtraEnergyDisplay.of(multiblock.getExactLastInput()))),
                     MekanismLang.MATRIX_OUTPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(ExtraEnergyDisplay.of(multiblock.getExactLastOutput()))));
         }).spacing(2));
-        addRenderableWidget(new GuiReinforcedMatrixTab(this, tile, GuiReinforcedMatrixTab.MatrixTab.STAT));
+        addRenderableWidget(new GuiReinforcedMatrixTab(this, tile, MatrixTab.STAT));
         addRenderableWidget(new GuiMatrixEnergyGauge(GaugeType.MEDIUM, this, 7, 16, 34, 56, tile::getMultiblock));
         addRenderableWidget(new GuiEnergyTab(this, () -> GuiMatrixEnergyGauge.getTabInfo(tile.getMultiblock())));
     }

@@ -1,6 +1,8 @@
 package com.jerry.mekanism_extras.common.tile.machine;
 
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerFluidTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
 import net.minecraft.world.item.ItemStack;
@@ -22,37 +24,37 @@ public class TileEntityAdvancedElectricPump$ComputerHandler extends ComputerMeth
 
     public static Object fluidTank$getFluid(TileEntityAdvancedElectricPump subject, BaseComputerHelper helper)
                                                                                                                throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getStack(subject.fluidTank));
+        return helper.convert(ComputerFluidTankWrapper.getStack(subject.fluidTank));
     }
 
     public static Object fluidTank$getFluidCapacity(TileEntityAdvancedElectricPump subject,
                                                     BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getCapacity(subject.fluidTank));
+        return helper.convert(ComputerFluidTankWrapper.getCapacity(subject.fluidTank));
     }
 
     public static Object fluidTank$getFluidNeeded(TileEntityAdvancedElectricPump subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getNeeded(subject.fluidTank));
+        return helper.convert(ComputerFluidTankWrapper.getNeeded(subject.fluidTank));
     }
 
     public static Object fluidTank$getFluidFilledPercentage(TileEntityAdvancedElectricPump subject,
                                                             BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getFilledPercentage(subject.fluidTank));
+        return helper.convert(ComputerFluidTankWrapper.getFilledPercentage(subject.fluidTank));
     }
 
     public static Object inputSlot$getInputItem(TileEntityAdvancedElectricPump subject,
                                                 BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.inputSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.inputSlot));
     }
 
     public static Object outputSlot$getOutputItem(TileEntityAdvancedElectricPump subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.outputSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.outputSlot));
     }
 
     public static Object energySlot$getEnergyItem(TileEntityAdvancedElectricPump subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.energySlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.energySlot));
     }
 
     public static Object reset_0(TileEntityAdvancedElectricPump subject, BaseComputerHelper helper) throws ComputerException {

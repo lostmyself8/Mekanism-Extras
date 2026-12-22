@@ -18,6 +18,7 @@ import com.mojang.math.Transformation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.Map.Entry;
 import java.util.function.Function;
 
 public record ExtraEnergyCubeGeometry(List<BlockElement> frame, Map<RelativeSide, List<BlockElement>> leds,
@@ -47,7 +48,7 @@ public record ExtraEnergyCubeGeometry(List<BlockElement> frame, Map<RelativeSide
     private Map<RelativeSide, FaceData> bakeElements(Function<String, TextureAtlasSprite> spriteGetter, ModelState modelState,
                                                      ResourceLocation modelLocation, Map<RelativeSide, List<BlockElement>> sideBasedElements) {
         Map<RelativeSide, FaceData> sideBasedFaceData = new EnumMap<>(RelativeSide.class);
-        for (Map.Entry<RelativeSide, List<BlockElement>> entry : sideBasedElements.entrySet()) {
+        for (Entry<RelativeSide, List<BlockElement>> entry : sideBasedElements.entrySet()) {
             FaceData faceData = bakeElement(spriteGetter, modelState, modelLocation, entry.getValue());
             sideBasedFaceData.put(entry.getKey(), faceData);
         }
@@ -57,7 +58,7 @@ public record ExtraEnergyCubeGeometry(List<BlockElement> frame, Map<RelativeSide
     private FaceData bakeElement(Function<String, TextureAtlasSprite> spriteGetter, ModelState modelState, ResourceLocation modelLocation, List<BlockElement> elements) {
         FaceData data = new FaceData();
         for (BlockElement element : elements) {
-            for (Map.Entry<Direction, BlockElementFace> faceEntry : element.faces.entrySet()) {
+            for (Entry<Direction, BlockElementFace> faceEntry : element.faces.entrySet()) {
                 BlockElementFace face = faceEntry.getValue();
                 TextureAtlasSprite sprite = spriteGetter.apply(face.texture);
                 // noinspection ConstantConditions (can be null)
@@ -106,7 +107,7 @@ public record ExtraEnergyCubeGeometry(List<BlockElement> frame, Map<RelativeSide
             }
             if (culledFaces != null) {
                 transformed.culledFaces = new EnumMap<>(Direction.class);
-                for (Map.Entry<Direction, List<BakedQuad>> entry : culledFaces.entrySet()) {
+                for (Entry<Direction, List<BakedQuad>> entry : culledFaces.entrySet()) {
                     transformed.culledFaces.put(entry.getKey(), QuadUtils.transformBakedQuads(entry.getValue(), transformation));
                 }
             }

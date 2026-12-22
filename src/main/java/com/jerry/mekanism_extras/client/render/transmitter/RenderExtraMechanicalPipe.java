@@ -4,8 +4,11 @@ import com.jerry.mekanism_extras.common.tile.transmitter.ExtraTileEntityMechanic
 
 import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.client.render.MekanismRenderer;
+import mekanism.client.render.MekanismRenderer.FluidTextureType;
+import mekanism.client.render.MekanismRenderer.Model3D;
+import mekanism.client.render.MekanismRenderer.Model3D.ModelBoundsSetter;
 import mekanism.client.render.ModelRenderer;
-import mekanism.client.render.RenderResizableCuboid;
+import mekanism.client.render.RenderResizableCuboid.FaceDisplay;
 import mekanism.client.render.transmitter.RenderTransmitterBase;
 import mekanism.common.base.ProfilerConstants;
 import mekanism.common.content.network.FluidNetwork;
@@ -16,8 +19,10 @@ import mekanism.common.util.EnumUtils;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fluids.FluidStack;
@@ -39,9 +44,9 @@ public class RenderExtraMechanicalPipe extends RenderTransmitterBase<ExtraTileEn
     private static final float offset = 0.02F;
     // Note: this is basically used as an enum map (Direction), but null key is possible, which EnumMap doesn't support.
     // 6 is used for null side, and 7 is used for null side but flowing vertically
-    private static final Int2ObjectMap<Map<FluidStack, Int2ObjectMap<MekanismRenderer.Model3D>>> cachedLiquids = new Int2ObjectArrayMap<>(8);
+    private static final Int2ObjectMap<Map<FluidStack, Int2ObjectMap<Model3D>>> cachedLiquids = new Int2ObjectArrayMap<>(8);
 
-    public RenderExtraMechanicalPipe(BlockEntityRendererProvider.Context context) {
+    public RenderExtraMechanicalPipe(Context context) {
         super(context);
     }
 
@@ -77,7 +82,7 @@ public class RenderExtraMechanicalPipe extends RenderTransmitterBase<ExtraTileEn
             if (connectionType == ConnectionType.NORMAL) {
                 // If it is normal we need to render it manually so to have it be the correct dimensions instead of too
                 // narrow
-                MekanismRenderer.renderObject(getModel(side, fluidStack, stage), matrix, buffer, color, glow, overlayLight, RenderResizableCuboid.FaceDisplay.FRONT, camera, tile.getBlockPos());
+                MekanismRenderer.renderObject(getModel(side, fluidStack, stage), matrix, buffer, color, glow, overlayLight, FaceDisplay.FRONT, camera, tile.getBlockPos());
             } else if (connectionType != ConnectionType.NONE) {
                 connectionContents.add(side.getSerializedName() + connectionType.getSerializedName().toUpperCase(Locale.ROOT));
             }
@@ -92,7 +97,7 @@ public class RenderExtraMechanicalPipe extends RenderTransmitterBase<ExtraTileEn
         }
         // Render the base part if there is a horizontal connection, or we only have one vertical connection
         boolean renderBase = hasHorizontalSide || verticalSides < 2;
-        MekanismRenderer.Model3D model = getModel(fluidStack, stage, renderBase);
+        Model3D model = getModel(fluidStack, stage, renderBase);
         for (Direction side : EnumUtils.DIRECTIONS) {
             // Render the side if there is no connection on that side, or it is a vertical connection, we have at least
             // one side, and we are not full
@@ -100,12 +105,12 @@ public class RenderExtraMechanicalPipe extends RenderTransmitterBase<ExtraTileEn
             // small gaps if we didn't render
             model.setSideRender(side, renderSides[side.ordinal()] || (side.getAxis().isVertical() && renderBase && stage != stages - 1));
         }
-        MekanismRenderer.renderObject(model, matrix, buffer, color, glow, overlayLight, RenderResizableCuboid.FaceDisplay.FRONT, camera, tile.getBlockPos());
+        MekanismRenderer.renderObject(model, matrix, buffer, color, glow, overlayLight, FaceDisplay.FRONT, camera, tile.getBlockPos());
         if (!connectionContents.isEmpty()) {
             matrix.pushPose();
             matrix.translate(0.5, 0.5, 0.5);
             renderModel(tile, matrix, buffer, MekanismRenderer.getRed(color), MekanismRenderer.getGreen(color), MekanismRenderer.getBlue(color),
-                    MekanismRenderer.getAlpha(color), glow, overlayLight, MekanismRenderer.getFluidTexture(fluidStack, MekanismRenderer.FluidTextureType.STILL), connectionContents);
+                    MekanismRenderer.getAlpha(color), glow, overlayLight, MekanismRenderer.getFluidTexture(fluidStack, FluidTextureType.STILL), connectionContents);
             matrix.popPose();
         }
     }
@@ -127,15 +132,15 @@ public class RenderExtraMechanicalPipe extends RenderTransmitterBase<ExtraTileEn
         return false;
     }
 
-    private MekanismRenderer.Model3D getModel(FluidStack fluid, int stage, boolean hasSides) {
+    private Model3D getModel(FluidStack fluid, int stage, boolean hasSides) {
         return getModel(null, fluid, stage, hasSides);
     }
 
-    private MekanismRenderer.Model3D getModel(Direction side, FluidStack fluid, int stage) {
+    private Model3D getModel(Direction side, FluidStack fluid, int stage) {
         return getModel(side, fluid, stage, false);
     }
 
-    private MekanismRenderer.Model3D getModel(@Nullable Direction side, FluidStack fluid, int stage, boolean renderBase) {
+    private Model3D getModel(@Nullable Direction side, FluidStack fluid, int stage, boolean renderBase) {
         int sideOrdinal;
         if (side == null) {
             sideOrdinal = renderBase ? 7 : 6;
@@ -146,8 +151,8 @@ public class RenderExtraMechanicalPipe extends RenderTransmitterBase<ExtraTileEn
                 .computeIfAbsent(fluid, f -> new Int2ObjectOpenHashMap<>())
                 .computeIfAbsent(stage, s -> {
                     float stageRatio = (s / (float) stages) * height;
-                    MekanismRenderer.Model3D model = new MekanismRenderer.Model3D()
-                            .setTexture(MekanismRenderer.getFluidTexture(fluid, MekanismRenderer.FluidTextureType.STILL));
+                    Model3D model = new Model3D()
+                            .setTexture(MekanismRenderer.getFluidTexture(fluid, FluidTextureType.STILL));
                     if (side == null) {
                         float min;
                         float max;
@@ -166,7 +171,7 @@ public class RenderExtraMechanicalPipe extends RenderTransmitterBase<ExtraTileEn
                             .setSideRender(side.getOpposite(), false);
                     if (side.getAxis().isHorizontal()) {
                         model.yBounds(0.25F + offset, 0.25F + offset + stageRatio);
-                        if (side.getAxis() == Direction.Axis.Z) {
+                        if (side.getAxis() == Axis.Z) {
                             return setHorizontalBounds(side, model::xBounds, model::zBounds);
                         }
                         return setHorizontalBounds(side, model::zBounds, model::xBounds);
@@ -179,9 +184,9 @@ public class RenderExtraMechanicalPipe extends RenderTransmitterBase<ExtraTileEn
                 });
     }
 
-    private static MekanismRenderer.Model3D setHorizontalBounds(Direction horizontal, MekanismRenderer.Model3D.ModelBoundsSetter axisBased, MekanismRenderer.Model3D.ModelBoundsSetter directionBased) {
+    private static Model3D setHorizontalBounds(Direction horizontal, ModelBoundsSetter axisBased, ModelBoundsSetter directionBased) {
         axisBased.set(0.25F + offset, 0.75F - offset);
-        if (horizontal.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
+        if (horizontal.getAxisDirection() == AxisDirection.POSITIVE) {
             return directionBased.set(0.75F - offset, 1);
         }
         return directionBased.set(0, 0.25F + offset);

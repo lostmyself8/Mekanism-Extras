@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 
 import org.jetbrains.annotations.NotNull;
@@ -44,7 +44,7 @@ public class ExtraBlockBin extends BlockTile<ExtraTileEntityBin, BlockTypeTile<E
             ExtraTileEntityBin bin = WorldUtils.getTileEntity(ExtraTileEntityBin.class, world, pos);
             if (bin != null) {
                 BlockHitResult mop = MekanismUtils.rayTrace(player);
-                if (mop.getType() != HitResult.Type.MISS && mop.getDirection() == bin.getDirection()) {
+                if (mop.getType() != Type.MISS && mop.getDirection() == bin.getDirection()) {
                     ExtraBinInventorySlot binSlot = bin.getBinSlot();
                     if (!binSlot.isEmpty()) {
                         ItemStack stack;

@@ -2,6 +2,8 @@ package com.jerry.mekanism_extras.common.tile;
 
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerChemicalTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 import mekanism.common.tile.TileEntityChemicalTank.GasMode;
 
@@ -35,32 +37,32 @@ public class ExtraTileEntityChemicalTank$ComputerHandler extends ComputerMethodF
 
     public static Object drainSlot$getDrainItem(ExtraTileEntityChemicalTank subject,
                                                 BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.drainSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.drainSlot));
     }
 
     public static Object fillSlot$getFillItem(ExtraTileEntityChemicalTank subject,
                                               BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.fillSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.fillSlot));
     }
 
     public static Object getCurrentTank$getStored(ExtraTileEntityChemicalTank subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getStack(subject.getCurrentTank()));
+        return helper.convert(ComputerChemicalTankWrapper.getStack(subject.getCurrentTank()));
     }
 
     public static Object getCurrentTank$getCapacity(ExtraTileEntityChemicalTank subject,
                                                     BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getCapacity(subject.getCurrentTank()));
+        return helper.convert(ComputerChemicalTankWrapper.getCapacity(subject.getCurrentTank()));
     }
 
     public static Object getCurrentTank$getNeeded(ExtraTileEntityChemicalTank subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getNeeded(subject.getCurrentTank()));
+        return helper.convert(ComputerChemicalTankWrapper.getNeeded(subject.getCurrentTank()));
     }
 
     public static Object getCurrentTank$getFilledPercentage(ExtraTileEntityChemicalTank subject,
                                                             BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getFilledPercentage(subject.getCurrentTank()));
+        return helper.convert(ComputerChemicalTankWrapper.getFilledPercentage(subject.getCurrentTank()));
     }
 
     public static Object setDumpingMode_1(ExtraTileEntityChemicalTank subject, BaseComputerHelper helper)

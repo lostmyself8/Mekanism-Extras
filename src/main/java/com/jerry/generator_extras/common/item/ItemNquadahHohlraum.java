@@ -1,6 +1,6 @@
 package com.jerry.generator_extras.common.item;
 
-import com.jerry.mekanism_extras.common.ExtraTags;
+import com.jerry.mekanism_extras.common.ExtraTags.Gases;
 import com.jerry.mekanism_extras.common.registries.ExtraGases;
 
 import com.jerry.generator_extras.common.config.GenLoadConfig;
@@ -11,7 +11,7 @@ import mekanism.api.chemical.gas.IGasHandler;
 import mekanism.api.text.EnumColor;
 import mekanism.common.MekanismLang;
 import mekanism.common.capabilities.Capabilities;
-import mekanism.common.capabilities.ItemCapabilityWrapper;
+import mekanism.common.capabilities.ItemCapabilityWrapper.ItemCapability;
 import mekanism.common.capabilities.chemical.item.RateLimitGasHandler;
 import mekanism.common.item.CapabilityItem;
 import mekanism.common.registration.impl.CreativeTabDeferredRegister.ICustomCreativeTabContents;
@@ -21,7 +21,7 @@ import mekanism.generators.common.GeneratorsLang;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTab.Output;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -76,7 +76,7 @@ public class ItemNquadahHohlraum extends CapabilityItem implements ICustomCreati
     }
 
     @Override
-    public void addItems(CreativeModeTab.Output tabOutput) {
+    public void addItems(Output tabOutput) {
         tabOutput.accept(ChemicalUtil.getFilledVariant(new ItemStack(this), GenLoadConfig.generatorConfig.hohlraumMaxGas, ExtraGases.NAQUADAH_URANIUM_FUEL));
     }
 
@@ -86,9 +86,9 @@ public class ItemNquadahHohlraum extends CapabilityItem implements ICustomCreati
     }
 
     @Override
-    protected void gatherCapabilities(List<ItemCapabilityWrapper.ItemCapability> capabilities, ItemStack stack, CompoundTag nbt) {
+    protected void gatherCapabilities(List<ItemCapability> capabilities, ItemStack stack, CompoundTag nbt) {
         super.gatherCapabilities(capabilities, stack, nbt);
         capabilities.add(RateLimitGasHandler.create(GenLoadConfig.generatorConfig.hohlraumFillRate, GenLoadConfig.generatorConfig.hohlraumMaxGas,
-                ChemicalTankBuilder.GAS.notExternal, ChemicalTankBuilder.GAS.alwaysTrueBi, ExtraTags.Gases.NAQUADAH_URANIUM_FUEL_LOOKUP::contains));
+                ChemicalTankBuilder.GAS.notExternal, ChemicalTankBuilder.GAS.alwaysTrueBi, Gases.NAQUADAH_URANIUM_FUEL_LOOKUP::contains));
     }
 }

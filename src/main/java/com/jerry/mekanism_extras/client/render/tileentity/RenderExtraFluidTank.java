@@ -3,15 +3,17 @@ package com.jerry.mekanism_extras.client.render.tileentity;
 import com.jerry.mekanism_extras.common.tile.ExtraTileEntityFluidTank;
 
 import mekanism.client.render.MekanismRenderer;
+import mekanism.client.render.MekanismRenderer.FluidTextureType;
+import mekanism.client.render.MekanismRenderer.Model3D;
 import mekanism.client.render.ModelRenderer;
-import mekanism.client.render.RenderResizableCuboid;
+import mekanism.client.render.RenderResizableCuboid.FaceDisplay;
 import mekanism.client.render.tileentity.MekanismTileEntityRenderer;
 import mekanism.common.base.ProfilerConstants;
 import mekanism.common.util.MekanismUtils;
 
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.core.Direction;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraftforge.common.util.Lazy;
@@ -28,12 +30,12 @@ import java.util.Map;
 
 public class RenderExtraFluidTank extends MekanismTileEntityRenderer<ExtraTileEntityFluidTank> {
 
-    private static final Map<FluidStack, Int2ObjectMap<MekanismRenderer.Model3D>> cachedCenterFluids = new HashMap<>();
-    private static final Map<FluidStack, Int2ObjectMap<MekanismRenderer.Model3D>> cachedValveFluids = new HashMap<>();
+    private static final Map<FluidStack, Int2ObjectMap<Model3D>> cachedCenterFluids = new HashMap<>();
+    private static final Map<FluidStack, Int2ObjectMap<Model3D>> cachedValveFluids = new HashMap<>();
 
     private static final int stages = 1_400;
 
-    public RenderExtraFluidTank(BlockEntityRendererProvider.Context context) {
+    public RenderExtraFluidTank(Context context) {
         super(context);
     }
 
@@ -49,11 +51,11 @@ public class RenderExtraFluidTank extends MekanismTileEntityRenderer<ExtraTileEn
         Lazy<VertexConsumer> buffer = Lazy.of(() -> renderer.getBuffer(Sheets.translucentCullBlockSheet()));
         if (!fluid.isEmpty() && fluidScale > 0) {
             MekanismRenderer.renderObject(getFluidModel(fluid, fluidScale), matrix, buffer.get(), MekanismRenderer.getColorARGB(fluid, fluidScale),
-                    MekanismRenderer.calculateGlowLight(light, fluid), overlayLight, RenderResizableCuboid.FaceDisplay.FRONT, getCamera(), tile.getBlockPos());
+                    MekanismRenderer.calculateGlowLight(light, fluid), overlayLight, FaceDisplay.FRONT, getCamera(), tile.getBlockPos());
         }
         if (!tile.valveFluid.isEmpty() && !MekanismUtils.lighterThanAirGas(tile.valveFluid)) {
             MekanismRenderer.renderObject(getValveModel(tile.valveFluid, fluidScale), matrix, buffer.get(),
-                    MekanismRenderer.getColorARGB(tile.valveFluid), MekanismRenderer.calculateGlowLight(light, tile.valveFluid), overlayLight, RenderResizableCuboid.FaceDisplay.FRONT,
+                    MekanismRenderer.getColorARGB(tile.valveFluid), MekanismRenderer.calculateGlowLight(light, tile.valveFluid), overlayLight, FaceDisplay.FRONT,
                     getCamera(), tile.getBlockPos());
         }
     }
@@ -63,9 +65,9 @@ public class RenderExtraFluidTank extends MekanismTileEntityRenderer<ExtraTileEn
         return ProfilerConstants.FLUID_TANK;
     }
 
-    private MekanismRenderer.Model3D getValveModel(@NotNull FluidStack fluid, float fluidScale) {
+    private Model3D getValveModel(@NotNull FluidStack fluid, float fluidScale) {
         return cachedValveFluids.computeIfAbsent(fluid, f -> new Int2ObjectOpenHashMap<>())
-                .computeIfAbsent(Math.min(stages - 1, (int) (fluidScale * (stages - 1))), stage -> new MekanismRenderer.Model3D()
+                .computeIfAbsent(Math.min(stages - 1, (int) (fluidScale * (stages - 1))), stage -> new Model3D()
                         .setSideRender(side -> side.getAxis().isHorizontal())
                         .prepFlowing(fluid)
                         .xBounds(0.3225F, 0.6775F)
@@ -73,10 +75,10 @@ public class RenderExtraFluidTank extends MekanismTileEntityRenderer<ExtraTileEn
                         .zBounds(0.3225F, 0.6775F));
     }
 
-    public static MekanismRenderer.Model3D getFluidModel(@NotNull FluidStack fluid, float fluidScale) {
+    public static Model3D getFluidModel(@NotNull FluidStack fluid, float fluidScale) {
         return cachedCenterFluids.computeIfAbsent(fluid, f -> new Int2ObjectOpenHashMap<>())
-                .computeIfAbsent(ModelRenderer.getStage(fluid, stages, fluidScale), stage -> new MekanismRenderer.Model3D()
-                        .setTexture(MekanismRenderer.getFluidTexture(fluid, MekanismRenderer.FluidTextureType.STILL))
+                .computeIfAbsent(ModelRenderer.getStage(fluid, stages, fluidScale), stage -> new Model3D()
+                        .setTexture(MekanismRenderer.getFluidTexture(fluid, FluidTextureType.STILL))
                         .setSideRender(Direction.DOWN, false)
                         .setSideRender(Direction.UP, stage < stages)
                         .xBounds(0.135F, 0.865F)

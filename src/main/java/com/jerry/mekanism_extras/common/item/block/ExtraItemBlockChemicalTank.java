@@ -8,9 +8,9 @@ import com.jerry.mekanism_extras.common.tile.ExtraTileEntityChemicalTank;
 import mekanism.api.functions.ConstantPredicates;
 import mekanism.api.text.EnumColor;
 import mekanism.common.MekanismLang;
-import mekanism.common.block.prefab.BlockTile;
+import mekanism.common.block.prefab.BlockTile.BlockTileModel;
 import mekanism.common.capabilities.Capabilities;
-import mekanism.common.capabilities.ItemCapabilityWrapper;
+import mekanism.common.capabilities.ItemCapabilityWrapper.ItemCapability;
 import mekanism.common.content.blocktype.Machine;
 import mekanism.common.item.interfaces.IItemSustainedInventory;
 import mekanism.common.util.ChemicalUtil;
@@ -27,9 +27,9 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-public class ExtraItemBlockChemicalTank extends ExtraItemBlockTooltip<BlockTile.BlockTileModel<ExtraTileEntityChemicalTank, Machine<ExtraTileEntityChemicalTank>>> implements IItemSustainedInventory {
+public class ExtraItemBlockChemicalTank extends ExtraItemBlockTooltip<BlockTileModel<ExtraTileEntityChemicalTank, Machine<ExtraTileEntityChemicalTank>>> implements IItemSustainedInventory {
 
-    public ExtraItemBlockChemicalTank(BlockTile.BlockTileModel<ExtraTileEntityChemicalTank, Machine<ExtraTileEntityChemicalTank>> block) {
+    public ExtraItemBlockChemicalTank(BlockTileModel<ExtraTileEntityChemicalTank, Machine<ExtraTileEntityChemicalTank>> block) {
         super(block);
     }
 
@@ -66,7 +66,7 @@ public class ExtraItemBlockChemicalTank extends ExtraItemBlockTooltip<BlockTile.
     }
 
     @Override
-    protected void gatherCapabilities(List<ItemCapabilityWrapper.ItemCapability> capabilities, ItemStack stack, CompoundTag nbt) {
+    protected void gatherCapabilities(List<ItemCapability> capabilities, ItemStack stack, CompoundTag nbt) {
         super.gatherCapabilities(capabilities, stack, nbt);
         capabilities.add(ExtraChemicalTankContentsHandler.create(getAdvanceTier()));
     }

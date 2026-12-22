@@ -1,8 +1,10 @@
 package com.jerry.mekanism_extras.common.tile;
 
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerFluidTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
-import mekanism.common.tile.interfaces.IFluidContainerManager;
+import mekanism.common.tile.interfaces.IFluidContainerManager.ContainerEditMode;
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
@@ -13,7 +15,7 @@ public class ExtraTileEntityFluidTank$ComputerHandler extends ComputerMethodFact
 
     private final String[] NAMES_mode = new String[] { "mode" };
 
-    private final Class[] TYPES_f8347998 = new Class[] { IFluidContainerManager.ContainerEditMode.class };
+    private final Class[] TYPES_f8347998 = new Class[] { ContainerEditMode.class };
 
     public ExtraTileEntityFluidTank$ComputerHandler() {
         register(MethodData.builder("getStored", ExtraTileEntityFluidTank$ComputerHandler::fluidTank$getStored).returnType(FluidStack.class).methodDescription("Get the contents of the tank."));
@@ -22,7 +24,7 @@ public class ExtraTileEntityFluidTank$ComputerHandler extends ComputerMethodFact
         register(MethodData.builder("getFilledPercentage", ExtraTileEntityFluidTank$ComputerHandler::fluidTank$getFilledPercentage).returnType(Double.TYPE).methodDescription("Get the filled percentage of the tank."));
         register(MethodData.builder("getInputItem", ExtraTileEntityFluidTank$ComputerHandler::inputSlot$getInputItem).returnType(ItemStack.class).methodDescription("Get the contents of the input slot."));
         register(MethodData.builder("getOutputItem", ExtraTileEntityFluidTank$ComputerHandler::outputSlot$getOutputItem).returnType(ItemStack.class).methodDescription("Get the contents of the output slot."));
-        register(MethodData.builder("getContainerEditMode", ExtraTileEntityFluidTank$ComputerHandler::getContainerEditMode_0).returnType(IFluidContainerManager.ContainerEditMode.class));
+        register(MethodData.builder("getContainerEditMode", ExtraTileEntityFluidTank$ComputerHandler::getContainerEditMode_0).returnType(ContainerEditMode.class));
         register(MethodData.builder("setContainerEditMode", ExtraTileEntityFluidTank$ComputerHandler::setContainerEditMode_1).requiresPublicSecurity().arguments(NAMES_mode, TYPES_f8347998));
         register(MethodData.builder("incrementContainerEditMode", ExtraTileEntityFluidTank$ComputerHandler::incrementContainerEditMode_0).requiresPublicSecurity());
         register(MethodData.builder("decrementContainerEditMode", ExtraTileEntityFluidTank$ComputerHandler::decrementContainerEditMode_0).requiresPublicSecurity());
@@ -30,32 +32,32 @@ public class ExtraTileEntityFluidTank$ComputerHandler extends ComputerMethodFact
 
     public static Object fluidTank$getStored(ExtraTileEntityFluidTank subject, BaseComputerHelper helper)
                                                                                                           throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getStack(subject.fluidTank));
+        return helper.convert(ComputerFluidTankWrapper.getStack(subject.fluidTank));
     }
 
     public static Object fluidTank$getCapacity(ExtraTileEntityFluidTank subject, BaseComputerHelper helper)
                                                                                                             throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getCapacity(subject.fluidTank));
+        return helper.convert(ComputerFluidTankWrapper.getCapacity(subject.fluidTank));
     }
 
     public static Object fluidTank$getNeeded(ExtraTileEntityFluidTank subject, BaseComputerHelper helper)
                                                                                                           throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getNeeded(subject.fluidTank));
+        return helper.convert(ComputerFluidTankWrapper.getNeeded(subject.fluidTank));
     }
 
     public static Object fluidTank$getFilledPercentage(ExtraTileEntityFluidTank subject,
                                                        BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getFilledPercentage(subject.fluidTank));
+        return helper.convert(ComputerFluidTankWrapper.getFilledPercentage(subject.fluidTank));
     }
 
     public static Object inputSlot$getInputItem(ExtraTileEntityFluidTank subject,
                                                 BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.inputSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.inputSlot));
     }
 
     public static Object outputSlot$getOutputItem(ExtraTileEntityFluidTank subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.outputSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.outputSlot));
     }
 
     public static Object getContainerEditMode_0(ExtraTileEntityFluidTank subject,
@@ -65,7 +67,7 @@ public class ExtraTileEntityFluidTank$ComputerHandler extends ComputerMethodFact
 
     public static Object setContainerEditMode_1(ExtraTileEntityFluidTank subject,
                                                 BaseComputerHelper helper) throws ComputerException {
-        subject.setContainerEditMode(helper.getEnum(0, IFluidContainerManager.ContainerEditMode.class));
+        subject.setContainerEditMode(helper.getEnum(0, ContainerEditMode.class));
         return helper.voidResult();
     }
 

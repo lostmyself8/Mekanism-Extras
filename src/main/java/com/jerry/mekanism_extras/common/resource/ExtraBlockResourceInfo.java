@@ -2,7 +2,7 @@ package com.jerry.mekanism_extras.common.resource;
 
 import mekanism.common.resource.IResource;
 
-import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -78,7 +78,7 @@ public enum ExtraBlockResourceInfo implements IResource {
         return mapColor;
     }
 
-    public BlockBehaviour.Properties modifyProperties(BlockBehaviour.Properties properties) {
+    public Properties modifyProperties(Properties properties) {
         if (instrument != null) {
             properties.instrument(instrument);
         }

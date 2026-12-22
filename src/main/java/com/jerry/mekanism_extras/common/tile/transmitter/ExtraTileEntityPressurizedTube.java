@@ -9,7 +9,7 @@ import mekanism.api.chemical.Chemical;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalTank;
 import mekanism.api.chemical.gas.IGasTank;
-import mekanism.api.chemical.gas.attribute.GasAttributes;
+import mekanism.api.chemical.gas.attribute.GasAttributes.Radiation;
 import mekanism.api.chemical.infuse.IInfusionTank;
 import mekanism.api.chemical.pigment.IPigmentTank;
 import mekanism.api.chemical.slurry.ISlurryTank;
@@ -19,10 +19,16 @@ import mekanism.api.radiation.IRadiationManager;
 import mekanism.common.block.states.BlockStateHelper;
 import mekanism.common.block.states.TransmitterType;
 import mekanism.common.capabilities.Capabilities;
-import mekanism.common.capabilities.DynamicHandler;
-import mekanism.common.capabilities.chemical.dynamic.DynamicChemicalHandler;
+import mekanism.common.capabilities.DynamicHandler.InteractPredicate;
+import mekanism.common.capabilities.chemical.dynamic.DynamicChemicalHandler.DynamicGasHandler;
+import mekanism.common.capabilities.chemical.dynamic.DynamicChemicalHandler.DynamicInfusionHandler;
+import mekanism.common.capabilities.chemical.dynamic.DynamicChemicalHandler.DynamicPigmentHandler;
+import mekanism.common.capabilities.chemical.dynamic.DynamicChemicalHandler.DynamicSlurryHandler;
 import mekanism.common.capabilities.holder.chemical.IChemicalTankHolder;
-import mekanism.common.capabilities.resolver.manager.ChemicalHandlerManager;
+import mekanism.common.capabilities.resolver.manager.ChemicalHandlerManager.GasHandlerManager;
+import mekanism.common.capabilities.resolver.manager.ChemicalHandlerManager.InfusionHandlerManager;
+import mekanism.common.capabilities.resolver.manager.ChemicalHandlerManager.PigmentHandlerManager;
+import mekanism.common.capabilities.resolver.manager.ChemicalHandlerManager.SlurryHandlerManager;
 import mekanism.common.content.network.BoxedChemicalNetwork;
 import mekanism.common.integration.computer.ComputerCapabilityHelper;
 import mekanism.common.integration.computer.IComputerTile;
@@ -55,23 +61,23 @@ public class ExtraTileEntityPressurizedTube extends ExtraTileEntityTransmitter i
             Capabilities.PIGMENT_HANDLER,
             Capabilities.SLURRY_HANDLER);
 
-    private final ChemicalHandlerManager.GasHandlerManager gasHandlerManager;
-    private final ChemicalHandlerManager.InfusionHandlerManager infusionHandlerManager;
-    private final ChemicalHandlerManager.PigmentHandlerManager pigmentHandlerManager;
-    private final ChemicalHandlerManager.SlurryHandlerManager slurryHandlerManager;
+    private final GasHandlerManager gasHandlerManager;
+    private final InfusionHandlerManager infusionHandlerManager;
+    private final PigmentHandlerManager pigmentHandlerManager;
+    private final SlurryHandlerManager slurryHandlerManager;
 
     public ExtraTileEntityPressurizedTube(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
-        DynamicHandler.InteractPredicate canExtract = getExtractPredicate();
-        DynamicHandler.InteractPredicate canInsert = getInsertPredicate();
-        addCapabilityResolver(gasHandlerManager = new ChemicalHandlerManager.GasHandlerManager(getHolder(ExtraBoxedPressurizedTube::getGasTanks),
-                new DynamicChemicalHandler.DynamicGasHandler(this::getGasTanks, canExtract, canInsert, null)));
-        addCapabilityResolver(infusionHandlerManager = new ChemicalHandlerManager.InfusionHandlerManager(getHolder(ExtraBoxedPressurizedTube::getInfusionTanks),
-                new DynamicChemicalHandler.DynamicInfusionHandler(this::getInfusionTanks, canExtract, canInsert, null)));
-        addCapabilityResolver(pigmentHandlerManager = new ChemicalHandlerManager.PigmentHandlerManager(getHolder(ExtraBoxedPressurizedTube::getPigmentTanks),
-                new DynamicChemicalHandler.DynamicPigmentHandler(this::getPigmentTanks, canExtract, canInsert, null)));
-        addCapabilityResolver(slurryHandlerManager = new ChemicalHandlerManager.SlurryHandlerManager(getHolder(ExtraBoxedPressurizedTube::getSlurryTanks),
-                new DynamicChemicalHandler.DynamicSlurryHandler(this::getSlurryTanks, canExtract, canInsert, null)));
+        InteractPredicate canExtract = getExtractPredicate();
+        InteractPredicate canInsert = getInsertPredicate();
+        addCapabilityResolver(gasHandlerManager = new GasHandlerManager(getHolder(ExtraBoxedPressurizedTube::getGasTanks),
+                new DynamicGasHandler(this::getGasTanks, canExtract, canInsert, null)));
+        addCapabilityResolver(infusionHandlerManager = new InfusionHandlerManager(getHolder(ExtraBoxedPressurizedTube::getInfusionTanks),
+                new DynamicInfusionHandler(this::getInfusionTanks, canExtract, canInsert, null)));
+        addCapabilityResolver(pigmentHandlerManager = new PigmentHandlerManager(getHolder(ExtraBoxedPressurizedTube::getPigmentTanks),
+                new DynamicPigmentHandler(this::getPigmentTanks, canExtract, canInsert, null)));
+        addCapabilityResolver(slurryHandlerManager = new SlurryHandlerManager(getHolder(ExtraBoxedPressurizedTube::getSlurryTanks),
+                new DynamicSlurryHandler(this::getSlurryTanks, canExtract, canInsert, null)));
         ComputerCapabilityHelper.addComputerCapabilities(this, this::addCapabilityResolver);
     }
 
@@ -141,7 +147,7 @@ public class ExtraTileEntityPressurizedTube extends ExtraTileEntityTransmitter i
             if (isRemote()) {
                 if (tube.hasTransmitterNetwork()) {
                     BoxedChemicalNetwork network = tube.getTransmitterNetwork();
-                    if (!network.lastChemical.isEmpty() && !network.isTankEmpty() && network.lastChemical.getChemical().has(GasAttributes.Radiation.class)) {
+                    if (!network.lastChemical.isEmpty() && !network.isTankEmpty() && network.lastChemical.getChemical().has(Radiation.class)) {
                         // Note: This may act as full when the network isn't actually full if there is radioactive stuff
                         // going through it, but it shouldn't matter too much
                         return network.currentScale;
@@ -149,7 +155,7 @@ public class ExtraTileEntityPressurizedTube extends ExtraTileEntityTransmitter i
                 }
             } else {
                 IGasTank gasTank = tube.getGasTank();
-                if (!gasTank.isEmpty() && gasTank.getStack().has(GasAttributes.Radiation.class)) {
+                if (!gasTank.isEmpty() && gasTank.getStack().has(Radiation.class)) {
                     return gasTank.getStored() / (float) gasTank.getCapacity();
                 }
             }

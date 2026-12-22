@@ -3,6 +3,9 @@ package com.jerry.generator_extras.common.content.naquadah;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.math.FloatingLong;
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerChemicalTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerFluidTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
 import net.minecraft.world.item.ItemStack;
@@ -58,42 +61,42 @@ public class NaquadahReactorMultiblockData$ComputerHandler extends ComputerMetho
 
     public static Object waterTank$getWater(NaquadahReactorMultiblockData subject,
                                             BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getStack(subject.waterTank));
+        return helper.convert(ComputerFluidTankWrapper.getStack(subject.waterTank));
     }
 
     public static Object waterTank$getWaterCapacity(NaquadahReactorMultiblockData subject,
                                                     BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getCapacity(subject.waterTank));
+        return helper.convert(ComputerFluidTankWrapper.getCapacity(subject.waterTank));
     }
 
     public static Object waterTank$getWaterNeeded(NaquadahReactorMultiblockData subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getNeeded(subject.waterTank));
+        return helper.convert(ComputerFluidTankWrapper.getNeeded(subject.waterTank));
     }
 
     public static Object waterTank$getWaterFilledPercentage(NaquadahReactorMultiblockData subject,
                                                             BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerFluidTankWrapper.getFilledPercentage(subject.waterTank));
+        return helper.convert(ComputerFluidTankWrapper.getFilledPercentage(subject.waterTank));
     }
 
     public static Object steamTank$getSteam(NaquadahReactorMultiblockData subject,
                                             BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getStack(subject.steamTank));
+        return helper.convert(ComputerChemicalTankWrapper.getStack(subject.steamTank));
     }
 
     public static Object steamTank$getSteamCapacity(NaquadahReactorMultiblockData subject,
                                                     BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getCapacity(subject.steamTank));
+        return helper.convert(ComputerChemicalTankWrapper.getCapacity(subject.steamTank));
     }
 
     public static Object steamTank$getSteamNeeded(NaquadahReactorMultiblockData subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getNeeded(subject.steamTank));
+        return helper.convert(ComputerChemicalTankWrapper.getNeeded(subject.steamTank));
     }
 
     public static Object steamTank$getSteamFilledPercentage(NaquadahReactorMultiblockData subject,
                                                             BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getFilledPercentage(subject.steamTank));
+        return helper.convert(ComputerChemicalTankWrapper.getFilledPercentage(subject.steamTank));
     }
 
     public static Object getEnvironmentalLoss_0(NaquadahReactorMultiblockData subject,
@@ -108,67 +111,67 @@ public class NaquadahReactorMultiblockData$ComputerHandler extends ComputerMetho
 
     public static Object naquadahTank$getNaquadah(NaquadahReactorMultiblockData subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getStack(subject.naquadahTank));
+        return helper.convert(ComputerChemicalTankWrapper.getStack(subject.naquadahTank));
     }
 
     public static Object naquadahTank$getNaquadahCapacity(NaquadahReactorMultiblockData subject,
                                                           BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getCapacity(subject.naquadahTank));
+        return helper.convert(ComputerChemicalTankWrapper.getCapacity(subject.naquadahTank));
     }
 
     public static Object naquadahTank$getNaquadahNeeded(NaquadahReactorMultiblockData subject,
                                                         BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getNeeded(subject.naquadahTank));
+        return helper.convert(ComputerChemicalTankWrapper.getNeeded(subject.naquadahTank));
     }
 
     public static Object naquadahTank$getNaquadahFilledPercentage(
                                                                   NaquadahReactorMultiblockData subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getFilledPercentage(subject.naquadahTank));
+        return helper.convert(ComputerChemicalTankWrapper.getFilledPercentage(subject.naquadahTank));
     }
 
     public static Object uraniumTank$getUranium(NaquadahReactorMultiblockData subject,
                                                 BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getStack(subject.uraniumTank));
+        return helper.convert(ComputerChemicalTankWrapper.getStack(subject.uraniumTank));
     }
 
     public static Object uraniumTank$getUraniumCapacity(NaquadahReactorMultiblockData subject,
                                                         BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getCapacity(subject.uraniumTank));
+        return helper.convert(ComputerChemicalTankWrapper.getCapacity(subject.uraniumTank));
     }
 
     public static Object uraniumTank$getUraniumNeeded(NaquadahReactorMultiblockData subject,
                                                       BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getNeeded(subject.uraniumTank));
+        return helper.convert(ComputerChemicalTankWrapper.getNeeded(subject.uraniumTank));
     }
 
     public static Object uraniumTank$getUraniumFilledPercentage(NaquadahReactorMultiblockData subject,
                                                                 BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getFilledPercentage(subject.uraniumTank));
+        return helper.convert(ComputerChemicalTankWrapper.getFilledPercentage(subject.uraniumTank));
     }
 
     public static Object fuelTank$getNqUFuel(NaquadahReactorMultiblockData subject,
                                              BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getStack(subject.fuelTank));
+        return helper.convert(ComputerChemicalTankWrapper.getStack(subject.fuelTank));
     }
 
     public static Object fuelTank$getNqUFuelCapacity(NaquadahReactorMultiblockData subject,
                                                      BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getCapacity(subject.fuelTank));
+        return helper.convert(ComputerChemicalTankWrapper.getCapacity(subject.fuelTank));
     }
 
     public static Object fuelTank$getNqUFuelNeeded(NaquadahReactorMultiblockData subject,
                                                    BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getNeeded(subject.fuelTank));
+        return helper.convert(ComputerChemicalTankWrapper.getNeeded(subject.fuelTank));
     }
 
     public static Object fuelTank$getNqUFuelFilledPercentage(NaquadahReactorMultiblockData subject,
                                                              BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getFilledPercentage(subject.fuelTank));
+        return helper.convert(ComputerChemicalTankWrapper.getFilledPercentage(subject.fuelTank));
     }
 
     public static Object reactorSlot$getHohlraum(NaquadahReactorMultiblockData subject,
                                                  BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.reactorSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.reactorSlot));
     }
 
     public static Object getPlasmaTemperature_0(NaquadahReactorMultiblockData subject,

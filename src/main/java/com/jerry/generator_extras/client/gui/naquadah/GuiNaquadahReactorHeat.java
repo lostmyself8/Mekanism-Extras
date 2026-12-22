@@ -1,16 +1,19 @@
 package com.jerry.generator_extras.client.gui.naquadah;
 
 import com.jerry.generator_extras.client.gui.element.GuiNaquadahReactorTab;
+import com.jerry.generator_extras.client.gui.element.GuiNaquadahReactorTab.NaquadahReactorTab;
 import com.jerry.generator_extras.common.content.naquadah.NaquadahReactorMultiblockData;
 import com.jerry.generator_extras.common.tile.naquadah.TileEntityNaquadahReactorController;
 
 import mekanism.client.gui.element.gauge.*;
+import mekanism.client.gui.element.gauge.GuiNumberGauge.INumberInfoHandler;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.render.MekanismRenderer;
+import mekanism.client.render.MekanismRenderer.FluidTextureType;
 import mekanism.common.inventory.container.tile.EmptyTileContainer;
 import mekanism.common.util.MekanismUtils;
-import mekanism.common.util.UnitDisplayUtils;
+import mekanism.common.util.UnitDisplayUtils.TemperatureUnit;
 import mekanism.generators.common.GeneratorsLang;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,11 +35,11 @@ public class GuiNaquadahReactorHeat extends GuiNaquadahReactorInfo {
     @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        addRenderableWidget(new GuiNumberGauge(new GuiNumberGauge.INumberInfoHandler() {
+        addRenderableWidget(new GuiNumberGauge(new INumberInfoHandler() {
 
             @Override
             public TextureAtlasSprite getIcon() {
-                return MekanismRenderer.getBaseFluidTexture(Fluids.LAVA, MekanismRenderer.FluidTextureType.STILL);
+                return MekanismRenderer.getBaseFluidTexture(Fluids.LAVA, FluidTextureType.STILL);
             }
 
             @Override
@@ -51,18 +54,18 @@ public class GuiNaquadahReactorHeat extends GuiNaquadahReactorInfo {
 
             @Override
             public Component getText() {
-                return GeneratorsLang.REACTOR_PLASMA.translate(MekanismUtils.getTemperatureDisplay(getLevel(), UnitDisplayUtils.TemperatureUnit.KELVIN, true));
+                return GeneratorsLang.REACTOR_PLASMA.translate(MekanismUtils.getTemperatureDisplay(getLevel(), TemperatureUnit.KELVIN, true));
             }
         }, GaugeType.STANDARD, this, 7, 50));
         addRenderableWidget(new GuiProgress(() -> {
             NaquadahReactorMultiblockData multiblock = tile.getMultiblock();
             return multiblock.getLastPlasmaTemp() > multiblock.getLastCaseTemp();
         }, ProgressType.SMALL_RIGHT, this, 29, 76));
-        addRenderableWidget(new GuiNumberGauge(new GuiNumberGauge.INumberInfoHandler() {
+        addRenderableWidget(new GuiNumberGauge(new INumberInfoHandler() {
 
             @Override
             public TextureAtlasSprite getIcon() {
-                return MekanismRenderer.getBaseFluidTexture(Fluids.LAVA, MekanismRenderer.FluidTextureType.STILL);
+                return MekanismRenderer.getBaseFluidTexture(Fluids.LAVA, FluidTextureType.STILL);
             }
 
             @Override
@@ -77,7 +80,7 @@ public class GuiNaquadahReactorHeat extends GuiNaquadahReactorInfo {
 
             @Override
             public Component getText() {
-                return GeneratorsLang.REACTOR_CASE.translate(MekanismUtils.getTemperatureDisplay(getLevel(), UnitDisplayUtils.TemperatureUnit.KELVIN, true));
+                return GeneratorsLang.REACTOR_CASE.translate(MekanismUtils.getTemperatureDisplay(getLevel(), TemperatureUnit.KELVIN, true));
             }
         }, GaugeType.STANDARD, this, 61, 50));
         addRenderableWidget(new GuiProgress(() -> tile.getMultiblock().getCaseTemp() > 0, ProgressType.SMALL_RIGHT, this, 83, 61));
@@ -88,8 +91,8 @@ public class GuiNaquadahReactorHeat extends GuiNaquadahReactorInfo {
         addRenderableWidget(new GuiFluidGauge(() -> tile.getMultiblock().waterTank, () -> tile.getFluidTanks(null), GaugeType.SMALL, this, 115, 84));
         addRenderableWidget(new GuiGasGauge(() -> tile.getMultiblock().steamTank, () -> tile.getGasTanks(null), GaugeType.SMALL, this, 151, 84));
         addRenderableWidget(new GuiEnergyGauge(tile.getMultiblock().energyContainer, GaugeType.SMALL, this, 115, 46));
-        addRenderableWidget(new GuiNaquadahReactorTab(this, tile, GuiNaquadahReactorTab.NaquadahReactorTab.FUEL));
-        addRenderableWidget(new GuiNaquadahReactorTab(this, tile, GuiNaquadahReactorTab.NaquadahReactorTab.STAT));
+        addRenderableWidget(new GuiNaquadahReactorTab(this, tile, NaquadahReactorTab.FUEL));
+        addRenderableWidget(new GuiNaquadahReactorTab(this, tile, NaquadahReactorTab.STAT));
     }
 
     @Override

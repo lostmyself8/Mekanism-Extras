@@ -12,7 +12,6 @@ import mekanism.common.item.block.ItemBlockMekanism;
 import mekanism.common.tier.ConductorTier;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -25,7 +24,7 @@ import java.util.Objects;
 public class ExtraItemBlockThermodynamicConductor extends ItemBlockMekanism<ExtraBlockThermodynamicConductor> {
 
     public ExtraItemBlockThermodynamicConductor(ExtraBlockThermodynamicConductor block) {
-        super(block, new Item.Properties());
+        super(block, new Properties());
     }
 
     @NotNull

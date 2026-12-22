@@ -1,6 +1,7 @@
 package com.jerry.mekanism_extras.common.integration.mekmm.tile;
 
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
 import net.minecraft.world.item.ItemStack;
@@ -13,6 +14,6 @@ public class TileEntityExtraStampingFactory$ComputerHandler extends ComputerMeth
     }
 
     public static Object moldSlot$getSecondaryInput(TileEntityExtraStampingFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.moldSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.moldSlot));
     }
 }

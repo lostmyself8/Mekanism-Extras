@@ -1,6 +1,6 @@
 package com.jerry.mekanism_extras.common.resource;
 
-import com.jerry.mekanism_extras.common.ExtraTags;
+import com.jerry.mekanism_extras.common.ExtraTags.Items;
 
 import mekanism.common.resource.IResource;
 import mekanism.common.resource.ResourceType;
@@ -15,9 +15,9 @@ import java.util.function.Supplier;
 
 public enum ExtraResource implements IResource {
 
-    NAQUADAH("naquadah", 0x051602, () -> ExtraTags.Items.NAQUADAH, false, ExtraBlockResourceInfo.NAQUADAH, ExtraBlockResourceInfo.RAW_NAQUADAH),
-    END_NAQUADAH("end_naquadah", 0x051602, () -> ExtraTags.Items.END_NAQUADAH, false, ExtraBlockResourceInfo.NAQUADAH, ExtraBlockResourceInfo.RAW_NAQUADAH),
-    TUNGSTEN("tungsten", 0x372700, () -> ExtraTags.Items.TUNGSTEN, false, ExtraBlockResourceInfo.TUNGSTEN, null),
+    NAQUADAH("naquadah", 0x051602, () -> Items.NAQUADAH, false, ExtraBlockResourceInfo.NAQUADAH, ExtraBlockResourceInfo.RAW_NAQUADAH),
+    END_NAQUADAH("end_naquadah", 0x051602, () -> Items.END_NAQUADAH, false, ExtraBlockResourceInfo.NAQUADAH, ExtraBlockResourceInfo.RAW_NAQUADAH),
+    TUNGSTEN("tungsten", 0x372700, () -> Items.TUNGSTEN, false, ExtraBlockResourceInfo.TUNGSTEN, null),
     ;
 
     @NotNull

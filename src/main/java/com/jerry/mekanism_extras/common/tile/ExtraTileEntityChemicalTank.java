@@ -14,6 +14,7 @@ import mekanism.api.chemical.infuse.IInfusionTank;
 import mekanism.api.chemical.infuse.InfuseType;
 import mekanism.api.chemical.infuse.InfusionStack;
 import mekanism.api.chemical.merged.MergedChemicalTank;
+import mekanism.api.chemical.merged.MergedChemicalTank.Current;
 import mekanism.api.chemical.pigment.IPigmentTank;
 import mekanism.api.chemical.pigment.Pigment;
 import mekanism.api.chemical.pigment.PigmentStack;
@@ -28,7 +29,8 @@ import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.integration.computer.ComputerException;
-import mekanism.common.integration.computer.SpecialComputerMethodWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerChemicalTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.ComputerMethod;
 import mekanism.common.integration.computer.annotation.SyntheticComputerMethod;
 import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
@@ -72,9 +74,9 @@ public class ExtraTileEntityChemicalTank extends TileEntityConfigurableMachine i
     @Getter
     private CTTier tier;
 
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.class, methodNames = "getDrainItem", docPlaceholder = "drain slot")
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getDrainItem", docPlaceholder = "drain slot")
     MergedChemicalInventorySlot<MergedChemicalTank> drainSlot;
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.class, methodNames = "getFillItem", docPlaceholder = "fill slot")
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getFillItem", docPlaceholder = "fill slot")
     MergedChemicalInventorySlot<MergedChemicalTank> fillSlot;
 
     public ExtraTileEntityChemicalTank(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
@@ -149,8 +151,8 @@ public class ExtraTileEntityChemicalTank extends TileEntityConfigurableMachine i
         drainSlot.drainChemicalTanks();
         fillSlot.fillChemicalTanks();
         if (dumping != GasMode.IDLE) {
-            MergedChemicalTank.Current current = chemicalTank.getCurrent();
-            if (current != MergedChemicalTank.Current.EMPTY) {
+            Current current = chemicalTank.getCurrent();
+            if (current != Current.EMPTY) {
                 IChemicalTank<?, ?> currentTank = chemicalTank.getTankFromCurrent(current);
                 if (dumping == GasMode.DUMPING) {
                     currentTank.shrinkStack(tier.getStorage() / 400, Action.EXECUTE);
@@ -191,10 +193,10 @@ public class ExtraTileEntityChemicalTank extends TileEntityConfigurableMachine i
         return type == SubstanceType.GAS || type == SubstanceType.INFUSION || type == SubstanceType.PIGMENT || type == SubstanceType.SLURRY;
     }
 
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.class, methodNames = { "getStored", "getCapacity", "getNeeded", "getFilledPercentage" }, docPlaceholder = "tank")
+    @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getStored", "getCapacity", "getNeeded", "getFilledPercentage" }, docPlaceholder = "tank")
     IChemicalTank<?, ?> getCurrentTank() {
-        MergedChemicalTank.Current current = chemicalTank.getCurrent();
-        return chemicalTank.getTankFromCurrent(current == MergedChemicalTank.Current.EMPTY ? MergedChemicalTank.Current.GAS : current);
+        Current current = chemicalTank.getCurrent();
+        return chemicalTank.getTankFromCurrent(current == Current.EMPTY ? Current.GAS : current);
     }
 
     public IGasTank getGasTank() {

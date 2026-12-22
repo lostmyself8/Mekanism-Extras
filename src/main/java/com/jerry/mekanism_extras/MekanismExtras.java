@@ -3,7 +3,8 @@ package com.jerry.mekanism_extras;
 import com.jerry.mekanism_extras.client.events.ClientTick;
 import com.jerry.mekanism_extras.common.ExtraLang;
 import com.jerry.mekanism_extras.common.ExtraTags;
-import com.jerry.mekanism_extras.common.command.ExtraBuilders;
+import com.jerry.mekanism_extras.common.command.ExtraBuilders.MatrixBuilder;
+import com.jerry.mekanism_extras.common.command.ExtraBuilders.NaquadahReactorBuilder;
 import com.jerry.mekanism_extras.common.config.LoadConfig;
 import com.jerry.mekanism_extras.common.content.matrix.ExtraMatrixMultiblockData;
 import com.jerry.mekanism_extras.common.content.matrix.ExtraMatrixValidator;
@@ -37,6 +38,8 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.Pack.Info;
+import net.minecraft.server.packs.repository.Pack.Position;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraftforge.common.MinecraftForge;
@@ -112,9 +115,9 @@ public class MekanismExtras implements IModModule {
     }
 
     private void registerCommands(RegisterCommandsEvent event) {
-        BuildCommand.register("reinforced_matrix", ExtraLang.REINFORCED_MATRIX, new ExtraBuilders.MatrixBuilder());
+        BuildCommand.register("reinforced_matrix", ExtraLang.REINFORCED_MATRIX, new MatrixBuilder());
         if (Addons.MEKANISMGENERATORS.isLoaded()) {
-            BuildCommand.register("naquadah", ExtraGenLang.NAQUADAH_REACTOR, new ExtraBuilders.NaquadahReactorBuilder());
+            BuildCommand.register("naquadah", ExtraGenLang.NAQUADAH_REACTOR, new NaquadahReactorBuilder());
         }
         event.getDispatcher().register(CommandMek.register());
     }
@@ -158,10 +161,10 @@ public class MekanismExtras implements IModModule {
                     Component.translatable(ExtraLang.STOP_FLASHING.getTranslationKey()),
                     false,
                     string -> pack,
-                    new Pack.Info(metadata.getDescription(), metadata.getPackFormat(PackType.SERVER_DATA), metadata.getPackFormat(PackType.CLIENT_RESOURCES),
+                    new Info(metadata.getDescription(), metadata.getPackFormat(PackType.SERVER_DATA), metadata.getPackFormat(PackType.CLIENT_RESOURCES),
                             FeatureFlagSet.of(), pack.isHidden()),
                     PackType.CLIENT_RESOURCES,
-                    Pack.Position.TOP,
+                    Position.TOP,
                     false,
                     PackSource.BUILT_IN)));
         }

@@ -1,6 +1,7 @@
 package com.jerry.mekanism_extras.common.tile;
 
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
 import net.minecraft.world.item.ItemStack;
@@ -16,11 +17,11 @@ public class ExtraTileEntityEnergyCube$ComputerHandler extends ComputerMethodFac
 
     public static Object chargeSlot$getChargeItem(ExtraTileEntityEnergyCube subject,
                                                   BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.chargeSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.chargeSlot));
     }
 
     public static Object dischargeSlot$getDischargeItem(ExtraTileEntityEnergyCube subject,
                                                         BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.dischargeSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.dischargeSlot));
     }
 }

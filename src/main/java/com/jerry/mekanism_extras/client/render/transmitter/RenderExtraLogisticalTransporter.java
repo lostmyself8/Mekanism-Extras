@@ -8,7 +8,7 @@ import com.jerry.mekanism_extras.common.util.ExtraTransporterUtils;
 import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.text.EnumColor;
 import mekanism.client.model.ModelTransporterBox;
-import mekanism.client.render.MekanismRenderer;
+import mekanism.client.render.MekanismRenderer.Model3D;
 import mekanism.client.render.transmitter.RenderTransmitterBase;
 import mekanism.common.base.ProfilerConstants;
 import mekanism.common.content.transporter.TransporterStack;
@@ -17,7 +17,7 @@ import mekanism.common.lib.inventory.HashedItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
@@ -39,11 +39,11 @@ import javax.annotation.Nullable;
 @NothingNullByDefault
 public class RenderExtraLogisticalTransporter extends RenderTransmitterBase<ExtraTileEntityLogisticalTransporterBase> {
 
-    private static final Map<Direction, MekanismRenderer.Model3D> cachedOverlays = new EnumMap<>(Direction.class);
+    private static final Map<Direction, Model3D> cachedOverlays = new EnumMap<>(Direction.class);
     private final ModelTransporterBox modelBox;
     private final LazyItemRenderer itemRenderer = new LazyItemRenderer();
 
-    public RenderExtraLogisticalTransporter(BlockEntityRendererProvider.Context context) {
+    public RenderExtraLogisticalTransporter(Context context) {
         super(context);
         modelBox = new ModelTransporterBox(context.getModelSet());
     }
@@ -104,7 +104,7 @@ public class RenderExtraLogisticalTransporter extends RenderTransmitterBase<Extr
 
     private static class TransportInformation {
 
-        @javax.annotation.Nullable
+        @Nullable
         private final EnumColor color;
         private final HashedItem item;
         private final int progress;
@@ -137,7 +137,7 @@ public class RenderExtraLogisticalTransporter extends RenderTransmitterBase<Extr
 
     private static class LazyItemRenderer {
 
-        @javax.annotation.Nullable
+        @Nullable
         private ItemEntity entityItem;
         @Nullable
         private EntityRenderer<? super ItemEntity> renderer;

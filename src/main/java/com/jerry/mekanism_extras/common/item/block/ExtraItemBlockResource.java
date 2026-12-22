@@ -4,7 +4,6 @@ import com.jerry.mekanism_extras.common.block.basic.ExtraBlockResource;
 
 import mekanism.common.item.block.ItemBlockMekanism;
 
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 
@@ -12,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class ExtraItemBlockResource extends ItemBlockMekanism<ExtraBlockResource> {
 
-    public ExtraItemBlockResource(ExtraBlockResource block, Item.Properties properties) {
+    public ExtraItemBlockResource(ExtraBlockResource block, Properties properties) {
         super(block, properties);
     }
 

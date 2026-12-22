@@ -13,7 +13,6 @@ import mekanism.common.tier.PipeTier;
 import mekanism.common.util.text.TextUtils;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -26,7 +25,7 @@ import javax.annotation.Nonnull;
 public class ExtraItemBlockMechanicalPipe extends ItemBlockMekanism<ExtraBlockMechanicalPipe> {
 
     public ExtraItemBlockMechanicalPipe(ExtraBlockMechanicalPipe block) {
-        super(block, new Item.Properties());
+        super(block, new Properties());
     }
 
     @Nonnull

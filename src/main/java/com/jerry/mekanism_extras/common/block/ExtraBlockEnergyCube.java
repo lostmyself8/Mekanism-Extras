@@ -5,7 +5,7 @@ import com.jerry.mekanism_extras.common.tile.ExtraTileEntityEnergyCube;
 import mekanism.api.RelativeSide;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.block.attribute.AttributeStateFacing;
-import mekanism.common.block.prefab.BlockTile;
+import mekanism.common.block.prefab.BlockTile.BlockTileModel;
 import mekanism.common.content.blocktype.Machine;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.component.config.ConfigInfo;
@@ -16,7 +16,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -26,7 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.jetbrains.annotations.NotNull;
 
-public class ExtraBlockEnergyCube extends BlockTile.BlockTileModel<ExtraTileEntityEnergyCube, Machine<ExtraTileEntityEnergyCube>> {
+public class ExtraBlockEnergyCube extends BlockTileModel<ExtraTileEntityEnergyCube, Machine<ExtraTileEntityEnergyCube>> {
 
     private static final VoxelShape[] bounds = new VoxelShape[256];
 
@@ -128,7 +127,7 @@ public class ExtraBlockEnergyCube extends BlockTile.BlockTileModel<ExtraTileEnti
         // be placed on top of the energy cube
         // this may change based on what sides are enabled. Torches cannot be placed on the sides due to vanilla
         // checking the incorrect shape
-        super(type, BlockBehaviour.Properties.of().strength(2, 2.4F).requiresCorrectToolForDrops().dynamicShape().mapColor(MapColor.DEEPSLATE));
+        super(type, Properties.of().strength(2, 2.4F).requiresCorrectToolForDrops().dynamicShape().mapColor(MapColor.DEEPSLATE));
     }
 
     @Override

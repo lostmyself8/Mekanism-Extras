@@ -11,7 +11,8 @@ import mekanism.client.gui.element.GuiInsetElement;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.common.MekanismLang;
 import mekanism.common.util.MekanismUtils;
-import mekanism.common.util.text.BooleanStateDisplay;
+import mekanism.common.util.MekanismUtils.ResourceType;
+import mekanism.common.util.text.BooleanStateDisplay.OnOff;
 
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -20,13 +21,13 @@ import org.jetbrains.annotations.NotNull;
 public class ExtraGuiSortingTab extends GuiInsetElement<TileEntityExtraFactory<?>> {
 
     public ExtraGuiSortingTab(IGuiWrapper gui, TileEntityExtraFactory<?> tile) {
-        super(MekanismUtils.getResource(MekanismUtils.ResourceType.GUI, "sorting.png"), gui, tile, -26, 62, 35, 18, true);
+        super(MekanismUtils.getResource(ResourceType.GUI, "sorting.png"), gui, tile, -26, 62, 35, 18, true);
     }
 
     @Override
     public void drawBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
         super.drawBackground(guiGraphics, mouseX, mouseY, partialTicks);
-        drawTextScaledBound(guiGraphics, BooleanStateDisplay.OnOff.of(dataSource.isSorting()).getTextComponent(), relativeX + 3, relativeY + 24, titleTextColor(), 21);
+        drawTextScaledBound(guiGraphics, OnOff.of(dataSource.isSorting()).getTextComponent(), relativeX + 3, relativeY + 24, titleTextColor(), 21);
     }
 
     @Override

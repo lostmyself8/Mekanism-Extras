@@ -236,7 +236,7 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
         if (processes.isEmpty()) {
             return;
         }
-        for (Map.Entry<GasStack, GasToGasRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<GasStack, GasToGasRecipeProcessInfo> entry : processes.entrySet()) {
             GasToGasRecipeProcessInfo recipeProcessInfo = entry.getValue();
             if (recipeProcessInfo.lazyMinPerTank == null) {
                 recipeProcessInfo.lazyMinPerTank = () -> {
@@ -291,7 +291,7 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
     }
 
     protected void distributeItems(Map<GasStack, GasToGasRecipeProcessInfo> processes) {
-        for (Map.Entry<GasStack, GasToGasRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<GasStack, GasToGasRecipeProcessInfo> entry : processes.entrySet()) {
             GasToGasRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long processAmount = recipeProcessInfo.processes.size();
             if (processAmount == 1) {

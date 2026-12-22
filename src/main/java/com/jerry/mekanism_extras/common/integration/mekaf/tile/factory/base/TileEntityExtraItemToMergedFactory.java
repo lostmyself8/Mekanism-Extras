@@ -14,6 +14,7 @@ import mekanism.api.chemical.infuse.IInfusionTank;
 import mekanism.api.chemical.infuse.InfuseType;
 import mekanism.api.chemical.infuse.InfusionStack;
 import mekanism.api.chemical.merged.MergedChemicalTank;
+import mekanism.api.chemical.merged.MergedChemicalTank.Current;
 import mekanism.api.chemical.pigment.IPigmentTank;
 import mekanism.api.chemical.pigment.Pigment;
 import mekanism.api.chemical.pigment.PigmentStack;
@@ -61,6 +62,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.IntSupplier;
 
@@ -147,7 +149,7 @@ public abstract class TileEntityExtraItemToMergedFactory<RECIPE extends Mekanism
                     ChemicalTankBuilder.INFUSION.output(MAX_CHEMICAL * tier.processes, getListener(SubstanceType.INFUSION, saveOnlyListener)),
                     ChemicalTankBuilder.PIGMENT.output(MAX_CHEMICAL * tier.processes, getListener(SubstanceType.PIGMENT, saveOnlyListener)),
                     ChemicalTankBuilder.SLURRY.output(MAX_CHEMICAL * tier.processes, getListener(SubstanceType.SLURRY, saveOnlyListener)));
-            mergedOutputHandlers[i] = new BoxedChemicalOutputHandler(outputTank[i], CachedRecipe.OperationTracker.RecipeError.NOT_ENOUGH_OUTPUT_SPACE);
+            mergedOutputHandlers[i] = new BoxedChemicalOutputHandler(outputTank[i], RecipeError.NOT_ENOUGH_OUTPUT_SPACE);
         }
     }
 
@@ -207,8 +209,8 @@ public abstract class TileEntityExtraItemToMergedFactory<RECIPE extends Mekanism
     IChemicalTank<?, ?> getOutputTank(int process) throws ComputerException {
         validateValidProcess(process);
         MergedChemicalTank tank = processInfoSlots[process].outputTank();
-        MergedChemicalTank.Current current = tank.getCurrent();
-        return tank.getTankFromCurrent(current == MergedChemicalTank.Current.EMPTY ? MergedChemicalTank.Current.GAS : current);
+        Current current = tank.getCurrent();
+        return tank.getTankFromCurrent(current == Current.EMPTY ? Current.GAS : current);
     }
 
     @Contract("null, _ -> false")
@@ -310,7 +312,7 @@ public abstract class TileEntityExtraItemToMergedFactory<RECIPE extends Mekanism
             // If all input slots are empty, just exit
             return;
         }
-        for (Map.Entry<HashedItem, ItemToFourMergedRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<HashedItem, ItemToFourMergedRecipeProcessInfo> entry : processes.entrySet()) {
             ItemToFourMergedRecipeProcessInfo recipeProcessInfo = entry.getValue();
             if (recipeProcessInfo.lazyMinPerSlot == null) {
                 // If we don't have a lazy initializer for our minPerSlot setup, that means that there is
@@ -343,7 +345,7 @@ public abstract class TileEntityExtraItemToMergedFactory<RECIPE extends Mekanism
     }
 
     private void addEmptySlotsAsTargets(Map<HashedItem, ItemToFourMergedRecipeProcessInfo> processes, List<ItemToMergedProcessInfo> emptyProcesses) {
-        for (Map.Entry<HashedItem, ItemToFourMergedRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<HashedItem, ItemToFourMergedRecipeProcessInfo> entry : processes.entrySet()) {
             ItemToFourMergedRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int minPerSlot = recipeProcessInfo.getMinPerSlot();
             int maxSlots = recipeProcessInfo.totalCount / minPerSlot;
@@ -386,7 +388,7 @@ public abstract class TileEntityExtraItemToMergedFactory<RECIPE extends Mekanism
     }
 
     private void distributeItems(Map<HashedItem, ItemToFourMergedRecipeProcessInfo> processes) {
-        for (Map.Entry<HashedItem, ItemToFourMergedRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<HashedItem, ItemToFourMergedRecipeProcessInfo> entry : processes.entrySet()) {
             ItemToFourMergedRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int processCount = recipeProcessInfo.processes.size();
             if (processCount == 1) {

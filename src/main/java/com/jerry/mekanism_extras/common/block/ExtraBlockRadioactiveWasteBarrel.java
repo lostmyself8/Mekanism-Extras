@@ -6,7 +6,7 @@ import com.jerry.mekanism_extras.common.tile.ExtraTileEntityRadioactiveWasteBarr
 import mekanism.api.chemical.gas.GasStack;
 import mekanism.api.text.EnumColor;
 import mekanism.common.MekanismLang;
-import mekanism.common.block.prefab.BlockTile;
+import mekanism.common.block.prefab.BlockTile.BlockTileModel;
 import mekanism.common.content.blocktype.BlockTypeTile;
 import mekanism.common.util.WorldUtils;
 import mekanism.common.util.text.TextUtils;
@@ -23,7 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import org.jetbrains.annotations.NotNull;
 
-public class ExtraBlockRadioactiveWasteBarrel extends BlockTile.BlockTileModel<ExtraTileEntityRadioactiveWasteBarrel, BlockTypeTile<ExtraTileEntityRadioactiveWasteBarrel>> {
+public class ExtraBlockRadioactiveWasteBarrel extends BlockTileModel<ExtraTileEntityRadioactiveWasteBarrel, BlockTypeTile<ExtraTileEntityRadioactiveWasteBarrel>> {
 
     public ExtraBlockRadioactiveWasteBarrel() {
         super(ExtraBlockTypes.EXPAND_RADIOACTIVE_WASTE_BARREL, properties -> properties.mapColor(MapColor.COLOR_BLACK));

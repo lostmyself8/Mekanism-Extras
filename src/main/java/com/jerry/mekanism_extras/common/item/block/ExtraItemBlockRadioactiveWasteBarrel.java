@@ -10,7 +10,6 @@ import mekanism.common.util.UnitDisplayUtils;
 import mekanism.common.util.text.TextUtils;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -21,7 +20,7 @@ import java.util.List;
 
 public class ExtraItemBlockRadioactiveWasteBarrel extends ItemBlockTooltip<ExtraBlockRadioactiveWasteBarrel> {
 
-    public ExtraItemBlockRadioactiveWasteBarrel(ExtraBlockRadioactiveWasteBarrel block, Item.Properties properties) {
+    public ExtraItemBlockRadioactiveWasteBarrel(ExtraBlockRadioactiveWasteBarrel block, Properties properties) {
         super(block, properties);
     }
 

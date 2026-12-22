@@ -12,7 +12,7 @@ import mekanism.common.util.HeatUtils;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.util.profiling.ProfilerFiller;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -20,7 +20,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 @NothingNullByDefault
 public class RenderExtraThermodynamicConductor extends RenderTransmitterBase<ExtraTileEntityThermodynamicConductor> {
 
-    public RenderExtraThermodynamicConductor(BlockEntityRendererProvider.Context context) {
+    public RenderExtraThermodynamicConductor(Context context) {
         super(context);
     }
 

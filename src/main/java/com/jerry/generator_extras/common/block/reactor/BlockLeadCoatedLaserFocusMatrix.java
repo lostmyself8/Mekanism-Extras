@@ -13,7 +13,6 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.FluidState;
@@ -26,7 +25,7 @@ import org.jetbrains.annotations.NotNull;
 public class BlockLeadCoatedLaserFocusMatrix extends BlockBasicMultiblock<TileEntityLeadCoatedLaserFocusMatrix> {
 
     public BlockLeadCoatedLaserFocusMatrix() {
-        super(ExtraGenBlockTypes.LEAD_COATED_LASER_FOCUS_MATRIX, BlockBehaviour.Properties.of().sound(SoundType.GLASS).strength(3.5F, 4.8F)
+        super(ExtraGenBlockTypes.LEAD_COATED_LASER_FOCUS_MATRIX, Properties.of().sound(SoundType.GLASS).strength(3.5F, 4.8F)
                 .requiresCorrectToolForDrops().noOcclusion().isSuffocating(BlockStateHelper.NEVER_PREDICATE).isViewBlocking(BlockStateHelper.NEVER_PREDICATE)
                 .instrument(NoteBlockInstrument.HAT));
     }

@@ -13,7 +13,6 @@ import mekanism.common.util.StorageUtils;
 import mekanism.common.util.text.EnergyDisplay;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -26,7 +25,7 @@ import java.util.Objects;
 public class ExtraItemBlockInductionCell extends ItemBlockTooltip<BlockTile<ExtraTileEntityInductionCell, BlockTypeTile<ExtraTileEntityInductionCell>>> {
 
     public ExtraItemBlockInductionCell(BlockTile<ExtraTileEntityInductionCell, BlockTypeTile<ExtraTileEntityInductionCell>> block) {
-        super(block, new Item.Properties());
+        super(block, new Properties());
     }
 
     @NotNull

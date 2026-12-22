@@ -1,5 +1,6 @@
 package com.jerry.mekanism_extras.common.integration.jade;
 
+import com.jerry.mekanism_extras.common.integration.jade.MatrixJadeData.Energy;
 import com.jerry.mekanism_extras.common.util.text.ExtraEnergyDisplay;
 
 import mekanism.client.render.MekanismRenderer;
@@ -26,7 +27,7 @@ public final class MatrixJadeTooltip extends Element {
 
     private final LookingAtElement bar;
 
-    private MatrixJadeTooltip(MatrixJadeData.Energy energy) {
+    private MatrixJadeTooltip(Energy energy) {
         tag(LookingAtUtils.ENERGY);
         bar = new LookingAtElement(0xFF000000, 0xFFFFFF) {
 
@@ -53,12 +54,12 @@ public final class MatrixJadeTooltip extends Element {
      * Replacing only an existing energy element respects Mekanism's visibility setting and keeps the row in place.
      */
     public static void replace(ITooltip tooltip, CompoundTag serverData) {
-        MatrixJadeData.Energy energy = MatrixJadeData.read(serverData);
+        Energy energy = MatrixJadeData.read(serverData);
         if (energy == null) {
             return;
         }
         for (int row = 0; row < tooltip.size(); row++) {
-            List<IElement> elements = tooltip.get(row, IElement.Align.LEFT);
+            List<IElement> elements = tooltip.get(row, Align.LEFT);
             for (int index = 0; index < elements.size(); index++) {
                 if (LookingAtUtils.ENERGY.equals(elements.get(index).getTag())) {
                     elements.set(index, new MatrixJadeTooltip(energy));

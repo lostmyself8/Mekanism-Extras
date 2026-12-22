@@ -3,7 +3,7 @@ package com.jerry.mekanism_extras.common.block.basic;
 import com.jerry.mekanism_extras.common.tile.ExtraTileEntityFluidTank;
 
 import mekanism.api.security.ISecurityUtils;
-import mekanism.common.block.prefab.BlockTile;
+import mekanism.common.block.prefab.BlockTile.BlockTileModel;
 import mekanism.common.content.blocktype.Machine;
 import mekanism.common.resource.BlockResourceInfo;
 import mekanism.common.tile.base.WrenchResult;
@@ -23,7 +23,7 @@ import net.minecraftforge.fluids.FluidStack;
 
 import org.jetbrains.annotations.NotNull;
 
-public class ExtraBlockFluidTank extends BlockTile.BlockTileModel<ExtraTileEntityFluidTank, Machine<ExtraTileEntityFluidTank>> {
+public class ExtraBlockFluidTank extends BlockTileModel<ExtraTileEntityFluidTank, Machine<ExtraTileEntityFluidTank>> {
 
     public ExtraBlockFluidTank(Machine<ExtraTileEntityFluidTank> type) {
         super(type, properties -> properties.mapColor(BlockResourceInfo.STEEL.getMapColor()));

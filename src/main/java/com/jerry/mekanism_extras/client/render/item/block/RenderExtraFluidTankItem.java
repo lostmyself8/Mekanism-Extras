@@ -5,7 +5,7 @@ import com.jerry.mekanism_extras.common.item.block.machine.ExtraItemBlockFluidTa
 import com.jerry.mekanism_extras.common.tier.FTTier;
 
 import mekanism.client.render.MekanismRenderer;
-import mekanism.client.render.RenderResizableCuboid;
+import mekanism.client.render.RenderResizableCuboid.FaceDisplay;
 import mekanism.client.render.item.MekanismISTER;
 import mekanism.common.util.StorageUtils;
 
@@ -40,7 +40,7 @@ public class RenderExtraFluidTankItem extends MekanismISTER {
             float fluidScale = (float) fluid.getAmount() / tier.getStorage();
             if (fluidScale > 0) {
                 MekanismRenderer.renderObject(RenderExtraFluidTank.getFluidModel(fluid, fluidScale), matrix, renderer.getBuffer(Sheets.translucentCullBlockSheet()),
-                        MekanismRenderer.getColorARGB(fluid, fluidScale), MekanismRenderer.calculateGlowLight(light, fluid), overlayLight, RenderResizableCuboid.FaceDisplay.FRONT, getCamera());
+                        MekanismRenderer.getColorARGB(fluid, fluidScale), MekanismRenderer.calculateGlowLight(light, fluid), overlayLight, FaceDisplay.FRONT, getCamera());
             }
         }
         renderBlockItem(stack, displayContext, matrix, renderer, light, overlayLight, ModelData.EMPTY);

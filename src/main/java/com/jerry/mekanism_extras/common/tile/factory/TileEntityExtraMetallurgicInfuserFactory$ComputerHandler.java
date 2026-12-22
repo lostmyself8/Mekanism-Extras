@@ -2,6 +2,8 @@ package com.jerry.mekanism_extras.common.tile.factory;
 
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerChemicalTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
 import net.minecraft.world.item.ItemStack;
@@ -19,23 +21,23 @@ public class TileEntityExtraMetallurgicInfuserFactory$ComputerHandler extends Co
     }
 
     public static Object extraSlot$getInfuseTypeItem(TileEntityExtraMetallurgicInfuserFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.extraSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.extraSlot));
     }
 
     public static Object infusionTank$getInfuseType(TileEntityExtraMetallurgicInfuserFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getStack(subject.infusionTank));
+        return helper.convert(ComputerChemicalTankWrapper.getStack(subject.infusionTank));
     }
 
     public static Object infusionTank$getInfuseTypeCapacity(TileEntityExtraMetallurgicInfuserFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getCapacity(subject.infusionTank));
+        return helper.convert(ComputerChemicalTankWrapper.getCapacity(subject.infusionTank));
     }
 
     public static Object infusionTank$getInfuseTypeNeeded(TileEntityExtraMetallurgicInfuserFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getNeeded(subject.infusionTank));
+        return helper.convert(ComputerChemicalTankWrapper.getNeeded(subject.infusionTank));
     }
 
     public static Object infusionTank$getInfuseTypeFilledPercentage(TileEntityExtraMetallurgicInfuserFactory subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.getFilledPercentage(subject.infusionTank));
+        return helper.convert(ComputerChemicalTankWrapper.getFilledPercentage(subject.infusionTank));
     }
 
     public static Object dumpInfuseType_0(TileEntityExtraMetallurgicInfuserFactory subject, BaseComputerHelper helper) throws ComputerException {

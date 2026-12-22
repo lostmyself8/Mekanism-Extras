@@ -6,6 +6,7 @@ import com.jerry.mekanism_extras.common.block.attribute.ExtraAttributeTier;
 import com.jerry.mekanism_extras.common.block.attribute.ExtraAttributeUpgradeable;
 import com.jerry.mekanism_extras.common.config.LoadConfig;
 import com.jerry.mekanism_extras.common.content.blocktype.ExtraFactory;
+import com.jerry.mekanism_extras.common.content.blocktype.ExtraFactory.AdvancedFactoryBuilder;
 import com.jerry.mekanism_extras.common.content.blocktype.ExtraMachine.ExtraFactoryMachine;
 import com.jerry.mekanism_extras.common.content.blocktype.ExtraMachine.ExtraMachineBuilder;
 import com.jerry.mekanism_extras.common.integration.Addons;
@@ -25,9 +26,13 @@ import com.jerry.mekanism_extras.common.util.ExtraFloatingLong;
 import mekanism.api.Upgrade;
 import mekanism.common.MekanismLang;
 import mekanism.common.block.attribute.*;
+import mekanism.common.block.attribute.Attributes.AttributeRedstone;
+import mekanism.common.block.attribute.Attributes.AttributeSecurity;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.content.blocktype.*;
 import mekanism.common.content.blocktype.BlockType.BlockTypeBuilder;
+import mekanism.common.content.blocktype.BlockTypeTile.BlockTileBuilder;
+import mekanism.common.content.blocktype.Machine.MachineBuilder;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.registries.MekanismSounds;
@@ -103,21 +108,21 @@ public class ExtraBlockTypes {
             .withSupportedUpgrades(EnumSet.of(Upgrade.SPEED, Upgrade.ENERGY, Upgrade.MUFFLING, Upgrade.GAS, ExtraUpgrade.STACK, ExtraUpgrade.CREATIVE))
             .build();
     // Radioactive Waste Barrel
-    public static final BlockTypeTile<ExtraTileEntityRadioactiveWasteBarrel> EXPAND_RADIOACTIVE_WASTE_BARREL = BlockTypeTile.BlockTileBuilder
+    public static final BlockTypeTile<ExtraTileEntityRadioactiveWasteBarrel> EXPAND_RADIOACTIVE_WASTE_BARREL = BlockTileBuilder
             .createBlock(() -> ExtraTileEntityTypes.EXPAND_RADIOACTIVE_WASTE_BARREL, MekanismLang.DESCRIPTION_RADIOACTIVE_WASTE_BARREL)
             .with(Attributes.ACTIVE_LIGHT, new AttributeStateFacing(), Attributes.COMPARATOR)
             .withCustomShape(BlockShapes.RADIOACTIVE_WASTE_BARREL)
             .withComputerSupport("radioactiveWasteBarrel")
             .build();
     // Hard Induction Casing
-    public static final BlockTypeTile<TileEntityReinforcedInductionCasing> REINFORCED_INDUCTION_CASING = BlockTypeTile.BlockTileBuilder
+    public static final BlockTypeTile<TileEntityReinforcedInductionCasing> REINFORCED_INDUCTION_CASING = BlockTileBuilder
             .createBlock(() -> ExtraTileEntityTypes.REINFORCED_INDUCTION_CASING, MekanismLang.DESCRIPTION_INDUCTION_CASING)
             .withGui(() -> ExtraContainerTypes.REINFORCED_INDUCTION_MATRIX, MekanismLang.MATRIX)
             .with(Attributes.INVENTORY, Attributes.COMPARATOR)
             .externalMultiblock()
             .build();
     // Hard Induction Port
-    public static final BlockTypeTile<TileEntityReinforcedInductionPort> REINFORCED_INDUCTION_PORT = BlockTypeTile.BlockTileBuilder
+    public static final BlockTypeTile<TileEntityReinforcedInductionPort> REINFORCED_INDUCTION_PORT = BlockTileBuilder
             .createBlock(() -> ExtraTileEntityTypes.REINFORCED_INDUCTION_PORT, MekanismLang.DESCRIPTION_INDUCTION_PORT)
             .withGui(() -> ExtraContainerTypes.REINFORCED_INDUCTION_MATRIX, MekanismLang.MATRIX)
             .with(Attributes.INVENTORY, Attributes.COMPARATOR, Attributes.ACTIVE)
@@ -155,7 +160,7 @@ public class ExtraBlockTypes {
     public static final Machine<ExtraTileEntityChemicalTank> COSMIC_CHEMICAL_TANK = createChemicalTank(CTTier.COSMIC, () -> ExtraTileEntityTypes.COSMIC_CHEMICAL_TANK, () -> ExtraBlocks.INFINITE_CHEMICAL_TANK);
     public static final Machine<ExtraTileEntityChemicalTank> INFINITE_CHEMICAL_TANK = createChemicalTank(CTTier.INFINITE, () -> ExtraTileEntityTypes.INFINITE_CHEMICAL_TANK, null);
     // Electric Pump
-    public static final Machine<TileEntityAdvancedElectricPump> ADVANCED_ELECTRIC_PUMP = Machine.MachineBuilder
+    public static final Machine<TileEntityAdvancedElectricPump> ADVANCED_ELECTRIC_PUMP = MachineBuilder
             .createMachine(() -> ExtraTileEntityTypes.ADVANCED_ELECTRIC_PUMP, MekanismLang.DESCRIPTION_ELECTRIC_PUMP)
             .withGui(() -> ExtraContainerTypes.ADVANCED_ELECTRIC_PUMP)
             .withEnergyConfig(LoadConfig.extraUsage.advanceElectricPump, LoadConfig.extraStorage.advanceElectricPump)
@@ -174,10 +179,10 @@ public class ExtraBlockTypes {
             for (FactoryType type : EnumUtils.FACTORY_TYPES) {
                 if (Addons.EVOLVEDMEKANISM.isLoaded()) {
                     if (type != EMFactoryType.ALLOYING) {
-                        FACTORIES.put(tier, type, ExtraFactory.AdvancedFactoryBuilder.createFactory(() -> ExtraTileEntityTypes.getExtraFactoryTile(tier, type), type, tier).build());
+                        FACTORIES.put(tier, type, AdvancedFactoryBuilder.createFactory(() -> ExtraTileEntityTypes.getExtraFactoryTile(tier, type), type, tier).build());
                     }
                 } else {
-                    FACTORIES.put(tier, type, ExtraFactory.AdvancedFactoryBuilder.createFactory(() -> ExtraTileEntityTypes.getExtraFactoryTile(tier, type), type, tier).build());
+                    FACTORIES.put(tier, type, AdvancedFactoryBuilder.createFactory(() -> ExtraTileEntityTypes.getExtraFactoryTile(tier, type), type, tier).build());
                 }
             }
         }
@@ -188,7 +193,7 @@ public class ExtraBlockTypes {
     }
 
     private static <TILE extends ExtraTileEntityInductionCell> BlockTypeTile<TILE> createInductionCell(ICTier tier, Supplier<TileEntityTypeRegistryObject<TILE>> tile) {
-        return BlockTypeTile.BlockTileBuilder.createBlock(tile, MekanismLang.DESCRIPTION_INDUCTION_CELL)
+        return BlockTileBuilder.createBlock(tile, MekanismLang.DESCRIPTION_INDUCTION_CELL)
                 .withEnergyConfig(tier::getMaxEnergy)
                 .with(new AttributeTier<>(tier))
                 .internalMultiblock()
@@ -196,32 +201,32 @@ public class ExtraBlockTypes {
     }
 
     private static <TILE extends ExtraTileEntityInductionProvider> BlockTypeTile<TILE> createInductionProvider(IPTier tier, Supplier<TileEntityTypeRegistryObject<TILE>> tile) {
-        return BlockTypeTile.BlockTileBuilder.createBlock(tile, MekanismLang.DESCRIPTION_INDUCTION_PROVIDER)
+        return BlockTileBuilder.createBlock(tile, MekanismLang.DESCRIPTION_INDUCTION_PROVIDER)
                 .with(new AttributeTier<>(tier))
                 .internalMultiblock()
                 .build();
     }
 
     private static <TILE extends ExtraTileEntityBin> Machine<TILE> createBin(BTier tier, Supplier<TileEntityTypeRegistryObject<TILE>> tile, Supplier<BlockRegistryObject<?, ?>> upgradeBlock) {
-        return Machine.MachineBuilder.createMachine(tile, MekanismLang.DESCRIPTION_BIN)
+        return MachineBuilder.createMachine(tile, MekanismLang.DESCRIPTION_BIN)
                 .with(new ExtraAttributeTier<>(tier), new ExtraAttributeUpgradeable(upgradeBlock))
-                .without(AttributeParticleFX.class, Attributes.AttributeSecurity.class, AttributeUpgradeSupport.class, Attributes.AttributeRedstone.class)
+                .without(AttributeParticleFX.class, AttributeSecurity.class, AttributeUpgradeSupport.class, AttributeRedstone.class)
                 .withComputerSupport(tier.getAdvanceTier().getLowerName() + "Bin")
                 .build();
     }
 
     private static <TILE extends ExtraTileEntityFluidTank> Machine<TILE> createFluidTank(FTTier tier, Supplier<TileEntityTypeRegistryObject<TILE>> tile, Supplier<BlockRegistryObject<?, ?>> upgradeBlock) {
-        return Machine.MachineBuilder.createMachine(tile, MekanismLang.DESCRIPTION_FLUID_TANK)
+        return MachineBuilder.createMachine(tile, MekanismLang.DESCRIPTION_FLUID_TANK)
                 .withGui(() -> ExtraContainerTypes.FLUID_TANK)
                 .withCustomShape(BlockShapes.FLUID_TANK)
                 .with(new ExtraAttributeTier<>(tier), new ExtraAttributeUpgradeable(upgradeBlock))
-                .without(AttributeParticleFX.class, AttributeStateFacing.class, Attributes.AttributeRedstone.class, AttributeUpgradeSupport.class)
+                .without(AttributeParticleFX.class, AttributeStateFacing.class, AttributeRedstone.class, AttributeUpgradeSupport.class)
                 .withComputerSupport(tier.getAdvanceTier().getLowerName() + "FluidTank")
                 .build();
     }
 
     private static <TILE extends ExtraTileEntityEnergyCube> Machine<TILE> createEnergyCube(ECTier tier, Supplier<TileEntityTypeRegistryObject<TILE>> tile, Supplier<BlockRegistryObject<?, ?>> upgradeBlock) {
-        return Machine.MachineBuilder.createMachine(tile, MekanismLang.DESCRIPTION_ENERGY_CUBE)
+        return MachineBuilder.createMachine(tile, MekanismLang.DESCRIPTION_ENERGY_CUBE)
                 .withGui(() -> ExtraContainerTypes.ENERGY_CUBE)
                 .withEnergyConfig(new ExtraFloatingLong(tier.getMaxEnergy()))
                 .with(new ExtraAttributeTier<>(tier), new ExtraAttributeUpgradeable(upgradeBlock))
@@ -231,7 +236,7 @@ public class ExtraBlockTypes {
     }
 
     private static <TILE extends ExtraTileEntityChemicalTank> Machine<TILE> createChemicalTank(CTTier tier, Supplier<TileEntityTypeRegistryObject<TILE>> tile, Supplier<BlockRegistryObject<?, ?>> upgradeBlock) {
-        return Machine.MachineBuilder.createMachine(tile, MekanismLang.DESCRIPTION_CHEMICAL_TANK)
+        return MachineBuilder.createMachine(tile, MekanismLang.DESCRIPTION_CHEMICAL_TANK)
                 .withGui(() -> ExtraContainerTypes.CHEMICAL_TANK)
                 .withCustomShape(BlockShapes.CHEMICAL_TANK)
                 .with(new ExtraAttributeTier<>(tier), new ExtraAttributeUpgradeable(upgradeBlock))

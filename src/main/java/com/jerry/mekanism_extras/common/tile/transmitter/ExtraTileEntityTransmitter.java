@@ -9,7 +9,7 @@ import com.jerry.mekanism_extras.common.content.network.transmitter.IExtraUpgrad
 import mekanism.api.providers.IBlockProvider;
 import mekanism.common.Mekanism;
 import mekanism.common.advancements.MekanismCriteriaTriggers;
-import mekanism.common.capabilities.proxy.ProxyConfigurable;
+import mekanism.common.capabilities.proxy.ProxyConfigurable.ISidedConfigurable;
 import mekanism.common.capabilities.resolver.BasicCapabilityResolver;
 import mekanism.common.content.network.transmitter.BufferedTransmitter;
 import mekanism.common.content.network.transmitter.Transmitter;
@@ -31,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-public abstract class ExtraTileEntityTransmitter extends TileEntityTransmitter implements ProxyConfigurable.ISidedConfigurable, IExtraAlloyInteraction {
+public abstract class ExtraTileEntityTransmitter extends TileEntityTransmitter implements ISidedConfigurable, IExtraAlloyInteraction {
 
     public ExtraTileEntityTransmitter(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);

@@ -1,6 +1,6 @@
 package com.jerry.generator_extras.common.content.naquadah;
 
-import com.jerry.mekanism_extras.common.ExtraTags;
+import com.jerry.mekanism_extras.common.ExtraTags.Gases;
 import com.jerry.mekanism_extras.common.registries.ExtraGases;
 
 import com.jerry.generator_extras.common.config.GenLoadConfig;
@@ -17,6 +17,7 @@ import mekanism.api.chemical.gas.IGasTank;
 import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.heat.HeatAPI;
+import mekanism.api.heat.HeatAPI.HeatTransfer;
 import mekanism.api.heat.IHeatCapacitor;
 import mekanism.api.math.FloatingLong;
 import mekanism.api.math.MathUtils;
@@ -27,7 +28,9 @@ import mekanism.common.capabilities.fluid.VariableCapacityFluidTank;
 import mekanism.common.capabilities.heat.ITileHeatHandler;
 import mekanism.common.capabilities.heat.VariableHeatCapacitor;
 import mekanism.common.integration.computer.ComputerException;
-import mekanism.common.integration.computer.SpecialComputerMethodWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerChemicalTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerFluidTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.ComputerMethod;
 import mekanism.common.integration.computer.annotation.SyntheticComputerMethod;
 import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
@@ -35,7 +38,7 @@ import mekanism.common.inventory.container.sync.dynamic.ContainerSync;
 import mekanism.common.lib.multiblock.IValveHandler;
 import mekanism.common.lib.multiblock.MultiblockData;
 import mekanism.common.registries.MekanismGases;
-import mekanism.common.tags.MekanismTags;
+import mekanism.common.tags.MekanismTags.Fluids;
 import mekanism.common.util.HeatUtils;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.NBTUtils;
@@ -85,10 +88,10 @@ public class NaquadahReactorMultiblockData extends MultiblockData implements IVa
     public IHeatCapacitor heatCapacitor;
 
     @ContainerSync(tags = HEAT_TAB)
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerFluidTankWrapper.class, methodNames = { "getWater", "getWaterCapacity", "getWaterNeeded", "getWaterFilledPercentage" }, docPlaceholder = "water tank")
+    @WrappingComputerMethod(wrapper = ComputerFluidTankWrapper.class, methodNames = { "getWater", "getWaterCapacity", "getWaterNeeded", "getWaterFilledPercentage" }, docPlaceholder = "water tank")
     public IExtendedFluidTank waterTank;
     @ContainerSync(tags = HEAT_TAB)
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.class, methodNames = { "getSteam", "getSteamCapacity", "getSteamNeeded", "getSteamFilledPercentage" }, docPlaceholder = "steam tank")
+    @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getSteam", "getSteamCapacity", "getSteamNeeded", "getSteamFilledPercentage" }, docPlaceholder = "steam tank")
     public IGasTank steamTank;
 
     private double biomeAmbientTemp;
@@ -104,13 +107,13 @@ public class NaquadahReactorMultiblockData extends MultiblockData implements IVa
     public double lastTransferLoss;
 
     @ContainerSync(tags = FUEL_TAB)
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.class, methodNames = { "getNaquadah", "getNaquadahCapacity", "getNaquadahNeeded", "getNaquadahFilledPercentage" }, docPlaceholder = "naquadah tank")
+    @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getNaquadah", "getNaquadahCapacity", "getNaquadahNeeded", "getNaquadahFilledPercentage" }, docPlaceholder = "naquadah tank")
     public IGasTank naquadahTank;
     @ContainerSync(tags = FUEL_TAB)
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.class, methodNames = { "getUranium", "getUraniumCapacity", "getUraniumNeeded", "getUraniumFilledPercentage" }, docPlaceholder = "uranium tank")
+    @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getUranium", "getUraniumCapacity", "getUraniumNeeded", "getUraniumFilledPercentage" }, docPlaceholder = "uranium tank")
     public IGasTank uraniumTank;
     @ContainerSync(tags = FUEL_TAB)
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerChemicalTankWrapper.class, methodNames = { "getNqUFuel", "getNqUFuelCapacity", "getNqUFuelNeeded", "getNqUFuelFilledPercentage" }, docPlaceholder = "fuel tank")
+    @WrappingComputerMethod(wrapper = ComputerChemicalTankWrapper.class, methodNames = { "getNqUFuel", "getNqUFuelCapacity", "getNqUFuelNeeded", "getNqUFuelFilledPercentage" }, docPlaceholder = "fuel tank")
     public IGasTank fuelTank;
     @ContainerSync(tags = { FUEL_TAB, HEAT_TAB, STATS_TAB }, getter = "getInjectionRate", setter = "setInjectionRate")
     private int injectionRate = 2;
@@ -119,7 +122,7 @@ public class NaquadahReactorMultiblockData extends MultiblockData implements IVa
 
     public double plasmaTemperature;
 
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.class, methodNames = "getHohlraum", docPlaceholder = "Hohlraum slot")
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getHohlraum", docPlaceholder = "Hohlraum slot")
     final ReactorInventorySlot reactorSlot;
 
     private boolean clientBurning;
@@ -138,13 +141,13 @@ public class NaquadahReactorMultiblockData extends MultiblockData implements IVa
         lastCaseTemperature = biomeAmbientTemp;
         plasmaTemperature = biomeAmbientTemp;
         gasTanks.add(naquadahTank = MultiblockChemicalTankBuilder.GAS.input(this, GenLoadConfig.generatorConfig.reactorFuelCapacity,
-                ExtraTags.Gases.RICH_NAQUADAH_FUEL_LOOKUP::contains, this));
+                Gases.RICH_NAQUADAH_FUEL_LOOKUP::contains, this));
         gasTanks.add(uraniumTank = MultiblockChemicalTankBuilder.GAS.input(this, GenLoadConfig.generatorConfig.reactorFuelCapacity,
-                ExtraTags.Gases.RICH_URANIUM_FUEL_LOOKUP::contains, this));
+                Gases.RICH_URANIUM_FUEL_LOOKUP::contains, this));
         gasTanks.add(fuelTank = MultiblockChemicalTankBuilder.GAS.input(this, GenLoadConfig.generatorConfig.reactorFuelCapacity,
-                ExtraTags.Gases.NAQUADAH_URANIUM_FUEL_LOOKUP::contains, createSaveAndComparator()));
+                Gases.NAQUADAH_URANIUM_FUEL_LOOKUP::contains, createSaveAndComparator()));
         gasTanks.add(steamTank = MultiblockChemicalTankBuilder.GAS.output(this, this::getMaxSteam, gas -> gas == ExtraGenGases.POLONIUM_CONTAINING_STEAM.getChemical() || gas == MekanismGases.STEAM.getChemical(), this));
-        fluidTanks.add(waterTank = VariableCapacityFluidTank.input(this, this::getMaxWater, fluid -> MekanismTags.Fluids.WATER_LOOKUP.contains(fluid.getFluid()), this));
+        fluidTanks.add(waterTank = VariableCapacityFluidTank.input(this, this::getMaxWater, fluid -> Fluids.WATER_LOOKUP.contains(fluid.getFluid()), this));
         energyContainers.add(energyContainer = VariableCapacityEnergyContainer.output(GenLoadConfig.generatorConfig.reactorEnergyCapacity, this));
         heatCapacitors.add(heatCapacitor = VariableHeatCapacitor.create(caseHeatCapacity, NaquadahReactorMultiblockData::getInverseConductionCoefficient,
                 () -> inverseInsulation, () -> biomeAmbientTemp, this));
@@ -330,7 +333,7 @@ public class NaquadahReactorMultiblockData extends MultiblockData implements IVa
             }
         }
 
-        HeatAPI.HeatTransfer heatTransfer = simulate();
+        HeatTransfer heatTransfer = simulate();
         lastEnvironmentLoss = heatTransfer.environmentTransfer();
         lastTransferLoss = heatTransfer.adjacentTransfer();
 
@@ -344,15 +347,15 @@ public class NaquadahReactorMultiblockData extends MultiblockData implements IVa
 
     @NotNull
     @Override
-    public HeatAPI.HeatTransfer simulate() {
+    public HeatTransfer simulate() {
         double environmentTransfer = 0;
         double adjacentTransfer = 0;
         for (ITileHeatHandler source : heatHandlers) {
-            HeatAPI.HeatTransfer heatTransfer = source.simulate();
+            HeatTransfer heatTransfer = source.simulate();
             adjacentTransfer += heatTransfer.adjacentTransfer();
             environmentTransfer += heatTransfer.environmentTransfer();
         }
-        return new HeatAPI.HeatTransfer(adjacentTransfer, environmentTransfer);
+        return new HeatTransfer(adjacentTransfer, environmentTransfer);
     }
 
     public void setLastPlasmaTemp(double temp) {

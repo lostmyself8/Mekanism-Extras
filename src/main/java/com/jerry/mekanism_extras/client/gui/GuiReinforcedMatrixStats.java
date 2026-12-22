@@ -1,11 +1,12 @@
 package com.jerry.mekanism_extras.client.gui;
 
+import com.jerry.mekanism_extras.client.gui.GuiReinforcedMatrixTab.MatrixTab;
 import com.jerry.mekanism_extras.common.content.matrix.ExtraMatrixMultiblockData;
 import com.jerry.mekanism_extras.common.tile.multiblock.TileEntityReinforcedInductionCasing;
 import com.jerry.mekanism_extras.common.util.text.ExtraEnergyDisplay;
 
 import mekanism.client.gui.GuiMekanismTile;
-import mekanism.client.gui.element.bar.GuiBar;
+import mekanism.client.gui.element.bar.GuiBar.IBarInfoHandler;
 import mekanism.client.gui.element.bar.GuiVerticalRateBar;
 import mekanism.client.gui.element.gauge.GaugeType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
@@ -27,9 +28,9 @@ public class GuiReinforcedMatrixStats extends GuiMekanismTile<TileEntityReinforc
     @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        addRenderableWidget(new GuiReinforcedMatrixTab(this, tile, GuiReinforcedMatrixTab.MatrixTab.MAIN));
+        addRenderableWidget(new GuiReinforcedMatrixTab(this, tile, MatrixTab.MAIN));
         addRenderableWidget(new GuiMatrixEnergyGauge(GaugeType.STANDARD, this, 6, 13, 18, 60, tile::getMultiblock));
-        addRenderableWidget(new GuiVerticalRateBar(this, new GuiBar.IBarInfoHandler() {
+        addRenderableWidget(new GuiVerticalRateBar(this, new IBarInfoHandler() {
 
             @Override
             public Component getTooltip() {
@@ -42,7 +43,7 @@ public class GuiReinforcedMatrixStats extends GuiMekanismTile<TileEntityReinforc
                 return multiblock.isFormed() ? multiblock.getExactLastInput().ratio(multiblock.getExactTransferCap()) : 0;
             }
         }, 30, 13));
-        addRenderableWidget(new GuiVerticalRateBar(this, new GuiBar.IBarInfoHandler() {
+        addRenderableWidget(new GuiVerticalRateBar(this, new IBarInfoHandler() {
 
             @Override
             public Component getTooltip() {

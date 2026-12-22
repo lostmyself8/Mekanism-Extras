@@ -5,6 +5,7 @@ import mekanism.client.model.ModelPartData;
 import mekanism.client.render.MekanismRenderType;
 import mekanism.common.Mekanism;
 import mekanism.common.util.MekanismUtils;
+import mekanism.common.util.MekanismUtils.ResourceType;
 
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -22,7 +23,7 @@ import org.jetbrains.annotations.NotNull;
 public class ExtraModelEnergyCore extends MekanismJavaModel {
 
     public static final ModelLayerLocation CORE_LAYER = new ModelLayerLocation(Mekanism.rl("energy_core"), "main");
-    private static final ResourceLocation CORE_TEXTURE = MekanismUtils.getResource(MekanismUtils.ResourceType.RENDER, "energy_core.png");
+    private static final ResourceLocation CORE_TEXTURE = MekanismUtils.getResource(ResourceType.RENDER, "energy_core.png");
 
     private static final ModelPartData CUBE = new ModelPartData("cube", CubeListBuilder.create()
             .texOffs(0, 0)

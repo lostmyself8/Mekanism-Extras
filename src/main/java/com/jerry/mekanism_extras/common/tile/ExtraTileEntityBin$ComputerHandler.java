@@ -1,6 +1,7 @@
 package com.jerry.mekanism_extras.common.tile;
 
 import mekanism.common.integration.computer.*;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
 import net.minecraft.world.item.ItemStack;
@@ -19,7 +20,7 @@ public class ExtraTileEntityBin$ComputerHandler extends ComputerMethodFactory<Ex
     }
 
     public static Object binSlot$getStored(ExtraTileEntityBin subject, BaseComputerHelper helper) throws ComputerException {
-        return helper.convert(SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.getStack(subject.binSlot));
+        return helper.convert(ComputerIInventorySlotWrapper.getStack(subject.binSlot));
     }
 
     public static Object getCapacity_0(ExtraTileEntityBin subject, BaseComputerHelper helper) throws ComputerException {

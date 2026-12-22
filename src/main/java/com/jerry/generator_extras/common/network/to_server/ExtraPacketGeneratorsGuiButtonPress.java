@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkEvent.Context;
 import net.minecraftforge.network.NetworkHooks;
 
 import java.util.function.BiFunction;
@@ -34,7 +34,7 @@ public class ExtraPacketGeneratorsGuiButtonPress implements IMekanismPacket {
     }
 
     @Override
-    public void handle(NetworkEvent.Context context) {
+    public void handle(Context context) {
         ServerPlayer player = context.getSender();
         if (player != null) {// If we are on the server (the only time we should be receiving this packet), let forge
                              // handle switching the Gui

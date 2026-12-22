@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.LongSupplier;
 
@@ -96,8 +97,8 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
                     (stack) -> isChemicalValidForTank(stack.getStack(1)) && inputProducesOutput(index, stack.getStack(1), outputTank[index], false), recipeCacheLookupMonitors[index]);
             builder.addTank(inputTank[i]);
             builder.addTank(outputTank[i]);
-            slurryInputHandlers[i] = InputHelper.getInputHandler(inputTank[i], CachedRecipe.OperationTracker.RecipeError.NOT_ENOUGH_INPUT);
-            slurryOutputHandlers[i] = OutputHelper.getOutputHandler(outputTank[i], CachedRecipe.OperationTracker.RecipeError.NOT_ENOUGH_OUTPUT_SPACE);
+            slurryInputHandlers[i] = InputHelper.getInputHandler(inputTank[i], RecipeError.NOT_ENOUGH_INPUT);
+            slurryOutputHandlers[i] = OutputHelper.getOutputHandler(outputTank[i], RecipeError.NOT_ENOUGH_OUTPUT_SPACE);
             processInfoSlots[i] = new SlurryToSlurryProcessInfo(i, inputTank[i], outputTank[i]);
         }
     }
@@ -234,7 +235,7 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
         if (processes.isEmpty()) {
             return;
         }
-        for (Map.Entry<SlurryStack, SlurryToSlurryRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<SlurryStack, SlurryToSlurryRecipeProcessInfo> entry : processes.entrySet()) {
             SlurryToSlurryRecipeProcessInfo recipeProcessInfo = entry.getValue();
             if (recipeProcessInfo.lazyMinPerTank == null) {
                 recipeProcessInfo.lazyMinPerTank = () -> {
@@ -256,7 +257,7 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
     }
 
     protected void addEmptyTanksAsTargets(Map<SlurryStack, SlurryToSlurryRecipeProcessInfo> processes, List<SlurryToSlurryProcessInfo> emptyProcesses) {
-        for (Map.Entry<SlurryStack, SlurryToSlurryRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<SlurryStack, SlurryToSlurryRecipeProcessInfo> entry : processes.entrySet()) {
             SlurryToSlurryRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long minPerTank = recipeProcessInfo.getMinPerTank();
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
@@ -289,7 +290,7 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
     }
 
     protected void distributeSlurry(Map<SlurryStack, SlurryToSlurryRecipeProcessInfo> processes) {
-        for (Map.Entry<SlurryStack, SlurryToSlurryRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<SlurryStack, SlurryToSlurryRecipeProcessInfo> entry : processes.entrySet()) {
             SlurryToSlurryRecipeProcessInfo recipeProcessInfo = entry.getValue();
             long processAmount = recipeProcessInfo.processes.size();
             if (processAmount == 1) {

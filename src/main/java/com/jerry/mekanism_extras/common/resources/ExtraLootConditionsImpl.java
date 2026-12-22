@@ -4,7 +4,7 @@ import com.jerry.mekanism_extras.MekanismExtras;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.crafting.CraftingHelper;
-import net.minecraftforge.common.crafting.conditions.ICondition;
+import net.minecraftforge.common.crafting.conditions.ICondition.IContext;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Map.Entry;
 
 public class ExtraLootConditionsImpl implements ExtraLootConditions {
 
@@ -21,9 +22,9 @@ public class ExtraLootConditionsImpl implements ExtraLootConditions {
     @Override
     public void filter(Map<ResourceLocation, JsonElement> resources) {
         int skipped = 0;
-        Iterator<Map.Entry<ResourceLocation, JsonElement>> entries = resources.entrySet().iterator();
+        Iterator<Entry<ResourceLocation, JsonElement>> entries = resources.entrySet().iterator();
         while (entries.hasNext()) {
-            Map.Entry<ResourceLocation, JsonElement> entry = entries.next();
+            Entry<ResourceLocation, JsonElement> entry = entries.next();
             if (!MekanismExtras.MOD_ID.equals(entry.getKey().getNamespace()) || !entry.getValue().isJsonObject()) {
                 continue;
             }
@@ -33,7 +34,7 @@ public class ExtraLootConditionsImpl implements ExtraLootConditions {
             }
             final boolean matches;
             try {
-                matches = CraftingHelper.processConditions(table, "forge:conditions", ICondition.IContext.EMPTY);
+                matches = CraftingHelper.processConditions(table, "forge:conditions", IContext.EMPTY);
             } catch (RuntimeException exception) {
                 LOGGER.error("Invalid Forge conditions in Extras loot table {}", entry.getKey(), exception);
                 throw exception;

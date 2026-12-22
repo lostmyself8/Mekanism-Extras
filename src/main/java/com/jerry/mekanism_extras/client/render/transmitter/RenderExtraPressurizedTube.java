@@ -13,7 +13,7 @@ import mekanism.common.content.network.BoxedChemicalNetwork;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.phys.Vec3;
 
@@ -22,7 +22,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 @NothingNullByDefault
 public class RenderExtraPressurizedTube extends RenderTransmitterBase<ExtraTileEntityPressurizedTube> {
 
-    public RenderExtraPressurizedTube(BlockEntityRendererProvider.Context context) {
+    public RenderExtraPressurizedTube(Context context) {
         super(context);
     }
 
