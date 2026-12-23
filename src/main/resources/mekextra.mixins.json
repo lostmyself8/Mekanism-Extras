@@ -13,6 +13,7 @@
     "MixinMekanismBlockTypes",
     "MixinRecipeCacheLookupMonitor",
     "MixinTileComponentEjector",
+    "MixinTileEntityQIODriveArray",
     "MixinTileEntityDigitalMiner",
     "MixinTurbineChemicalTank",
     "MixinTurbineMultiblockData",
@@ -25,6 +26,7 @@
   ],
   "client": [
     "client.MixinMekanismRenderer",
+    "client.MixinExtensionBakedModel",
     "client.MixinRecipeViewerRecipeType",
     "client.recipe_viewer.emi.MixinMekanismEmi",
     "client.recipe_viewer.emi.MixinMoreMachineEmi"
