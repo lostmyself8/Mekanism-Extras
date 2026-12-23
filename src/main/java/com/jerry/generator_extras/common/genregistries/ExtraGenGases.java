@@ -4,7 +4,6 @@ import com.jerry.mekanism_extras.MekanismExtras;
 import com.jerry.mekanism_extras.common.registries.ExtraChemicalConstants;
 
 import mekanism.api.chemical.gas.Gas;
-import mekanism.api.chemical.gas.attribute.GasAttributes.*;
 import mekanism.common.registration.impl.GasDeferredRegister;
 import mekanism.common.registration.impl.GasRegistryObject;
 

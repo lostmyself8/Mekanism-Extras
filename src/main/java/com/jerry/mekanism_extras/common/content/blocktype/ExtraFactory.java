@@ -3,7 +3,6 @@ package com.jerry.mekanism_extras.common.content.blocktype;
 import com.jerry.mekanism_extras.common.block.attribute.ExtraAttributeTier;
 import com.jerry.mekanism_extras.common.block.attribute.ExtraAttributeUpgradeable;
 import com.jerry.mekanism_extras.common.content.blocktype.ExtraMachine.ExtraFactoryMachine;
-import com.jerry.mekanism_extras.common.content.blocktype.ExtraMachine.ExtraMachineBuilder;
 import com.jerry.mekanism_extras.common.registries.ExtraBlockTypes;
 import com.jerry.mekanism_extras.common.registries.ExtraBlocks;
 import com.jerry.mekanism_extras.common.registries.ExtraContainerTypes;
