@@ -1,6 +1,5 @@
 package com.jerry.mekextras.common.content.matrix;
 
-import com.jerry.mekextras.common.tier.IPTier;
 import com.jerry.mekextras.common.tile.multiblock.TileEntityExtraInductionCell;
 import com.jerry.mekextras.common.tile.multiblock.TileEntityExtraInductionProvider;
 
@@ -8,238 +7,232 @@ import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.energy.IEnergyContainer;
-import mekanism.api.math.MathUtils;
-import mekanism.common.capabilities.energy.MachineEnergyContainer;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 
+import com.mojang.logging.LogUtils;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
+import org.slf4j.Logger;
 
 import java.util.Map;
-import java.util.Set;
 
+/** Aggregates the matrix without narrowing to a long until a cell or capability is accessed. */
 @NothingNullByDefault
 public class ReinforcedMatrixEnergyContainer implements IEnergyContainer {
 
-    private final Map<BlockPos, IPTier> providers = new Object2ObjectOpenHashMap<>();
-    private final Map<BlockPos, IEnergyContainer> cells = new Object2ObjectOpenHashMap<>();
-    private final Set<BlockPos> invalidPositions = new ObjectOpenHashSet<>();
-
-    // TODO: Eventually we could look into extending long to have a "BigInt" styled implementation that is used by the
-    // class
-    // at the very least for keeping track of the cached values and rates
-    private long queuedOutput = 0L;
-    private long queuedInput = 0L;
-    private long lastOutput = 0L;
-    private long lastInput = 0L;
-
-    private long cachedTotal = 0L;
-    private long transferCap = 0L;
-    private long storageCap = 0L;
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private final ReinforcedMatrixMultiblockData multiblock;
+    private final Map<BlockPos, MatrixEnergy> providers = new Object2ObjectOpenHashMap<>();
+    private final Map<BlockPos, IEnergyContainer> cells = new Object2ObjectOpenHashMap<>();
+
+    // Keep the gross per-tick counters even when detaching a cell forces an early settlement.
+    private MatrixEnergy queuedOutput = MatrixEnergy.ZERO;
+    private MatrixEnergy queuedInput = MatrixEnergy.ZERO;
+    private MatrixEnergy lastOutput = MatrixEnergy.ZERO;
+    private MatrixEnergy lastInput = MatrixEnergy.ZERO;
+
+    // Ports see accepted transfers immediately. Only the difference from the physical cells needs to be written.
+    private MatrixEnergy stored = MatrixEnergy.ZERO;
+    private MatrixEnergy cellTotal = MatrixEnergy.ZERO;
+    private MatrixEnergy transferCap = MatrixEnergy.ZERO;
+    private MatrixEnergy storageCap = MatrixEnergy.ZERO;
 
     public ReinforcedMatrixEnergyContainer(ReinforcedMatrixMultiblockData multiblock) {
         this.multiblock = multiblock;
     }
 
     public void addCell(BlockPos pos, TileEntityExtraInductionCell cell) {
-        // As we already have the two different variables just pass them instead of accessing world to get tile again
-        MachineEnergyContainer<TileEntityExtraInductionCell> energyContainer = cell.getEnergyContainer();
-        cells.put(pos, energyContainer);
-        storageCap = MathUtils.addClamped(storageCap, energyContainer.getMaxEnergy());
-        cachedTotal = MathUtils.addClamped(cachedTotal, energyContainer.getEnergy());
+        addCell(pos, cell.getEnergyContainer());
+    }
+
+    void addCell(BlockPos pos, IEnergyContainer cell) {
+        removeInternal(pos);
+        settleTransfers();
+        cells.put(pos.immutable(), cell);
+        storageCap = storageCap.add(MatrixEnergy.of(cell.getMaxEnergy()));
+        stored = stored.add(MatrixEnergy.of(cell.getEnergy()));
+        cellTotal = stored;
     }
 
     public void addProvider(BlockPos pos, TileEntityExtraInductionProvider provider) {
-        providers.put(pos, provider.tier);
-        transferCap = MathUtils.addClamped(transferCap, provider.tier.getOutput());
+        addProvider(pos, provider.tier.getOutput());
     }
 
-    // TODO: I believe this is needed or at least will be after we eventually rewrite some of the multiblock system
-    // currently I think it may just be rechecking the entire structure when something changes internally
-    // We need to validate that does properly happen even if the cell is floating in the middle and not touching any
-    // walls
-    // We may also want to make cells and providers extend TileEntityInternalMultiblock
+    void addProvider(BlockPos pos, long output) {
+        MatrixEnergy rate = MatrixEnergy.of(output);
+        removeInternal(pos);
+        providers.put(pos.immutable(), rate);
+        transferCap = transferCap.add(rate);
+    }
+
     public void removeInternal(BlockPos pos) {
-        if (invalidPositions.add(pos)) {
-            if (providers.containsKey(pos)) {
-                // It is a provider
-                transferCap -= providers.get(pos).getOutput();
-            } else if (cells.containsKey(pos)) {
-                // It is a cell
-                // TODO: Handle this better, as I believe we *technically* could have this cause the cached total to
-                // become negative
-                // It may work better if we just flush the buffer writing immediately, and then recalculate the cached
-                // totals/caps
-                IEnergyContainer cellContainer = cells.get(pos);
-                storageCap += cellContainer.getMaxEnergy();
-                cachedTotal -= cellContainer.getEnergy();
-            }
+        MatrixEnergy rate = providers.remove(pos);
+        if (rate != null) {
+            transferCap = transferCap.subtract(rate);
+        } else if (cells.containsKey(pos)) {
+            // The departing cell can still be needed to satisfy transfers already accepted by the ports.
+            settleTransfers();
+            IEnergyContainer cell = cells.remove(pos);
+            storageCap = storageCap.subtract(MatrixEnergy.of(cell.getMaxEnergy()));
+            stored = stored.subtract(MatrixEnergy.of(cell.getEnergy()));
+            cellTotal = stored;
         }
     }
 
     public void invalidate() {
-        // Force save
-        tick();
-        // And reset everything
+        settleTransfers();
         cells.clear();
         providers.clear();
-        queuedOutput = 0L;
-        queuedInput = 0L;
-        lastOutput = 0L;
-        lastInput = 0L;
-        cachedTotal = 0L;
-        transferCap = 0L;
-        storageCap = 0L;
+        queuedOutput = MatrixEnergy.ZERO;
+        queuedInput = MatrixEnergy.ZERO;
+        lastOutput = MatrixEnergy.ZERO;
+        lastInput = MatrixEnergy.ZERO;
+        stored = MatrixEnergy.ZERO;
+        cellTotal = MatrixEnergy.ZERO;
+        transferCap = MatrixEnergy.ZERO;
+        storageCap = MatrixEnergy.ZERO;
     }
 
     public void tick() {
-        if (!invalidPositions.isEmpty()) {
-            for (BlockPos invalidPosition : invalidPositions) {
-                cells.remove(invalidPosition);
-                providers.remove(invalidPosition);
-            }
-            invalidPositions.clear();
-        }
-        if (queuedInput < queuedOutput) {
-            // queuedInput is smaller - we are removing energy
-            removeEnergy(queuedOutput - queuedInput);
-        } else if (queuedInput > queuedOutput) {
-            // queuedInput is larger - we are adding energy
-            addEnergy(queuedInput - queuedOutput);
-        }
+        settleTransfers();
         lastInput = queuedInput;
         lastOutput = queuedOutput;
-        queuedInput = 0L;
-        queuedOutput = 0L;
+        queuedInput = MatrixEnergy.ZERO;
+        queuedOutput = MatrixEnergy.ZERO;
     }
 
-    private void addEnergy(long energy) {
-        cachedTotal += energy;
-        for (IEnergyContainer container : cells.values()) {
-            // Note: inserting into the cell's energy container handles marking the cell for saving if it changes
-            long remainder = container.insert(energy, Action.EXECUTE, AutomationType.INTERNAL);
-            if (remainder < energy) {
-                // Our cell accepted at least some energy
-                if (remainder == 0L) {
-                    // Check less than equal rather than just equal in case something went wrong
-                    // and break if we don't have any energy left to add
+    private void settleTransfers() {
+        int change = stored.compareTo(cellTotal);
+        if (change == 0) {
+            return;
+        }
+        boolean inserting = change > 0;
+        MatrixEnergy remaining = inserting ? stored.subtract(cellTotal) : cellTotal.subtract(stored);
+        long request = remaining.toLong();
+        for (IEnergyContainer cell : cells.values()) {
+            // Request one long at a time and respect the actual transfer. The cell also marks itself dirty.
+            long moved;
+            if (inserting) {
+                if (cell.getEnergy() >= cell.getMaxEnergy()) {
+                    continue;
+                }
+                moved = request - cell.insert(request, Action.EXECUTE, AutomationType.INTERNAL);
+            } else {
+                moved = cell.extract(request, Action.EXECUTE, AutomationType.INTERNAL);
+            }
+            if (moved != 0) {
+                remaining = remaining.subtract(MatrixEnergy.of(moved));
+                if (remaining.isZero()) {
                     break;
                 }
-                energy = remainder;
+                request = remaining.toLong();
             }
         }
-    }
-
-    private void removeEnergy(long energy) {
-        cachedTotal -= energy;
-        for (IEnergyContainer container : cells.values()) {
-            // Note: extracting from the cell's energy container handles marking the cell for saving if it changes
-            long extracted = container.extract(energy, Action.EXECUTE, AutomationType.INTERNAL);
-            if (extracted > 0L) {
-                energy -= extracted;
-                if (energy == 0L) {
-                    // Check less than equal rather than just equal in case something went wrong
-                    // and break if we don't need to remove any more energy
-                    break;
-                }
+        if (!remaining.isZero()) {
+            LOGGER.error("Matrix cells could not settle {} J of accepted {}. Recounting stored energy.", remaining.joules(), inserting ? "input" : "output");
+            stored = MatrixEnergy.ZERO;
+            for (IEnergyContainer cell : cells.values()) {
+                stored = stored.add(MatrixEnergy.of(cell.getEnergy()));
             }
         }
+        cellTotal = stored;
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * @return The energy post queue when this container next actually updates/saves to disk
-     */
+    /** Includes the current tick's pending input and output. */
+    public MatrixEnergy getExactEnergy() {
+        return stored;
+    }
+
+    public MatrixEnergy getExactMaxEnergy() {
+        return storageCap;
+    }
+
+    public MatrixEnergy getExactEnergyNeeded() {
+        return stored.neededFor(storageCap);
+    }
+
+    public MatrixEnergy getExactTransferCap() {
+        return transferCap;
+    }
+
+    public MatrixEnergy getExactLastInput() {
+        return lastInput;
+    }
+
+    public MatrixEnergy getExactLastOutput() {
+        return lastOutput;
+    }
+
     @Override
     public long getEnergy() {
-        return cachedTotal + queuedInput - queuedOutput;
+        return stored.toLong();
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return stored.isZero();
+    }
+
+    @Override
+    public long getNeeded() {
+        // Subtracting two saturated API values would incorrectly report the matrix as full.
+        return getExactEnergyNeeded().toLong();
     }
 
     @Override
     public void setEnergy(long energy) {
-        // Throws a RuntimeException as specified is allowed when something unexpected happens
-        // As setEnergy is more meant to be used as an internal method
-        throw new RuntimeException("Unexpected call to setEnergy. The matrix energy container does not support directly setting the energy.");
+        throw new UnsupportedOperationException("The matrix energy container does not support directly setting the energy.");
     }
 
     @Override
     public long insert(long amount, Action action, AutomationType automationType) {
-        if (amount == 0L || !multiblock.isFormed()) {
+        if (amount <= 0 || !multiblock.isFormed() || queuedInput.compareTo(transferCap) >= 0 || stored.compareTo(storageCap) >= 0) {
             return amount;
         }
-        long toAdd = Math.min(Math.min(amount, getRemainingInput()), getNeeded());
-        if (toAdd == 0L) {
-            // Exit if we don't actually have anything to add, either due to how much we need
-            // or due to the remaining rate limit
-            return amount;
-        }
+        MatrixEnergy offered = MatrixEnergy.of(amount);
+        MatrixEnergy accepted = offered.min(transferCap.subtract(queuedInput)).min(getExactEnergyNeeded());
         if (action.execute()) {
-            // Increase how much we are inputting
-            queuedInput += toAdd;
+            queuedInput = queuedInput.add(accepted);
+            stored = stored.add(accepted);
         }
-        return amount - toAdd;
+        return amount - accepted.toLong();
     }
 
     @Override
     public long extract(long amount, Action action, AutomationType automationType) {
-        if (isEmpty() || amount <= 0L || !multiblock.isFormed()) {
-            return 0L;
+        if (amount <= 0 || !multiblock.isFormed() || queuedOutput.compareTo(transferCap) >= 0 || stored.isZero()) {
+            return 0;
         }
-        // We limit it overall by the amount we can extract plus how much energy we have
-        // as we want to be as accurate as possible with the values we return
-        // It is possible that the energy we have stored is a lot less than the amount we
-        // can output at once such as if the matrix is almost empty.
-        amount = Math.min(Math.min(amount, getRemainingOutput()), getEnergy());
-        if (amount > 0L && action.execute()) {
-            // Increase how much we are outputting by the amount we accepted
-            queuedOutput += amount;
+        MatrixEnergy extracted = MatrixEnergy.of(amount).min(transferCap.subtract(queuedOutput)).min(stored);
+        if (action.execute()) {
+            queuedOutput = queuedOutput.add(extracted);
+            stored = stored.subtract(extracted);
         }
-        return amount;
+        return extracted.toLong();
     }
 
     @Override
     public long getMaxEnergy() {
-        return storageCap;
+        return storageCap.toLong();
     }
 
     @Override
     public void onContentsChanged() {
-        // Unused
+        // The individual cells notify their own listeners during settlement.
     }
 
     @Override
-    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
-        // Note: We don't actually have any specific serialization
+    public CompoundTag serializeNBT(Provider provider) {
+        // Only the cells persist energy. Formation rebuilds the totals from those cells.
         return new CompoundTag();
     }
 
     @Override
-    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {}
-
-    private long getRemainingInput() {
-        return transferCap - queuedInput;
-    }
-
-    private long getRemainingOutput() {
-        return transferCap - queuedOutput;
-    }
-
-    public long getMaxTransfer() {
-        return transferCap;
-    }
-
-    public long getLastInput() {
-        return lastInput;
-    }
-
-    public long getLastOutput() {
-        return lastOutput;
+    public void deserializeNBT(Provider provider, CompoundTag nbt) {
+        // The aggregate has no independent NBT state.
     }
 
     public int getCells() {
