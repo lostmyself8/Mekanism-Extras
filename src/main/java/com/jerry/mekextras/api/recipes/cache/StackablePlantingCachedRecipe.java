@@ -1,13 +1,11 @@
 package com.jerry.mekextras.api.recipes.cache;
 
-import com.jerry.mekextras.api.recipes.cache.StackableItemStackConstantChemicalToObjectCachedRecipe.StackableChemicalUsageMultiplier;
-
 import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.functions.ConstantPredicates;
 import mekanism.api.recipes.SawmillRecipe.ChanceOutput;
 import mekanism.api.recipes.cache.CachedRecipe;
-import mekanism.api.recipes.cache.TwoInputCachedRecipe;
+import mekanism.api.recipes.cache.ItemStackConstantChemicalToObjectCachedRecipe.ChemicalUsageMultiplier;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.inputs.ILongInputHandler;
 import mekanism.api.recipes.outputs.IOutputHandler;
@@ -23,25 +21,17 @@ import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
 import java.util.function.Predicate;
 
-/**
- * Base class to help implement handling of item chemical to object recipes. Unlike
- * {@link TwoInputCachedRecipe#itemChemicalToItem} this variant has constant
- * chemical usage.
- *
- * @since 10.7.0
- */
 @NothingNullByDefault
-public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> {
+public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> implements SavedChemicalUsage {
 
     protected final Predicate<ChanceOutput> outputEmptyCheck;
     protected final IOutputHandler<@NotNull ChanceOutput> outputHandler;
     protected final IInputHandler<@NotNull ItemStack> itemInputHandler;
     protected final ILongInputHandler<ChemicalStack> chemicalInputHandler;
-    protected final StackableChemicalUsageMultiplier chemicalUsage;
+    protected final ChemicalUsageMultiplier chemicalUsage;
     protected final LongConsumer chemicalUsedSoFarChanged;
     protected long chemicalUsageMultiplier;
     protected long chemicalUsedSoFar;
-    private int operationsSoFar = 1;
 
     protected ItemStack recipeItem = ItemStack.EMPTY;
     // Note: Shouldn't be null in places it is actually used, but we mark it as nullable, so we don't have to initialize
@@ -63,7 +53,7 @@ public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> 
      * @param outputHandler            Output handler.
      */
     public StackablePlantingCachedRecipe(PlantingRecipe recipe, BooleanSupplier recheckAllErrors, IInputHandler<@NotNull ItemStack> itemInputHandler,
-                                         ILongInputHandler<ChemicalStack> chemicalInputHandler, StackableChemicalUsageMultiplier chemicalUsage, LongConsumer chemicalUsedSoFarChanged,
+                                         ILongInputHandler<ChemicalStack> chemicalInputHandler, ChemicalUsageMultiplier chemicalUsage, LongConsumer chemicalUsedSoFarChanged,
                                          IOutputHandler<@NotNull ChanceOutput> outputHandler, Predicate<ChanceOutput> outputEmptyCheck) {
         super(recipe, recheckAllErrors);
         this.itemInputHandler = Objects.requireNonNull(itemInputHandler, "Item input handler cannot be null.");
@@ -80,6 +70,7 @@ public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> 
      *
      * @param chemicalUsedSoFar Amount of chemical that has been used so far.
      */
+    @Override
     public void loadSavedUsageSoFar(long chemicalUsedSoFar) {
         if (chemicalUsedSoFar > 0) {
             this.chemicalUsedSoFar = chemicalUsedSoFar;
@@ -88,7 +79,7 @@ public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> 
 
     @Override
     protected void setupVariableValues() {
-        chemicalUsageMultiplier = Math.max(chemicalUsage.getToUse(chemicalUsedSoFar, getOperatingTicks(), operationsSoFar), 0);
+        chemicalUsageMultiplier = Math.max(chemicalUsage.getToUse(chemicalUsedSoFar, getOperatingTicks()), 0);
     }
 
     @Override
@@ -160,7 +151,6 @@ public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> 
         chemicalInputHandler.use(recipeChemical, toUse);
         chemicalUsedSoFar += toUse;
         chemicalUsedSoFarChanged.accept(chemicalUsedSoFar);
-        operationsSoFar = operations;
     }
 
     @Override
@@ -181,7 +171,7 @@ public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> 
     }
 
     public static StackablePlantingCachedRecipe planting(PlantingRecipe recipe, BooleanSupplier recheckAllErrors, IInputHandler<@NotNull ItemStack> itemInputHandler,
-                                                         ILongInputHandler<@NotNull ChemicalStack> chemicalInputHandler, StackableChemicalUsageMultiplier chemicalUsage,
+                                                         ILongInputHandler<@NotNull ChemicalStack> chemicalInputHandler, ChemicalUsageMultiplier chemicalUsage,
                                                          LongConsumer chemicalUsedSoFarChanged, IOutputHandler<ChanceOutput> outputHandler) {
         return new StackablePlantingCachedRecipe(recipe, recheckAllErrors, itemInputHandler, chemicalInputHandler, chemicalUsage,
                 chemicalUsedSoFarChanged, outputHandler, ConstantPredicates.alwaysFalse());

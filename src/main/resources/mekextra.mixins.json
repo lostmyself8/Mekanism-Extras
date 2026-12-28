@@ -11,6 +11,7 @@
     "MixinMachineEnergyContainer",
     "MixinMekanismBlocks",
     "MixinMekanismBlockTypes",
+    "MixinMekanismShapedRecipe",
     "MixinRecipeCacheLookupMonitor",
     "MixinTileComponentEjector",
     "MixinTileEntityDigitalMiner",

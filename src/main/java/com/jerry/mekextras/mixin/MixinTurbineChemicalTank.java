@@ -11,12 +11,13 @@ import mekanism.generators.common.content.turbine.TurbineMultiblockData;
 
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 import java.util.function.Predicate;
 
-/** Allows the industrial turbine to accept Mekanism Extras' polonium-containing steam. */
+@Pseudo
 @Mixin(value = TurbineChemicalTank.class, remap = false)
 public abstract class MixinTurbineChemicalTank extends VariableCapacityChemicalTank {
 

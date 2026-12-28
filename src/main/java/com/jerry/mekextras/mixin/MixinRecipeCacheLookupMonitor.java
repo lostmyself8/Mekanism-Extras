@@ -1,6 +1,6 @@
 package com.jerry.mekextras.mixin;
 
-import com.jerry.mekextras.api.recipes.cache.StackableItemStackConstantChemicalToObjectCachedRecipe;
+import com.jerry.mekextras.api.recipes.cache.SavedChemicalUsage;
 
 import mekanism.api.IContentsListener;
 import mekanism.api.recipes.MekanismRecipe;
@@ -25,10 +25,9 @@ public abstract class MixinRecipeCacheLookupMonitor<RECIPE extends MekanismRecip
     @Final
     private IRecipeLookupHandler<RECIPE> handler;
 
-    @Inject(method = "loadSavedData", at = @At(value = "INVOKE", target = "Lmekanism/api/recipes/cache/ICachedRecipeHolder;loadSavedData(Lmekanism/api/recipes/cache/CachedRecipe;I)V", shift = At.Shift.AFTER, by = 1))
+    @Inject(method = "loadSavedData", at = @At(value = "INVOKE", target = "Lmekanism/api/recipes/cache/ICachedRecipeHolder;loadSavedData(Lmekanism/api/recipes/cache/CachedRecipe;I)V", shift = At.Shift.AFTER))
     public void mekextras$loadSavedData(@NotNull CachedRecipe<RECIPE> cached, int cacheIndex, CallbackInfo ci) {
-        if (cached instanceof StackableItemStackConstantChemicalToObjectCachedRecipe<?, ?> c &&
-                handler instanceof ConstantUsageRecipeLookupHandler lookupHandler) {
+        if (cached instanceof SavedChemicalUsage c && handler instanceof ConstantUsageRecipeLookupHandler lookupHandler) {
             c.loadSavedUsageSoFar(lookupHandler.getSavedUsedSoFar(cacheIndex));
         }
     }

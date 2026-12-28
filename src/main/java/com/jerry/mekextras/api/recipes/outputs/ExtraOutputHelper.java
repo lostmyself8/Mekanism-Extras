@@ -68,12 +68,20 @@ public class ExtraOutputHelper {
             @Override
             public void handleOutput(ChanceOutput toOutput, int operations) {
                 ExtraOutputHelper.handleOutput(mainSlot, toOutput.getMainOutput(), operations);
-                // TODO: Batch this into a single addition call, by looping over and calculating things?
                 ItemStack secondaryOutput = toOutput.getSecondaryOutput();
-                for (int i = 0; i < operations; i++) {
-                    ExtraOutputHelper.handleOutput(secondarySlot, secondaryOutput, operations);
-                    if (i < operations - 1) {
-                        secondaryOutput = toOutput.nextSecondaryOutput();
+                if (!secondaryOutput.isEmpty()) {
+                    int scaledAmount = 0;
+                    for (int i = 0; i < operations; i++) {
+                        // Note: We know this should fit as we calculated how many operations can be performed based on
+                        // the maximum amount of the secondary output
+                        ItemStack nextOutput = toOutput.nextSecondaryOutput();
+                        scaledAmount += nextOutput.getCount();
+                    }
+                    // If we produced a secondary output for our operations, validate that we could add it
+                    if (scaledAmount > 0) {
+                        // Note: We know this shouldn't overflow, as we clamped the operations based on usage in
+                        // calculateOperationsCanSupport
+                        ExtraOutputHelper.handleOutput(secondarySlot, secondaryOutput.copyWithCount(scaledAmount), 1);
                     }
                 }
             }
@@ -111,7 +119,7 @@ public class ExtraOutputHelper {
             int amountUsed = output.getCount() - remainder.getCount();
             // Divide the amount we can actually use by the amount one output operation is equal to, capping it at the
             // max we were told about
-            int operations = amountUsed / toOutput.getCount(); //
+            int operations = amountUsed / toOutput.getCount();
             tracker.updateOperations(operations);
             if (operations == 0) {
                 if (amountUsed == 0 && slot.getLimit(slot.getStack()) - slot.getCount() > 0) {

@@ -29,7 +29,8 @@ import java.util.function.*;
  * @since 10.7.0
  */
 @NothingNullByDefault
-public class StackableItemStackConstantChemicalToObjectCachedRecipe<OUTPUT, RECIPE extends ItemStackChemicalToObjectRecipe<OUTPUT>> extends CachedRecipe<RECIPE> {
+public class StackableItemStackConstantChemicalToObjectCachedRecipe<OUTPUT, RECIPE extends ItemStackChemicalToObjectRecipe<OUTPUT>> extends CachedRecipe<RECIPE>
+                                                                   implements SavedChemicalUsage {
 
     private final Predicate<OUTPUT> outputEmptyCheck;
     private final IOutputHandler<@NotNull OUTPUT> outputHandler;
@@ -78,6 +79,7 @@ public class StackableItemStackConstantChemicalToObjectCachedRecipe<OUTPUT, RECI
      *
      * @param chemicalUsedSoFar Amount of chemical that has been used so far.
      */
+    @Override
     public void loadSavedUsageSoFar(long chemicalUsedSoFar) {
         if (chemicalUsedSoFar > 0) {
             this.chemicalUsedSoFar = chemicalUsedSoFar;
