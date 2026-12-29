@@ -15,13 +15,14 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import com.llamalad7.mixinextras.sugar.Local;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 import java.util.function.Predicate;
 
-/** Extends turbine condensate handling and derives output from the actual processed steam rate. */
+@Pseudo
 @Mixin(value = TurbineMultiblockData.class, remap = false)
 public abstract class MixinTurbineMultiblockData {
 

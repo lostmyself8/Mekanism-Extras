@@ -27,6 +27,7 @@ import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.ChemicalSlotInfo;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.util.MekanismUtils;
 
@@ -77,7 +78,15 @@ public abstract class TileEntityExtraItemToChemicalFactory<RECIPE extends Mekani
             chemicalConfig.addSlotInfo(DataType.OUTPUT, new ChemicalSlotInfo(false, true, outputChemicalTanks));
         }
 
-        configComponent.setupItemIOConfig(inputItemSlots, Collections.emptyList(), energySlot, false);
+        ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
+        if (itemConfig != null) {
+            itemConfig.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, inputItemSlots));
+            IInventorySlot extraSlot = getExtraSlot();
+            if (extraSlot != null) {
+                itemConfig.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, true, extraSlot));
+            }
+            itemConfig.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, energySlot));
+        }
     }
 
     @Override
@@ -161,7 +170,6 @@ public abstract class TileEntityExtraItemToChemicalFactory<RECIPE extends Mekani
         if (upgradeData instanceof ItemToChemicalUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(provider, data.energySlot.serializeNBT(provider));
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -175,6 +183,7 @@ public abstract class TileEntityExtraItemToChemicalFactory<RECIPE extends Mekani
             for (ITileComponent component : getComponents()) {
                 component.read(data.components, provider);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
         } else {
             super.parseUpgradeData(provider, upgradeData);
         }
@@ -243,8 +252,8 @@ public abstract class TileEntityExtraItemToChemicalFactory<RECIPE extends Mekani
                     // until it is needed. That way if we have no empty slots and all our input slots are filled
                     // we don't do any extra processing here, and can properly short circuit
                     ItemStack item = (ItemStack) info.item;
-                    ItemStack largerInput = item.copyWithCount(Math.min(item.getMaxStackSize() * 8 << tier.ordinal(), info.totalCount));
                     ICProcessInfo processInfo = info.processes.getFirst();
+                    ItemStack largerInput = item.copyWithCount(Math.min(processInfo.inputSlot().getLimit(item), info.totalCount));
                     // Try getting a recipe for our input with a larger size, and update the cache if we find one
                     info.recipe = factory.getRecipeForInput(processInfo.process(), largerInput, processInfo.outputTank(), true);
                     if (info.recipe != null) {
@@ -316,9 +325,7 @@ public abstract class TileEntityExtraItemToChemicalFactory<RECIPE extends Mekani
                 continue;
             }
             ItemStack item = entry.getKey();
-            // Note: This isn't based on any limits the slot may have (but we currently don't have any reduced ones
-            // here, so it doesn't matter)
-            int maxStackSize = item.getMaxStackSize() * 8 << tier.ordinal();
+            int maxStackSize = recipeProcessInfo.processes.getFirst().inputSlot().getLimit(item);
             int numberPerSlot = recipeProcessInfo.totalCount / processCount;
             if (numberPerSlot == maxStackSize) {
                 // If all the slots are already maxed out; short-circuit, no balancing is needed

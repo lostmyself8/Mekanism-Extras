@@ -10,7 +10,7 @@ import mekanism.api.RelativeSide;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.math.MathUtils;
-import mekanism.api.recipes.ItemStackToFluidOptionalItemRecipe;
+import mekanism.api.recipes.ItemStackToFluidOptionalItemRecipe.FluidOptionalItemOutput;
 import mekanism.api.recipes.basic.BasicItemStackToFluidOptionalItemRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
@@ -20,6 +20,8 @@ import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.inputs.InputHelper;
 import mekanism.api.recipes.outputs.IOutputHandler;
 import mekanism.api.recipes.outputs.OutputHelper;
+import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
+import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
 import mekanism.common.CommonWorldTickHandler;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
 import mekanism.common.capabilities.holder.chemical.ChemicalTankHelper;
@@ -27,7 +29,10 @@ import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
 import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.integration.computer.ComputerException;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.ComputerMethod;
+import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
+import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.slot.FluidInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
@@ -41,6 +46,7 @@ import mekanism.common.registries.MekanismFluids;
 import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.upgrade.IUpgradeData;
+import mekanism.common.util.InventoryUtils;
 import mekanism.common.util.MekanismUtils;
 
 import net.minecraft.SharedConstants;
@@ -84,16 +90,18 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
 
     public IExtendedFluidTank fluidTank;
 
-    private FluidInventorySlot fluidDrainSlot;
-    private OutputInventorySlot fluidOutputSlot;
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getFluidDrainItem", docPlaceholder = "drainable fluid slot")
+    FluidInventorySlot fluidDrainSlot;
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getFluidOutputItem", docPlaceholder = "drained fluid output slot")
+    OutputInventorySlot fluidOutputSlot;
 
-    protected IOutputHandler<ItemStackToFluidOptionalItemRecipe.@NotNull FluidOptionalItemOutput>[] liquifiesOutputHandler;
+    protected IOutputHandler<@NotNull FluidOptionalItemOutput>[] liquifiesOutputHandler;
 
     protected final List<IInventorySlot> inputItemSlots;
     protected final List<IInventorySlot> outputItemSlots;
 
-    public TileEntityExtraLiquifyingFactory(Holder<Block> blockProvider, BlockPos pos, BlockState state, AdvancedFactoryType type) {
-        super(blockProvider, pos, state, TRACKED_ERROR_TYPES, GLOBAL_ERROR_TYPES, type);
+    public TileEntityExtraLiquifyingFactory(Holder<Block> blockProvider, BlockPos pos, BlockState state, AdvancedFactoryType factoryType) {
+        super(blockProvider, pos, state, TRACKED_ERROR_TYPES, GLOBAL_ERROR_TYPES, factoryType);
         inputItemSlots = new ArrayList<>();
         outputItemSlots = new ArrayList<>();
 
@@ -102,14 +110,17 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
             outputItemSlots.add(info.outputSlot());
         }
 
-        inputItemSlots.addFirst(fluidDrainSlot);
-        outputItemSlots.addFirst(fluidOutputSlot);
-        configComponent.setupItemIOConfig(inputItemSlots, outputItemSlots, energySlot, false);
+        // Fluid container slots are migrated separately from the process slots during upgrades.
+        List<IInventorySlot> inputSlots = new ArrayList<>(inputItemSlots);
+        inputSlots.addFirst(fluidDrainSlot);
+        List<IInventorySlot> outputSlots = new ArrayList<>(outputItemSlots);
+        outputSlots.addFirst(fluidOutputSlot);
+        configComponent.setupItemIOConfig(inputSlots, outputSlots, energySlot, false);
         configComponent.setupOutputConfig(TransmissionType.FLUID, fluidTank, RelativeSide.RIGHT);
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.FLUID)
-                .setCanTankEject(tank -> tank == fluidTank);
+                .setCanFluidTankEject((type, tank) -> tank == fluidTank);
     }
 
     @Override
@@ -128,6 +139,11 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     protected void addTanks(ChemicalTankHelper builder, IContentsListener listener, IContentsListener updateSortingListener) {}
 
     @Override
+    public boolean hasSideSlots() {
+        return true;
+    }
+
+    @Override
     protected void handleSecondaryFuel() {
         fluidDrainSlot.drainTank(fluidOutputSlot);
     }
@@ -140,6 +156,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
         int containerSlotX = 214 + 38 * (tier.ordinal() + 1);
         builder.addSlot(fluidDrainSlot = FluidInventorySlot.drain(fluidTank, listener, containerSlotX, 71));
         builder.addSlot(fluidOutputSlot = OutputInventorySlot.at(listener, containerSlotX, 102));
+        fluidDrainSlot.setSlotOverlay(SlotOverlay.PLUS);
         for (int i = 0; i < tier.processes; i++) {
             FactoryRecipeCacheLookupMonitor<BasicItemStackToFluidOptionalItemRecipe> lookupMonitor = recipeCacheLookupMonitors[i];
             IContentsListener updateSortingAndUnpause = () -> {
@@ -165,13 +182,17 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     }
 
     public boolean isValidInputItem(ItemStack stack) {
-        FoodProperties food = stack.getFoodProperties(null);
-        return food != null && food.nutrition() > 0;
+        return isValidInputStatic(stack);
     }
 
     @Override
     public @NotNull IMekanismRecipeTypeProvider<?, BasicItemStackToFluidOptionalItemRecipe, SingleItem<BasicItemStackToFluidOptionalItemRecipe>> getRecipeType() {
         return null;
+    }
+
+    @Override
+    public IRecipeViewerRecipeType<BasicItemStackToFluidOptionalItemRecipe> recipeViewerType() {
+        return RecipeViewerRecipeType.NUTRITIONAL_LIQUIFICATION;
     }
 
     @Override
@@ -209,7 +230,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     }
 
     public boolean inputProducesOutput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @NotNull IExtendedFluidTank outputTank, boolean updateCache) {
-        return outputTank.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, outputTank, updateCache) != null;
+        return outputSlot.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, outputTank, updateCache) != null;
     }
 
     @Contract("null, _ -> false")
@@ -243,8 +264,16 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     }
 
     @Nullable
-    protected BasicItemStackToFluidOptionalItemRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, IInventorySlot outputSlot, @NotNull IExtendedFluidTank inputTank) {
-        return null;
+    protected BasicItemStackToFluidOptionalItemRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, IInventorySlot outputSlot, @NotNull IExtendedFluidTank outputTank) {
+        BasicItemStackToFluidOptionalItemRecipe recipe = getRecipe(fallbackInput);
+        if (recipe == null) {
+            return null;
+        }
+        FluidOptionalItemOutput output = recipe.getOutput(fallbackInput);
+        if (!outputTank.isEmpty() && !outputTank.isFluidEqual(output.fluid())) {
+            return null;
+        }
+        return InventoryUtils.areItemsStackable(output.optionalItem(), outputSlot.getStack()) ? recipe : null;
     }
 
     protected int getNeededInput(BasicItemStackToFluidOptionalItemRecipe recipe, ItemStack inputStack) {
@@ -260,7 +289,6 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
         if (upgradeData instanceof NutritionLiquifyingUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(provider, data.energySlot.serializeNBT(provider));
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -274,6 +302,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
             for (ITileComponent component : getComponents()) {
                 component.read(data.components, provider);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             fluidTank.deserializeNBT(provider, data.fluidTank.serializeNBT(provider));
             fluidDrainSlot.deserializeNBT(provider, data.fluidInputSlot.serializeNBT(provider));
             fluidOutputSlot.deserializeNBT(provider, data.fluidOutputSlot.serializeNBT(provider));
@@ -298,7 +327,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     @ComputerMethod
     ItemStack getOutput(int process) throws ComputerException {
         validateValidProcess(process);
-        return processInfoSlots[process].inputSlot().getStack();
+        return processInfoSlots[process].outputSlot().getStack();
     }
     // End methods IComputerTile
 
@@ -346,8 +375,8 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
                     // until it is needed. That way if we have no empty slots and all our input slots are filled
                     // we don't do any extra processing here, and can properly short circuit
                     ItemStack item = (ItemStack) info.item;
-                    ItemStack largerInput = item.copyWithCount(Math.min(item.getMaxStackSize() * 8 << tier.ordinal(), info.totalCount));
                     NLProcessInfo processInfo = info.processes.getFirst();
+                    ItemStack largerInput = item.copyWithCount(Math.min(processInfo.inputSlot().getLimit(item), info.totalCount));
                     // Try getting a recipe for our input with a larger size, and update the cache if we find one
                     info.recipe = factory.getRecipeForInput(processInfo.process(), largerInput, processInfo.outputSlot(), fluidTank, true);
                     if (info.recipe != null) {
@@ -419,9 +448,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
                 continue;
             }
             ItemStack item = entry.getKey();
-            // Note: This isn't based on any limits the slot may have (but we currently don't have any reduced ones
-            // here, so it doesn't matter)
-            int maxStackSize = item.getMaxStackSize() * 8 << tier.ordinal();
+            int maxStackSize = recipeProcessInfo.processes.getFirst().inputSlot().getLimit(item);
             int numberPerSlot = recipeProcessInfo.totalCount / processCount;
             if (numberPerSlot == maxStackSize) {
                 // If all the slots are already maxed out; short-circuit, no balancing is needed

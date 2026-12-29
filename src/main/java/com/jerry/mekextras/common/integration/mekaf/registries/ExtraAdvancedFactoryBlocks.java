@@ -6,6 +6,7 @@ import com.jerry.mekextras.common.block.attribute.ExtraAttributeTier;
 import com.jerry.mekextras.common.block.prefab.BlockExtraAdvancedFactoryMachine.BlockExtraAdvancedFactory;
 import com.jerry.mekextras.common.integration.mekaf.content.blocktype.ExtraAdvancedFactory;
 import com.jerry.mekextras.common.integration.mekaf.item.block.machine.ItemBlockExtraAdvancedFactory;
+import com.jerry.mekextras.common.integration.mekaf.tile.factory.TileEntityExtraLiquifyingFactory;
 import com.jerry.mekextras.common.integration.mekaf.tile.factory.base.TileEntityExtraAdvancedFactoryBase;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
 import com.jerry.mekextras.common.util.ExtraEnumUtils;
@@ -30,7 +31,6 @@ import com.google.common.collect.Table;
 import com.jerry.mekaf.common.attachments.containers.chemical.AFChemicalTanksBuilder;
 import com.jerry.mekaf.common.attachments.containers.item.AFItemSlotsBuilder;
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryType;
-import com.jerry.mekaf.common.tile.factory.TileEntityLiquifyingFactory;
 import com.jerry.mekmm.common.util.MoreMachineEnumUtils;
 import org.jetbrains.annotations.NotNull;
 
@@ -61,11 +61,13 @@ public class ExtraAdvancedFactoryBlocks {
         BlockRegistryObject<BlockExtraAdvancedFactory<?>, ItemBlockExtraAdvancedFactory> factory = registerTieredBlock(tier, "_" + type.getAdvancedFactoryType().getRegistryNameComponent() + "_factory", () -> new BlockExtraAdvancedFactory<>(type), ItemBlockExtraAdvancedFactory::new);
         factory.forItemHolder(holder -> {
             int processes = tier.processes;
+            long chemicalCapacity = TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes * processes;
+            int fluidCapacity = TileEntityExtraAdvancedFactoryBase.MAX_FLUID * processes * processes;
             Predicate<ItemStack> recipeItemInputPredicate = switch (type.getAdvancedFactoryType()) {
                 case OXIDIZING -> s -> MekanismRecipeType.OXIDIZING.getInputCache().containsInput(null, s);
                 case DISSOLVING -> s -> MekanismRecipeType.DISSOLUTION.getInputCache().containsInputA(null, s);
                 case PRESSURISED_REACTING -> s -> MekanismRecipeType.REACTION.getInputCache().containsInputA(null, s);
-                case LIQUIFYING -> TileEntityLiquifyingFactory::isValidInputStatic;
+                case LIQUIFYING -> TileEntityExtraLiquifyingFactory::isValidInputStatic;
                 case PIGMENT_EXTRACTING -> s -> MekanismRecipeType.PIGMENT_EXTRACTING.getInputCache().containsInput(null, s);
                 case PAINTING -> s -> MekanismRecipeType.PAINTING.getInputCache().containsInputA(null, s);
                 default -> null;
@@ -80,11 +82,9 @@ public class ExtraAdvancedFactoryBlocks {
                 default -> null;
             };
             switch (type.getAdvancedFactoryType()) {
-                // 没问题
-                case OXIDIZING -> holder
+                case OXIDIZING, PIGMENT_EXTRACTING -> holder
                         .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> AFChemicalTanksBuilder.builder()
-                                // 化学品输出（多个）
-                                .addOutputFactoryTank(processes, TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes * processes)
+                                .addOutputFactoryTank(processes, chemicalCapacity)
                                 .build())
                         .addAttachmentOnlyContainers(ContainerType.ITEM, () -> AFItemSlotsBuilder.builder()
                                 // 物品输入（多个）
@@ -94,25 +94,20 @@ public class ExtraAdvancedFactoryBlocks {
                 // 输入储罐错位，输出储罐气体消失
                 case DISSOLVING -> holder
                         .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> AFChemicalTanksBuilder.builder()
-                                // 化学品输入
-                                .addBasic(256L * TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes, recipeChemicalInputPredicate)
-                                // 化学品输出（多个）
-                                .addOutputFactoryTank(processes, TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes * processes)
+                                // 和方块实体一致，共享输入罐紧随所有工序的输出罐。
+                                .addOutputFactoryTank(processes, chemicalCapacity)
+                                .addBasic(chemicalCapacity, recipeChemicalInputPredicate)
                                 .build())
                         .addAttachmentOnlyContainers(ContainerType.ITEM, () -> AFItemSlotsBuilder.builder()
                                 .addInputFactorySlots(processes, recipeItemInputPredicate)
-                                .addChemicalFillOrConvertSlot(0)
+                                .addChemicalFillOrConvertSlot(processes)
                                 .addEnergy()
                                 .build());
-                // 没问题
                 case WASHING -> holder
                         .addAttachmentOnlyContainers(ContainerType.FLUID, () -> FluidTanksBuilder.builder()
-                                .addBasic(256 * TileEntityExtraAdvancedFactoryBase.MAX_FLUID * processes, MekanismRecipeType.WASHING, FluidChemical::containsInputA)
+                                .addBasic(fluidCapacity, MekanismRecipeType.WASHING, FluidChemical::containsInputA)
                                 .build())
-                        .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> AFChemicalTanksBuilder.builder()
-                                .addInputFactoryTank(processes, TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes, recipeChemicalInputPredicate)
-                                .addOutputFactoryTank(processes, TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes)
-                                .build())
+                        .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> pairedChemicalTanks(processes, chemicalCapacity, recipeChemicalInputPredicate).build())
                         .addAttachmentOnlyContainers(ContainerType.ITEM, () -> ItemSlotsBuilder.builder()
                                 .addFluidFillSlot(0)
                                 .addOutput()
@@ -121,11 +116,11 @@ public class ExtraAdvancedFactoryBlocks {
                 // 使用工作台合成升级机器导致能量槽错位（mek原生bug）
                 case PRESSURISED_REACTING -> holder
                         .addAttachmentOnlyContainers(ContainerType.FLUID, () -> FluidTanksBuilder.builder()
-                                .addBasic(256 * TileEntityExtraAdvancedFactoryBase.MAX_FLUID * processes, MekanismRecipeType.REACTION, ItemFluidChemical::containsInputB)
+                                .addBasic(fluidCapacity, MekanismRecipeType.REACTION, ItemFluidChemical::containsInputB)
                                 .build())
                         .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> AFChemicalTanksBuilder.builder()
-                                .addBasic(256L * TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes, recipeChemicalInputPredicate)
-                                .addBasic(TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes * processes)
+                                .addBasic(chemicalCapacity, recipeChemicalInputPredicate)
+                                .addBasic(chemicalCapacity)
                                 .build())
                         .addAttachmentOnlyContainers(ContainerType.ITEM, () -> ItemSlotsBuilder.builder()
                                 .addBasicFactorySlots(processes, recipeItemInputPredicate)
@@ -133,24 +128,19 @@ public class ExtraAdvancedFactoryBlocks {
                                 .build());
                 // 使用工作台合成升级机器导致能量槽错位（mek原生bug）
                 case CRYSTALLIZING -> holder.addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> AFChemicalTanksBuilder.builder()
-                        .addInputFactoryTank(processes, TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes, recipeChemicalInputPredicate)
+                        .addInputFactoryTank(processes, chemicalCapacity, recipeChemicalInputPredicate)
                         .build()).addAttachmentOnlyContainers(ContainerType.ITEM, () -> AFItemSlotsBuilder.builder()
                                 .addOutputFactorySlots(tier.processes)
                                 .addEnergy()
                                 .build());
-                // 没问题
                 case CENTRIFUGING -> holder
-                        .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> AFChemicalTanksBuilder.builder()
-                                .addInputFactoryTank(processes, TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes, recipeChemicalInputPredicate)
-                                .addOutputFactoryTank(processes, TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes)
-                                .build())
+                        .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> pairedChemicalTanks(processes, chemicalCapacity, recipeChemicalInputPredicate).build())
                         .addAttachmentOnlyContainers(ContainerType.ITEM, () -> ItemSlotsBuilder.builder()
                                 .addEnergy()
                                 .build());
-                // 偶现升级后槽位不可以的情况
                 case LIQUIFYING -> holder
                         .addAttachmentOnlyContainers(ContainerType.FLUID, () -> FluidTanksBuilder.builder()
-                                .addBasic(TileEntityLiquifyingFactory.MAX_FLUID * processes * processes)
+                                .addBasic(fluidCapacity)
                                 .build())
                         .addAttachmentOnlyContainers(ContainerType.ITEM, () -> ItemSlotsBuilder.builder()
                                 .addFluidDrainSlot(0)
@@ -158,25 +148,27 @@ public class ExtraAdvancedFactoryBlocks {
                                 .addBasicFactorySlots(processes, recipeItemInputPredicate)
                                 .addEnergy()
                                 .build());
-                case PIGMENT_EXTRACTING -> holder
-                        .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> AFChemicalTanksBuilder.builder()
-                                .addOutputFactoryTank(processes, TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * tier.processes)
-                                .build())
-                        .addAttachmentOnlyContainers(ContainerType.ITEM, () -> AFItemSlotsBuilder.builder()
-                                .addInputFactorySlots(processes, recipeItemInputPredicate)
-                                .addEnergy()
-                                .build());
                 case PAINTING -> holder
                         .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> AFChemicalTanksBuilder.builder()
-                                .addInputFactoryTank(tier.processes, 256L * TileEntityExtraAdvancedFactoryBase.MAX_CHEMICAL * processes, recipeChemicalInputPredicate)
+                                .addBasic(chemicalCapacity, recipeChemicalInputPredicate)
                                 .build())
                         .addAttachmentOnlyContainers(ContainerType.ITEM, () -> ItemSlotsBuilder.builder()
                                 .addBasicFactorySlots(processes, recipeItemInputPredicate)
+                                .addChemicalFillOrConvertSlot(0)
                                 .addEnergy()
                                 .build());
             }
         });
         return factory;
+    }
+
+    // 物品与方块实体按相同索引读写，每道工序的输入罐后紧接输出罐。
+    private static AFChemicalTanksBuilder pairedChemicalTanks(int processes, long capacity, Predicate<ChemicalStack> inputPredicate) {
+        AFChemicalTanksBuilder builder = AFChemicalTanksBuilder.builder();
+        for (int i = 0; i < processes; i++) {
+            builder.addInputFactoryTank(1, capacity, inputPredicate).addOutputFactoryTank(1, capacity);
+        }
+        return builder;
     }
 
     private static <BLOCK extends Block, ITEM extends BlockItem> BlockRegistryObject<BLOCK, ITEM> registerTieredBlock(IAdvancedTier tier, String suffix,

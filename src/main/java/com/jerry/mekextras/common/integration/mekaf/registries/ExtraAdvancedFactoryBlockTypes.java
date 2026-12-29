@@ -11,7 +11,6 @@ import com.jerry.mekextras.common.util.ExtraEnumUtils;
 import mekanism.common.MekanismLang;
 import mekanism.common.block.attribute.AttributeHasBounding;
 import mekanism.common.block.attribute.AttributeSideConfig;
-import mekanism.common.block.attribute.AttributeUpgradeSupport;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.registries.MekanismContainerTypes;
 import mekanism.common.registries.MekanismSounds;
@@ -99,7 +98,7 @@ public class ExtraAdvancedFactoryBlockTypes {
             .withGui(() -> MekanismContainerTypes.PIGMENT_EXTRACTOR)
             .withSound(MekanismSounds.PIGMENT_EXTRACTOR)
             .withEnergyConfig(MekanismConfig.usage.pigmentExtractor, MekanismConfig.storage.pigmentExtractor)
-            .with(AttributeUpgradeSupport.DEFAULT_MACHINE_UPGRADES)
+            .with(ExtraAttributeUpgradeSupport.EXTRA_MACHINE_UPGRADES)
             .with(AttributeSideConfig.ADVANCED_ELECTRIC_MACHINE)
             .withComputerSupport("pigmentExtractor")
             .build();
@@ -110,7 +109,7 @@ public class ExtraAdvancedFactoryBlockTypes {
             .withGui(() -> MekanismContainerTypes.PAINTING_MACHINE)
             .withSound(MekanismSounds.PAINTING_MACHINE)
             .withEnergyConfig(MekanismConfig.usage.paintingMachine, MekanismConfig.storage.paintingMachine)
-            .with(AttributeUpgradeSupport.DEFAULT_MACHINE_UPGRADES)
+            .with(ExtraAttributeUpgradeSupport.EXTRA_MACHINE_UPGRADES)
             .with(AttributeSideConfig.ADVANCED_ELECTRIC_MACHINE)
             .withComputerSupport("paintingMachine")
             .build();

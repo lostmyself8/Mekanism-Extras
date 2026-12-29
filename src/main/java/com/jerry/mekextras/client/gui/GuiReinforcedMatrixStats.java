@@ -1,18 +1,18 @@
 package com.jerry.mekextras.client.gui;
 
+import com.jerry.mekextras.client.gui.GuiReinforcedMatrixTab.ReinforcedMatrixTab;
+import com.jerry.mekextras.common.content.matrix.MatrixEnergy;
 import com.jerry.mekextras.common.content.matrix.ReinforcedMatrixMultiblockData;
 import com.jerry.mekextras.common.tile.multiblock.TileEntityReinforcedInductionCasing;
+import com.jerry.mekextras.common.util.text.ExtraEnergyDisplay;
 
-import mekanism.api.math.MathUtils;
 import mekanism.client.gui.GuiMekanismTile;
-import mekanism.client.gui.element.bar.GuiBar;
+import mekanism.client.gui.element.bar.GuiBar.IBarInfoHandler;
 import mekanism.client.gui.element.bar.GuiVerticalRateBar;
 import mekanism.client.gui.element.gauge.GaugeType;
-import mekanism.client.gui.element.gauge.GuiEnergyGauge;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.MekanismLang;
 import mekanism.common.inventory.container.tile.EmptyTileContainer;
-import mekanism.common.util.text.EnergyDisplay;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
+import java.util.function.Function;
 
 public class GuiReinforcedMatrixStats extends GuiMekanismTile<TileEntityReinforcedInductionCasing, EmptyTileContainer<TileEntityReinforcedInductionCasing>> {
 
@@ -31,64 +31,38 @@ public class GuiReinforcedMatrixStats extends GuiMekanismTile<TileEntityReinforc
     @Override
     protected void addGuiElements() {
         super.addGuiElements();
-        addRenderableWidget(new GuiReinforcedMatrixTab(this, tile, GuiReinforcedMatrixTab.ReinforcedMatrixTab.MAIN));
-        addRenderableWidget(new GuiEnergyGauge(new GuiEnergyGauge.IEnergyInfoHandler() {
+        addRenderableWidget(new GuiReinforcedMatrixTab(this, tile, ReinforcedMatrixTab.MAIN));
+        addRenderableWidget(new GuiMatrixEnergyGauge(GaugeType.STANDARD, this, 6, 13, 18, 60, tile::getMultiblock));
+        addRateBar(30, MekanismLang.MATRIX_RECEIVING_RATE, ReinforcedMatrixMultiblockData::getExactLastInput);
+        addRateBar(38, MekanismLang.MATRIX_OUTPUTTING_RATE, ReinforcedMatrixMultiblockData::getExactLastOutput);
+        addRenderableWidget(new GuiEnergyTab(this, () -> GuiMatrixEnergyGauge.getTabInfo(tile.getMultiblock())));
+    }
 
-            @Override
-            public long getEnergy() {
-                return tile.getMultiblock().getEnergy();
-            }
-
-            @Override
-            public long getMaxEnergy() {
-                return tile.getMultiblock().getStorageCap();
-            }
-        }, GaugeType.STANDARD, this, 6, 13));
-        addRenderableWidget(new GuiVerticalRateBar(this, new GuiBar.IBarInfoHandler() {
+    private void addRateBar(int x, MekanismLang label, Function<ReinforcedMatrixMultiblockData, MatrixEnergy> rate) {
+        addRenderableWidget(new GuiVerticalRateBar(this, new IBarInfoHandler() {
 
             @Override
             public Component getTooltip() {
-                return MekanismLang.MATRIX_RECEIVING_RATE.translate(EnergyDisplay.of(tile.getMultiblock().getLastInput()));
+                return label.translate(ExtraEnergyDisplay.of(rate.apply(tile.getMultiblock())).getTextComponent());
             }
 
             @Override
             public double getLevel() {
                 ReinforcedMatrixMultiblockData multiBlock = tile.getMultiblock();
-                return multiBlock.isFormed() ? MathUtils.divideToLevel(multiBlock.getLastInput(), multiBlock.getTransferCap()) : 0;
+                return multiBlock.isFormed() ? rate.apply(multiBlock).ratio(multiBlock.getExactTransferCap()) : 0;
             }
-        }, 30, 13));
-        addRenderableWidget(new GuiVerticalRateBar(this, new GuiBar.IBarInfoHandler() {
-
-            @Override
-            public Component getTooltip() {
-                return MekanismLang.MATRIX_OUTPUTTING_RATE.translate(EnergyDisplay.of(tile.getMultiblock().getLastOutput()));
-            }
-
-            @Override
-            public double getLevel() {
-                ReinforcedMatrixMultiblockData multiBlock = tile.getMultiblock();
-                if (!multiBlock.isFormed()) {
-                    return 0;
-                }
-                return MathUtils.divideToLevel(multiBlock.getLastOutput(), multiBlock.getTransferCap());
-            }
-        }, 38, 13));
-        addRenderableWidget(new GuiEnergyTab(this, () -> {
-            ReinforcedMatrixMultiblockData multiBlock = tile.getMultiblock();
-            return List.of(MekanismLang.STORING.translate(EnergyDisplay.of(multiBlock.getEnergy(), multiBlock.getStorageCap())),
-                    MekanismLang.MATRIX_INPUT_RATE.translate(EnergyDisplay.of(multiBlock.getLastInput())),
-                    MekanismLang.MATRIX_OUTPUT_RATE.translate(EnergyDisplay.of(multiBlock.getLastOutput())));
-        }));
+        }, x, 13));
     }
 
     @Override
     protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
         ReinforcedMatrixMultiblockData multiBlock = tile.getMultiblock();
+        MatrixEnergy transferCap = multiBlock.getExactTransferCap();
         drawScrollingString(guiGraphics, MekanismLang.INPUT.translate(), 45, 26, TextAlignment.LEFT, subheadingTextColor(), getXSize() - 54, 8, false);
-        drawScrollingString(guiGraphics, EnergyDisplay.of(multiBlock.getLastInput(), multiBlock.getTransferCap()).getTextComponent(), 51, 35, TextAlignment.LEFT, titleTextColor(), getXSize() - 60, 8, false);
+        drawScrollingString(guiGraphics, ExtraEnergyDisplay.of(multiBlock.getExactLastInput(), transferCap).getTextComponent(), 51, 35, TextAlignment.LEFT, titleTextColor(), getXSize() - 60, 8, false);
         drawScrollingString(guiGraphics, MekanismLang.OUTPUT.translate(), 45, 46, TextAlignment.LEFT, subheadingTextColor(), getXSize() - 54, 8, false);
-        drawScrollingString(guiGraphics, EnergyDisplay.of(multiBlock.getLastOutput(), multiBlock.getTransferCap()).getTextComponent(), 51, 55, TextAlignment.LEFT, titleTextColor(), getXSize() - 60, 8, false);
+        drawScrollingString(guiGraphics, ExtraEnergyDisplay.of(multiBlock.getExactLastOutput(), transferCap).getTextComponent(), 51, 55, TextAlignment.LEFT, titleTextColor(), getXSize() - 60, 8, false);
         drawScrollingString(guiGraphics, MekanismLang.MATRIX_DIMENSIONS.translate(), 0, 82, TextAlignment.LEFT, subheadingTextColor(), 8, false);
         if (multiBlock.isFormed()) {
             drawScrollingString(guiGraphics, MekanismLang.MATRIX_DIMENSION_REPRESENTATION.translate(multiBlock.width(), multiBlock.height(), multiBlock.length()), 6, 91, TextAlignment.LEFT, titleTextColor(), getXSize() - 6, 8, false);

@@ -46,6 +46,7 @@ import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.ChemicalSlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.tile.machine.TileEntityPressurizedReactionChamber;
 import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.util.MekanismUtils;
 
@@ -75,24 +76,22 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
                                        ItemFluidChemicalRecipeLookupHandler<PressurizedReactionRecipe> {
 
     public static final RecipeError NOT_ENOUGH_ITEM_INPUT_ERROR = RecipeError.create();
-    public static final RecipeError NOT_ENOUGH_FLUID_INPUT_ERROR = RecipeError.create();
-    public static final RecipeError NOT_ENOUGH_CHEMICAL_INPUT_ERROR = RecipeError.create();
     public static final RecipeError NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR = RecipeError.create();
     public static final RecipeError NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR = RecipeError.create();
     // 单个槽位报错，例如输入槽和输出槽
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
             NOT_ENOUGH_ITEM_INPUT_ERROR,
-            NOT_ENOUGH_FLUID_INPUT_ERROR,
-            NOT_ENOUGH_CHEMICAL_INPUT_ERROR,
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_FLUID_INPUT_ERROR,
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_CHEMICAL_INPUT_ERROR,
             NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR,
             NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR,
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
     // GLOBAL对应要统一处理的错误例如这里的输出储罐，在监听时应该用GLOBAL声明的Error才能正常报错
     private static final Set<RecipeError> GLOBAL_ERROR_TYPES = Set.of(
             RecipeError.NOT_ENOUGH_ENERGY,
-            NOT_ENOUGH_FLUID_INPUT_ERROR,
-            NOT_ENOUGH_CHEMICAL_INPUT_ERROR,
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_FLUID_INPUT_ERROR,
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_CHEMICAL_INPUT_ERROR,
             NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR);
 
     private static final int BASE_DURATION = 5 * SharedConstants.TICKS_PER_SECOND;
@@ -116,8 +115,6 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
 
     public TileEntityExtraPRCFactory(Holder<Block> blockProvider, BlockPos pos, BlockState state, AdvancedFactoryType type) {
         super(blockProvider, pos, state, TRACKED_ERROR_TYPES, GLOBAL_ERROR_TYPES, type);
-        // The base constructor runs before baseTicksRequired is initialized.
-        setTicksRequired(baseTicksRequired);
         inputItemSlots = new ArrayList<>();
         outputItemSlots = new ArrayList<>();
 
@@ -137,20 +134,21 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.CHEMICAL)
-                .setCanTankEject(tank -> tank != inputChemicalTank);
+                .setCanChemicalTankEject((dataType, tank) -> tank != inputChemicalTank);
 
-        fluidInputHandler = InputHelper.getInputHandler(inputFluidTank, NOT_ENOUGH_FLUID_INPUT_ERROR);
-        chemicalInputHandler = InputHelper.getInputHandler(inputChemicalTank, NOT_ENOUGH_CHEMICAL_INPUT_ERROR);
+        fluidInputHandler = InputHelper.getInputHandler(inputFluidTank, TileEntityPressurizedReactionChamber.NOT_ENOUGH_FLUID_INPUT_ERROR);
+        chemicalInputHandler = InputHelper.getInputHandler(inputChemicalTank, TileEntityPressurizedReactionChamber.NOT_ENOUGH_CHEMICAL_INPUT_ERROR);
     }
 
     @Override
     public int getBaseTicksRequired() {
-        return baseTicksRequired;
+        // The base constructor calls this method before baseTicksRequired is initialized.
+        return baseTicksRequired > 0 ? baseTicksRequired : BASE_DURATION;
     }
 
     @Override
     protected void addTanks(ChemicalTankHelper builder, IContentsListener listener, IContentsListener updateSortingListener) {
-        builder.addTank(inputChemicalTank = BasicChemicalTank.createModern(256L * MAX_CHEMICAL * tier.processes, ChemicalTankHelper.radioactiveInputTankPredicate(() -> outputChemicalTank),
+        builder.addTank(inputChemicalTank = BasicChemicalTank.createModern(MAX_CHEMICAL * tier.processes * tier.processes, ChemicalTankHelper.radioactiveInputTankPredicate(() -> outputChemicalTank),
                 ConstantPredicates.alwaysTrueBi(), this::containsRecipeC, ChemicalAttributeValidator.ALWAYS_ALLOW, markAllMonitorsChanged(listener)));
         builder.addTank(outputChemicalTank = BasicChemicalTank.output(MAX_CHEMICAL * tier.processes * tier.processes, markAllMonitorsChanged(listener)));
     }
@@ -158,7 +156,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     @Override
     protected @Nullable IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
-        builder.addTank(inputFluidTank = BasicFluidTank.input(256 * MAX_FLUID * tier.processes, ConstantPredicates.alwaysTrue(),
+        builder.addTank(inputFluidTank = BasicFluidTank.input(MAX_FLUID * tier.processes * tier.processes, ConstantPredicates.alwaysTrue(),
                 this::containsRecipeB, markAllMonitorsChanged(listener)));
         return builder.build();
     }
@@ -187,6 +185,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
         }
     }
 
+    @Override
     public int getBarCount() {
         return 2;
     }
@@ -260,7 +259,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     }
 
     public boolean inputProducesOutput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @NotNull IChemicalTank outputTank, boolean updateCache) {
-        return outputTank.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, outputTank, updateCache) != null;
+        return outputSlot.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, outputTank, updateCache) != null;
     }
 
     @Contract("null, _ -> false")
@@ -321,7 +320,6 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
         if (upgradeData instanceof PRCUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(provider, data.energySlot.serializeNBT(provider));
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -335,6 +333,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
             for (ITileComponent component : getComponents()) {
                 component.read(data.components, provider);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             inputChemicalTank.deserializeNBT(provider, data.inputChemicalTank.serializeNBT(provider));
             inputFluidTank.deserializeNBT(provider, data.inputFluidTank.serializeNBT(provider));
             outputChemicalTank.deserializeNBT(provider, data.outputTank.serializeNBT(provider));
@@ -420,8 +419,8 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
                     // until it is needed. That way if we have no empty slots and all our input slots are filled
                     // we don't do any extra processing here, and can properly short circuit
                     ItemStack item = (ItemStack) info.item;
-                    ItemStack largerInput = item.copyWithCount(Math.min(item.getMaxStackSize() * 8 << tier.ordinal(), info.totalCount));
                     PRCProcessInfo processInfo = info.processes.getFirst();
+                    ItemStack largerInput = item.copyWithCount(Math.min(processInfo.inputSlot().getLimit(item), info.totalCount));
                     // Try getting a recipe for our input with a larger size, and update the cache if we find one
                     info.recipe = factory.getRecipeForInput(processInfo.process(), largerInput, processInfo.outputSlot(), outputChemicalTank, true);
                     if (info.recipe != null) {
@@ -493,9 +492,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
                 continue;
             }
             ItemStack item = entry.getKey();
-            // Note: This isn't based on any limits the slot may have (but we currently don't have any reduced ones
-            // here, so it doesn't matter)
-            int maxStackSize = item.getMaxStackSize() * 8 << tier.ordinal();
+            int maxStackSize = recipeProcessInfo.processes.getFirst().inputSlot().getLimit(item);
             int numberPerSlot = recipeProcessInfo.totalCount / processCount;
             if (numberPerSlot == maxStackSize) {
                 // If all the slots are already maxed out; short-circuit, no balancing is needed

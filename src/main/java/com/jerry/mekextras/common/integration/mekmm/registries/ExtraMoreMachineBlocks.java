@@ -14,7 +14,6 @@ import com.jerry.mekextras.common.util.ExtraEnumUtils;
 import mekanism.common.attachments.containers.ContainerType;
 import mekanism.common.attachments.containers.chemical.ChemicalTanksBuilder;
 import mekanism.common.attachments.containers.item.ItemSlotsBuilder;
-import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.DoubleItem;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.ItemChemical;
 import mekanism.common.registration.impl.BlockDeferredRegister;
@@ -75,7 +74,7 @@ public class ExtraMoreMachineBlocks {
             switch (type.getMoreMachineFactoryType()) {
                 case CNC_STAMPING -> holder.addAttachmentOnlyContainers(ContainerType.ITEM, () -> ItemSlotsBuilder.builder()
                         .addBasicFactorySlots(processes, recipeInputPredicate)
-                        .addInput(MekanismRecipeType.COMBINING, DoubleItem::containsInputB)
+                        .addInput(MoreMachineRecipeType.STAMPING, DoubleItem::containsInputB)
                         .addEnergy()
                         .build());
                 case CNC_LATHING, CNC_ROLLING_MILL, RECYCLING -> holder.addAttachmentOnlyContainers(ContainerType.ITEM, () -> ItemSlotsBuilder.builder()
@@ -90,18 +89,18 @@ public class ExtraMoreMachineBlocks {
                         .build());
                 case PLANTING_STATION -> holder
                         .addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> ChemicalTanksBuilder.builder()
-                                .addBasic(256L * TileEntityPlantingStation.MAX_GAS * processes, switch (type.getMoreMachineFactoryType()) {
+                                .addBasic(TileEntityPlantingStation.MAX_GAS * processes * processes, switch (type.getMoreMachineFactoryType()) {
                                     case PLANTING_STATION -> MoreMachineRecipeType.PLANTING_STATION;
                                     default -> throw new IllegalStateException("Factory type doesn't have a known gas recipe.");
                                 }, ItemChemical::containsInputB)
                                 .build())
                         .addAttachmentOnlyContainers(ContainerType.ITEM, () -> ItemSlotsBuilder.builder()
                                 .addBasicFactorySlots(processes, recipeInputPredicate, true)
-                                .addChemicalFillOrConvertSlot(1)
+                                .addChemicalFillOrConvertSlot(0)
                                 .addEnergy()
                                 .build());
                 case REPLICATING -> holder.addAttachmentOnlyContainers(ContainerType.CHEMICAL, () -> ChemicalTanksBuilder.builder()
-                        .addBasic(256L * TileEntityExtraReplicatingFactory.MAX_GAS * processes, TileEntityReplicatingFactory::isValidChemicalInput)
+                        .addBasic(TileEntityExtraReplicatingFactory.MAX_GAS * processes * processes, TileEntityReplicatingFactory::isValidChemicalInput)
                         .build()).addAttachmentOnlyContainers(ContainerType.ITEM, () -> ItemSlotsBuilder.builder()
                                 .addBasicFactorySlots(processes, recipeInputPredicate)
                                 .addChemicalFillOrConvertSlot(0)

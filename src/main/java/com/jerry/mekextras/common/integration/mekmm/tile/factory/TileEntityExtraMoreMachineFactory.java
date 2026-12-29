@@ -329,8 +329,8 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
             // We could not find any valid recipe for the given item that matches the items in the current output slots
             return null;
         }
-        if (updateCache) {
-            // If we want to update the cache, then create a new cache with the recipe we found and update the cache
+        // 分拣先于首个加工 tick。保留有存档进度的空缓存，让监视器在首次查询时恢复进度和化学品用量。
+        if (updateCache && (progress[process] == 0 || getCachedRecipe(process) != null)) {
             recipeCacheLookupMonitors[process].updateCachedRecipe(foundRecipe);
         }
         return foundRecipe;
@@ -499,7 +499,6 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
         if (upgradeData instanceof MachineUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(provider, data.energySlot.serializeNBT(provider));
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -513,6 +512,7 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
             for (ITileComponent component : getComponents()) {
                 component.read(data.components, provider);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
         } else {
             super.parseUpgradeData(provider, upgradeData);
         }
@@ -614,8 +614,8 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
                     // until it is needed. That way if we have no empty slots and all our input slots are filled
                     // we don't do any extra processing here, and can properly short circuit
                     ItemStack item = (ItemStack) info.item;
-                    ItemStack largerInput = item.copyWithCount(Math.min(item.getMaxStackSize() * 8 << tier.ordinal(), info.totalCount));
                     ProcessInfo processInfo = info.processes.getFirst();
+                    ItemStack largerInput = item.copyWithCount(Math.min(processInfo.inputSlot().getLimit(item), info.totalCount));
                     // Try getting a recipe for our input with a larger size, and update the cache if we find one
                     info.recipe = factory.getRecipeForInput(processInfo.process(), largerInput, processInfo.outputSlot(), processInfo.secondaryOutputSlot(), true);
                     if (info.recipe != null) {
@@ -696,9 +696,7 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
                 continue;
             }
             ItemStack item = entry.getKey();
-            // Note: This isn't based on any limits the slot may have (but we currently don't have any reduced ones
-            // here, so it doesn't matter)
-            int maxStackSize = item.getMaxStackSize() * 8 << tier.ordinal();
+            int maxStackSize = recipeProcessInfo.processes.getFirst().inputSlot().getLimit(item);
             int numberPerSlot = recipeProcessInfo.totalCount / processCount;
             if (numberPerSlot == maxStackSize) {
                 // If all the slots are already maxed out; short-circuit, no balancing is needed

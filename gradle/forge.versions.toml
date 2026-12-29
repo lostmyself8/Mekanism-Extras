@@ -4,11 +4,11 @@ emi = "1.1.22+1.21.1"
 crt = "21.0.35"
 guideme = "21.1.17"
 ae2 = "19.2.17"
-mekanism = "1.21.1-10.7.19.85"
+mekanism = "1.21.1-10.7.20.86"
 shimmer = "1.20.1-0.2.4"
 ccTweaked = "1.113.1"
-cucumber = "1.21.1-8.0.9"
-mysticalagriculture = "1.21.1-8.0.9"
+cucumber = "8035802"
+mysticalagriculture = "10120346"
 
 ## modrinth maven ##
 sodium = "mc1.21.1-0.6.13-neoforge"
@@ -24,7 +24,7 @@ mekanismcovers = "6071684"
 igleelibrary = "7000755"
 evolvedmekanism = "7321395"
 immersiveengineering = "6733669"
-mekmm = "9393169"
+mekmm = "10556821"
 
 ## libs ##
 jech = "4.5.22"
@@ -47,8 +47,8 @@ cc-tweaked-forge-impl = { module = "cc.tweaked:cc-tweaked-1.21.1-forge", version
 mekanism            = { module = "mekanism:Mekanism", version.ref = "mekanism" }
 shimmer             = { module = "com.lowdragmc.shimmer:Shimmer-forge", version.ref = "shimmer" }
 crt                 = { module = "com.blamejared.crafttweaker:CraftTweaker-neoforge-1.21.1", version.ref = "crt" }
-cucumber            = { module = "com.blakebr0.cucumber:Cucumber", version.ref = "cucumber" }
-mysticalagriculture = { module = "com.blakebr0.mysticalagriculture:MysticalAgriculture", version.ref = "mysticalagriculture" }
+cucumber            = { module = "curse.maven:cucumber-272335", version.ref = "cucumber" }
+mysticalagriculture = { module = "curse.maven:mystical-agriculture-246640", version.ref = "mysticalagriculture" }
 
 jade                = { module = "maven.modrinth:jade", version.ref = "jade" }
 sodium              = { module = "maven.modrinth:sodium", version.ref = "sodium" }

@@ -72,6 +72,8 @@ public abstract class MixinMachineEnergyContainer<TILE extends TileEntityMekanis
                 updateMaxEnergy();
                 updateEnergyPerTick();
             }
+        } else if (upgrade == Upgrade.SPEED) {
+            updateEnergyPerTick();
         }
     }
 }

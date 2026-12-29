@@ -1,7 +1,6 @@
 package com.jerry.mekextras.common.integration.mekmm.tile.factory;
 
 import com.jerry.mekextras.common.inventory.slot.StackableInputInventorySlot;
-import com.jerry.mekextras.common.upgrade.ExtraPressingUpgradeData;
 
 import mekanism.api.IContentsListener;
 import mekanism.api.inventory.IInventorySlot;
@@ -11,7 +10,6 @@ import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
 import mekanism.api.recipes.inputs.InputHelper;
 import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
-import mekanism.common.Mekanism;
 import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
@@ -40,6 +38,7 @@ import com.jerry.mekmm.common.recipe.MoreMachineRecipeType;
 import com.jerry.mekmm.common.recipe.lookup.TripleItemRecipeLookupHandler;
 import com.jerry.mekmm.common.recipe.lookup.cache.MoreMachineInputRecipeCache.TripleItem;
 import com.jerry.mekmm.common.tile.machine.TileEntityPresser;
+import com.jerry.mekmm.common.upgrade.TripleItemToItemUpgradeData;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +50,7 @@ public class TileEntityExtraPressingFactory extends TileEntityExtraMoreMachineIt
 
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
-            TileEntityPresser.NOT_ENOUGH_PRIMARY_INPUT_ERROR,
+            RecipeError.NOT_ENOUGH_INPUT,
             RecipeError.NOT_ENOUGH_SECONDARY_INPUT,
             TileEntityPresser.NOT_ENOUGH_TERTIARY_INPUT_ERROR,
             RecipeError.NOT_ENOUGH_OUTPUT_SPACE,
@@ -89,15 +88,11 @@ public class TileEntityExtraPressingFactory extends TileEntityExtraMoreMachineIt
     }
 
     @Override
-    protected RecipeError getPrimaryInputError() {
-        return TileEntityPresser.NOT_ENOUGH_PRIMARY_INPUT_ERROR;
-    }
-
-    @Override
     protected void addSlots(InventorySlotHelper builder, IContentsListener listener, IContentsListener updateSortingListener) {
         super.addSlots(builder, listener, updateSortingListener);
         builder.addSlot(secondarySlot = StackableInputInventorySlot.at(tier, this::containsRecipeB, markAllMonitorsChanged(listener), 7, 57))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE, getWarningCheck(RecipeError.NOT_ENOUGH_SECONDARY_INPUT, 0)));
+        secondarySlot.setSlotType(ContainerSlotType.INPUT);
         builder.addSlot(tertiarySlot = StackableInputInventorySlot.at(tier, this::containsRecipeC, markAllMonitorsChanged(listener), 7, 37))
                 .tracksWarnings(slot -> slot.warning(WarningType.NO_MATCHING_RECIPE, getWarningCheck(TileEntityPresser.NOT_ENOUGH_TERTIARY_INPUT_ERROR, 0)));
         tertiarySlot.setSlotType(ContainerSlotType.EXTRA);
@@ -116,11 +111,7 @@ public class TileEntityExtraPressingFactory extends TileEntityExtraMoreMachineIt
 
     @Override
     protected boolean isCachedRecipeValid(@Nullable CachedRecipe<TripleItemToItemRecipe> cached, @NotNull ItemStack stack) {
-        if (cached != null) {
-            TripleItemToItemRecipe cachedRecipe = cached.getRecipe();
-            return cachedRecipe.getFirstInput().testType(stack) && (secondarySlot.isEmpty() || cachedRecipe.getSecondInput().testType(secondarySlot.getStack())) && (tertiarySlot.isEmpty() || cachedRecipe.getThirdInput().testType(tertiarySlot.getStack()));
-        }
-        return false;
+        return cached != null && cached.getRecipe().testInputTypes(stack, secondarySlot.getStack(), tertiarySlot.getStack());
     }
 
     @Override
@@ -130,7 +121,7 @@ public class TileEntityExtraPressingFactory extends TileEntityExtraMoreMachineIt
 
     @Override
     protected int getNeededInput(TripleItemToItemRecipe recipe, ItemStack inputStack) {
-        return MathUtils.clampToInt(recipe.getFirstInput().getNeededAmount(inputStack));
+        return MathUtils.clampToInt(recipe.getNeededFirstInput(inputStack, tertiarySlot.getStack()));
     }
 
     @Override
@@ -173,19 +164,17 @@ public class TileEntityExtraPressingFactory extends TileEntityExtraMoreMachineIt
 
     @Override
     public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
-        if (upgradeData instanceof ExtraPressingUpgradeData data) {
-            super.parseUpgradeData(provider, upgradeData);
+        super.parseUpgradeData(provider, upgradeData);
+        if (upgradeData instanceof TripleItemToItemUpgradeData data) {
             secondarySlot.deserializeNBT(provider, data.secondarySlot.serializeNBT(provider));
             tertiarySlot.deserializeNBT(provider, data.tertiarySlot.serializeNBT(provider));
-        } else {
-            Mekanism.logger.warn("Unhandled upgrade data.", new Throwable());
         }
     }
 
     @NotNull
     @Override
-    public ExtraPressingUpgradeData getUpgradeData(HolderLookup.Provider provider) {
-        return new ExtraPressingUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, energySlot, secondarySlot, tertiarySlot,
+    public TripleItemToItemUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+        return new TripleItemToItemUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, energySlot, secondarySlot, tertiarySlot,
                 inputSlots, outputSlots, isSorting(), getComponents());
     }
 }
