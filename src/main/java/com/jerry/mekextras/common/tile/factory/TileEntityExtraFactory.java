@@ -491,7 +491,6 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         if (upgradeData instanceof MachineUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(provider, data.energySlot.serializeNBT(provider));
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -505,6 +504,7 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
             for (ITileComponent component : getComponents()) {
                 component.read(data.components, provider);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
         } else {
             super.parseUpgradeData(provider, upgradeData);
         }
