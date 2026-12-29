@@ -1,5 +1,15 @@
 # ChangeLog
 
+## Version [v1.4.3](https://github.com/lostmyself8/Mekanism-Extras/compare/v1.4.2-1.21.1...v1.4.3-1.21.1)
+### Added
+
+- synchronized update by @lostmyself8 in [#204](https://github.com/lostmyself8/Mekanism-Extras/pull/204)
+
+### Fixed
+
+- synchronized update by @lostmyself8 in [#204](https://github.com/lostmyself8/Mekanism-Extras/pull/204)
+
+ 
 ## Version [v1.4.2](https://github.com/lostmyself8/Mekanism-Extras/compare/v1.4.1-1.21.1...v1.4.2-1.21.1)
 ### Fixed
 
