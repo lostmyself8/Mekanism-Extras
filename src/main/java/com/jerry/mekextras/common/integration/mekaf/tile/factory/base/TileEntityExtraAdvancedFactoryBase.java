@@ -135,9 +135,9 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
     protected IInputHandler<@NotNull FluidStack>[] fluidInputHandlers;
     protected IOutputHandler<@NotNull FluidStack>[] fluidOutputHandlers;
 
-    protected TileEntityExtraAdvancedFactoryBase(Holder<Block> blockProvider, BlockPos pos, BlockState state, List<RecipeError> errorTypes, Set<RecipeError> globalErrorTypes, TYPE type) {
+    protected TileEntityExtraAdvancedFactoryBase(Holder<Block> blockProvider, BlockPos pos, BlockState state, List<RecipeError> errorTypes, Set<RecipeError> globalErrorTypes, TYPE factoryType) {
         super(blockProvider, pos, state);
-        this.type = Objects.requireNonNull(type, "IAdvancedFactoryType can not be null.");
+        this.type = Objects.requireNonNull(factoryType, "IAdvancedFactoryType can not be null.");
 
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
 
@@ -235,6 +235,11 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
 
     public int getXPos(int index) {
         return BASE_X + (index * BASE_X_MULT);
+    }
+
+    /** Whether the factory needs space beside the process slots for fluid containers. */
+    public boolean hasSideSlots() {
+        return false;
     }
 
     /**

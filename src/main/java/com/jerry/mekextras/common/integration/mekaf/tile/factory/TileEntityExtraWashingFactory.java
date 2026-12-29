@@ -32,7 +32,6 @@ import mekanism.common.recipe.lookup.cache.InputRecipeCache;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
-import mekanism.common.tile.component.config.slot.ChemicalSlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
 import mekanism.common.upgrade.IUpgradeData;
@@ -66,6 +65,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
     private static final Set<RecipeError> GLOBAL_ERROR_TYPES = Set.of(
             RecipeError.NOT_ENOUGH_ENERGY,
+            RecipeError.NOT_ENOUGH_ENERGY_REDUCED_RATE,
             RecipeError.NOT_ENOUGH_SECONDARY_INPUT);
 
     public BasicFluidTank fluidTank;
@@ -83,19 +83,12 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
             itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, fluidOutputSlot));
             itemConfig.addSlotInfo(DataType.INPUT_OUTPUT, new InventorySlotInfo(true, true, fluidSlot, fluidOutputSlot));
         }
-        ConfigInfo config = configComponent.getConfig(TransmissionType.CHEMICAL);
-        if (config != null) {
-            config.addSlotInfo(DataType.INPUT, new ChemicalSlotInfo(true, false, inputChemicalTanks));
-            List<IChemicalTank> ioTank = outputChemicalTanks;
-            ioTank.addAll(inputChemicalTanks);
-            config.addSlotInfo(DataType.INPUT_OUTPUT, new ChemicalSlotInfo(true, true, ioTank));
-        }
 
         configComponent.setupInputConfig(TransmissionType.FLUID, fluidTank);
 
         ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.CHEMICAL)
-                .setCanTankEject(tank -> !inputChemicalTanks.contains(tank));
+                .setCanChemicalTankEject((dataType, tank) -> !inputChemicalTanks.contains(tank));
 
         fluidInputHandler = InputHelper.getInputHandler(fluidTank, RecipeError.NOT_ENOUGH_SECONDARY_INPUT);
     }
@@ -104,7 +97,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
-        builder.addTank(fluidTank = BasicFluidTank.input(256 * MAX_FLUID * tier.processes, this::containsRecipeA, markAllMonitorsChanged(listener)));
+        builder.addTank(fluidTank = BasicFluidTank.input(MAX_FLUID * tier.processes * tier.processes, this::containsRecipeA, markAllMonitorsChanged(listener)));
         return builder.build();
     }
 
@@ -118,6 +111,11 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
 
     public BasicFluidTank getFluidTankBar() {
         return fluidTank;
+    }
+
+    @Override
+    public boolean hasSideSlots() {
+        return true;
     }
 
     @Override
@@ -140,8 +138,8 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
     }
 
     @Override
-    protected @Nullable FluidChemicalToChemicalRecipe findRecipe(int process, @NotNull ChemicalStack fallbackInput, @NotNull IChemicalTank outputSlot) {
-        return getRecipeType().getInputCache().findTypeBasedRecipe(level, fluidTank.getFluid(), fallbackInput, outputSlot.getStack(), OUTPUT_CHECK);
+    protected @Nullable FluidChemicalToChemicalRecipe findRecipe(int process, @NotNull ChemicalStack fallbackInput, @NotNull IChemicalTank outputTank) {
+        return getRecipeType().getInputCache().findTypeBasedRecipe(level, fluidTank.getFluid(), fallbackInput, outputTank.getStack(), OUTPUT_CHECK);
     }
 
     @Override

@@ -588,8 +588,8 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
                     // until it is needed. That way if we have no empty slots and all our input slots are filled
                     // we don't do any extra processing here, and can properly short circuit
                     ItemStack item = (ItemStack) info.item;
-                    ItemStack largerInput = item.copyWithCount(Math.min(item.getMaxStackSize() * 8 << tier.ordinal(), info.totalCount));
                     ProcessInfo processInfo = info.processes.getFirst();
+                    ItemStack largerInput = item.copyWithCount(Math.min(processInfo.inputSlot().getLimit(item), info.totalCount));
                     // Try getting a recipe for our input with a larger size, and update the cache if we find one
                     info.recipe = factory.getRecipeForInput(processInfo.process(), largerInput, processInfo.outputSlot(), processInfo.secondaryOutputSlot(), true);
                     if (info.recipe != null) {
@@ -661,9 +661,7 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
                 continue;
             }
             ItemStack item = entry.getKey();
-            // Note: This isn't based on any limits the slot may have (but we currently don't have any reduced ones
-            // here, so it doesn't matter)
-            int maxStackSize = item.getMaxStackSize() * 8 << tier.ordinal();
+            int maxStackSize = recipeProcessInfo.processes.getFirst().inputSlot().getLimit(item);
             int numberPerSlot = recipeProcessInfo.totalCount / processCount;
             if (numberPerSlot == maxStackSize) {
                 // If all the slots are already maxed out; short-circuit, no balancing is needed

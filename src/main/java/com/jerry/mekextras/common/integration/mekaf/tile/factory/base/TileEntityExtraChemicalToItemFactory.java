@@ -2,7 +2,6 @@ package com.jerry.mekextras.common.integration.mekaf.tile.factory.base;
 
 import com.jerry.mekextras.common.integration.mekaf.inventory.slot.ExtraAdvancedFactoryOutputInventorySlot;
 
-import mekanism.api.Action;
 import mekanism.api.IContentsListener;
 import mekanism.api.chemical.BasicChemicalTank;
 import mekanism.api.chemical.ChemicalStack;
@@ -27,8 +26,8 @@ import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.ChemicalSlotInfo;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.upgrade.IUpgradeData;
-import mekanism.common.util.MekanismUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -49,7 +48,7 @@ import java.util.function.ToIntBiFunction;
 
 public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends MekanismRecipe<?>, TYPE extends IAdvancedFactoryType<?>> extends TileEntityExtraAdvancedFactoryBase<RECIPE, TYPE> {
 
-    protected CIProcessInfo[] processInfoSlots;
+    protected CIProcessInfo[] processInfoTanks;
     public ExtraAdvancedFactoryOutputInventorySlot[] outputSlot;
     public IChemicalTank[] inputTank;
 
@@ -62,17 +61,25 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
         outputItemSlots = new ArrayList<>();
 
         // 由于化学品储罐的添加顺序在物品槽位之前，所以这里需要在构造器中初始化processInfoSlots
-        processInfoSlots = new CIProcessInfo[tier.processes];
+        processInfoTanks = new CIProcessInfo[tier.processes];
         for (int i = 0; i < tier.processes; i++) {
-            processInfoSlots[i] = new CIProcessInfo(i, inputTank[i], outputSlot[i]);
+            processInfoTanks[i] = new CIProcessInfo(i, inputTank[i], outputSlot[i]);
         }
 
-        for (CIProcessInfo info : processInfoSlots) {
+        for (CIProcessInfo info : processInfoTanks) {
             inputChemicalTanks.add(info.inputTank());
             outputItemSlots.add(info.outputSlot());
         }
 
-        configComponent.setupItemIOConfig(Collections.emptyList(), outputItemSlots, energySlot, false);
+        ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
+        if (itemConfig != null) {
+            itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputItemSlots));
+            IInventorySlot extraSlot = getExtraSlot();
+            if (extraSlot != null) {
+                itemConfig.addSlotInfo(DataType.EXTRA, new InventorySlotInfo(true, true, extraSlot));
+            }
+            itemConfig.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, energySlot));
+        }
         ConfigInfo chemicalConfig = configComponent.getConfig(TransmissionType.CHEMICAL);
         if (chemicalConfig != null) {
             chemicalConfig.addSlotInfo(DataType.INPUT, new ChemicalSlotInfo(true, false, inputChemicalTanks));
@@ -85,7 +92,8 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
         chemicalInputHandlers = new IInputHandler[tier.processes];
         for (int i = 0; i < tier.processes; i++) {
             int index = i;
-            inputTank[i] = BasicChemicalTank.inputModern(MAX_CHEMICAL * tier.processes, this::isValidInputChemical, stack -> isChemicalValidForTank(stack) && inputProducesOutput(index, stack, outputSlot[index], false), recipeCacheLookupMonitors[index]);
+            inputTank[i] = BasicChemicalTank.inputModern(MAX_CHEMICAL * tier.processes * tier.processes, this::isValidInputChemical,
+                    stack -> isChemicalValidForTank(stack) && inputProducesOutput(index, stack, outputSlot[index], false), recipeCacheLookupMonitors[index]);
             builder.addTank(inputTank[i]);
             chemicalInputHandlers[i] = InputHelper.getInputHandler(inputTank[i], RecipeError.NOT_ENOUGH_INPUT);
         }
@@ -131,15 +139,16 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<RECIPE> cached = getCachedRecipe(process);
             if (isCachedRecipeValid(cached, fallbackInput)) {
-                // Our input matches the recipe we have cached for this slot
+                // Our input matches the recipe we have cached for this tank
                 return cached.getRecipe();
             }
         }
-        // If there is no cached item input, or it doesn't match our fallback then it is an out of date cache, so we
+        // If there is no cached chemical input, or it doesn't match our fallback then it is an out of date cache, so we
         // ignore the fact that we have a cache
         RECIPE foundRecipe = findRecipe(process, fallbackInput, outputSlot);
         if (foundRecipe == null) {
-            // We could not find any valid recipe for the given item that matches the items in the current output slots
+            // We could not find any valid recipe for the given chemical that matches the items in the current output
+            // slots
             return null;
         }
         if (updateCache) {
@@ -155,7 +164,7 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
     public abstract boolean isChemicalValidForTank(@NotNull ChemicalStack stack);
 
     /**
-     * Like isItemValidForSlot makes no assumptions about current stored types
+     * Like isChemicalValidForTank makes no assumptions about current stored types
      */
     public abstract boolean isValidInputChemical(@NotNull ChemicalStack stack);
 
@@ -189,7 +198,7 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
     @ComputerMethod
     ChemicalStack getInput(int process) throws ComputerException {
         validateValidProcess(process);
-        return processInfoSlots[process].inputTank().getStack();
+        return processInfoTanks[process].inputTank().getStack();
     }
 
     @ComputerMethod
@@ -201,14 +210,14 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
     @ComputerMethod
     ItemStack getOutput(int process) throws ComputerException {
         validateValidProcess(process);
-        return processInfoSlots[process].outputSlot().getStack();
+        return processInfoTanks[process].outputSlot().getStack();
     }
     // End methods IComputerTile
 
     protected void sortInventoryOrTank() {
         Map<ChemicalStack, CIRecipeProcessInfo<RECIPE>> processes = ChemicalStackMap.createTypeAndComponentsMap();
         List<CIProcessInfo> emptyProcesses = new ArrayList<>();
-        for (CIProcessInfo processInfo : processInfoSlots) {
+        for (CIProcessInfo processInfo : processInfoTanks) {
             IChemicalTank inputTank = processInfo.inputTank();
             if (inputTank.isEmpty()) {
                 emptyProcesses.add(processInfo);
@@ -218,13 +227,13 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
                 recipeProcessInfo.processes.add(processInfo);
                 recipeProcessInfo.totalCount += inputStack.getAmount();
                 if (recipeProcessInfo.lazyMinPerTank == null && !CommonWorldTickHandler.flushTagAndRecipeCaches) {
-                    // If we don't have a lazily initialized min per slot calculation set for it yet
+                    // If we don't have a lazily initialized min per tank calculation set for it yet
                     // and our cache is not invalid/out of date due to a reload
                     CachedRecipe<RECIPE> cachedRecipe = getCachedRecipe(processInfo.process());
                     if (isCachedRecipeValid(cachedRecipe, inputStack)) {
                         recipeProcessInfo.chemical = inputStack;
                         recipeProcessInfo.recipe = cachedRecipe.getRecipe();
-                        // And our current process has a cached recipe then set the lazily initialized per slot value
+                        // And our current process has a cached recipe then set the lazily initialized per tank value
                         // Note: If something goes wrong, and we end up with zero as how much we need as an input
                         // we just bump the value up to one to make sure we properly handle it
                         recipeProcessInfo.lazyMinPerTank = (info, factory) -> factory.getNeededInput(info.recipe, (ChemicalStack) info.chemical);
@@ -233,7 +242,7 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
             }
         }
         if (processes.isEmpty()) {
-            // If all input slots are empty, just exit
+            // If all input tanks are empty, just exit
             return;
         }
         for (Map.Entry<ChemicalStack, CIRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
@@ -241,15 +250,15 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
             if (recipeProcessInfo.lazyMinPerTank == null) {
                 recipeProcessInfo.chemical = entry.getKey();
                 // If we don't have a lazy initializer for our minPerTank setup, that means that there is
-                // no valid cached recipe for any of the slots of this type currently, so we want to try and
-                // get the recipe we will have for the first slot, once we end up with more items in the stack
+                // no valid cached recipe for any of the tanks of this type currently, so we want to try and
+                // get the recipe we will have for the first tank, once we end up with more chemicals in the stack
                 recipeProcessInfo.lazyMinPerTank = (info, factory) -> {
                     // Note: We put all of this logic in the lazy init, so that we don't actually call any of this
-                    // until it is needed. That way if we have no empty slots and all our input slots are filled
+                    // until it is needed. That way if we have no empty tanks and all our input tanks are filled
                     // we don't do any extra processing here, and can properly short circuit
-                    ChemicalStack item = (ChemicalStack) info.chemical;
-                    ChemicalStack largerInput = item.copyWithAmount(Math.min(MAX_CHEMICAL * tier.processes, info.totalCount));
+                    ChemicalStack chemical = (ChemicalStack) info.chemical;
                     CIProcessInfo processInfo = info.processes.getFirst();
+                    ChemicalStack largerInput = chemical.copyWithAmount(Math.min(processInfo.inputTank().getCapacity(), info.totalCount));
                     // Try getting a recipe for our input with a larger size, and update the cache if we find one
                     info.recipe = factory.getRecipeForInput(processInfo.process(), largerInput, processInfo.outputSlot(), true);
                     if (info.recipe != null) {
@@ -260,13 +269,13 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
             }
         }
         if (!emptyProcesses.isEmpty()) {
-            // If we have any empty slots, we need to factor them in as valid slots for items to transferred to
+            // If we have any empty tanks, we need to factor them in as valid tanks for chemicals to transferred to
             addEmptyTanksAsTargets(processes, emptyProcesses);
-            // Note: Any remaining empty slots are "ignored" as we don't have any
-            // spare items to distribute to them
+            // Note: Any remaining empty tanks are "ignored" as we don't have any
+            // spare chemicals to distribute to them
         }
-        // Distribute items among the slots
-        distributeItems(processes);
+        // Distribute chemicals among the tanks
+        distributeChemicals(processes);
     }
 
     protected void addEmptyTanksAsTargets(Map<ChemicalStack, CIRecipeProcessInfo<RECIPE>> processes, List<CIProcessInfo> emptyProcesses) {
@@ -275,13 +284,14 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
             long minPerTank = recipeProcessInfo.getMinPerTank(this);
             long maxTanks = recipeProcessInfo.totalCount / minPerTank;
             if (maxTanks <= 1) {
-                // If we don't have enough to even fill the input for a slot for a single recipe; skip
+                // If we don't have enough to even fill the input for a tank for a single recipe; skip
                 continue;
             }
-            // Otherwise, if we have at least enough items for two slots see how many we already have with items in them
+            // Otherwise, if we have at least enough chemicals for two tanks see how many we already have with chemicals
+            // in them
             int processAmount = recipeProcessInfo.processes.size();
             if (maxTanks <= processAmount) {
-                // If we don't have enough extra to fill another slot skip
+                // If we don't have enough extra to fill another tank skip
                 continue;
             }
             // Note: This is some arbitrary input stack one of the stacks contained
@@ -306,58 +316,56 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
             emptyProcesses.removeAll(toRemove);
             if (emptyProcesses.isEmpty()) {
                 // We accounted for all our empty processes, stop looking at inputs
-                // for purposes of distributing empty slots among them
+                // for purposes of distributing empty tanks among them
                 break;
             }
         }
     }
 
-    protected void distributeItems(Map<ChemicalStack, CIRecipeProcessInfo<RECIPE>> processes) {
+    protected void distributeChemicals(Map<ChemicalStack, CIRecipeProcessInfo<RECIPE>> processes) {
         for (Map.Entry<ChemicalStack, CIRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
             CIRecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
             long processAmount = recipeProcessInfo.processes.size();
             if (processAmount == 1) {
-                // If there is only one process with the item in it; short-circuit, no balancing is needed
+                // If there is only one process with the chemical in it; short-circuit, no balancing is needed
                 continue;
             }
-            ChemicalStack item = entry.getKey();
-            // Note: This isn't based on any limits the slot may have (but we currently don't have any reduced ones
-            // here, so it doesn't matter)
-            long maxAmount = MAX_CHEMICAL * tier.processes;
+            ChemicalStack chemical = entry.getKey();
+            long maxAmount = recipeProcessInfo.processes.getFirst().inputTank().getCapacity();
             long numberPerTank = recipeProcessInfo.totalCount / processAmount;
             if (numberPerTank == maxAmount) {
-                // If all the slots are already maxed out; short-circuit, no balancing is needed
+                // If all the tanks are already maxed out; short-circuit, no balancing is needed
                 continue;
             }
             long remainder = recipeProcessInfo.totalCount % processAmount;
             long minPerTank = recipeProcessInfo.getMinPerTank(this);
             if (minPerTank > 1) {
-                long perSlotRemainder = numberPerTank % minPerTank;
-                if (perSlotRemainder > 0) {
-                    // Reduce the number we distribute per slot by what our excess
+                long perTankRemainder = numberPerTank % minPerTank;
+                if (perTankRemainder > 0) {
+                    // Reduce the number we distribute per tank by what our excess
                     // is if we are trying to balance it by the size of the input
                     // required by the recipe
-                    numberPerTank -= perSlotRemainder;
-                    // and then add how many items we removed to our remainder
-                    remainder += perSlotRemainder * processAmount;
+                    numberPerTank -= perTankRemainder;
+                    // and then add how many chemicals we removed to our remainder
+                    remainder += perTankRemainder * processAmount;
                     // Note: After this processing the remainder is at most:
                     // processAmount - 1 + processAmount * (minPerTank - 1) =
                     // processAmount - 1 + processAmount * minPerTank - processAmount =
                     // processAmount * minPerTank - 1
                     // Which means that reducing the remainder by minPerTank for each
-                    // slot while we still have a remainder, will make sure
+                    // tank while we still have a remainder, will make sure
                 }
                 if (numberPerTank + minPerTank > maxAmount) {
-                    // If adding how much we want per slot would cause the slot to overflow
-                    // we reduce how much we set per slot to how much there is room for
+                    // If adding how much we want per tank would cause the tank to overflow
+                    // we reduce how much we set per tank to how much there is room for
                     // Note: we can do this safely because while our remainder may be
                     // processAmount * minPerTank - 1 (as shown above), if we are in
                     // this if statement, that means that we really have at most:
-                    // processAmount * maxStackSize - 1 items being distributed and
-                    // have: processAmount * numberPerSlot + remainder
+                    // processAmount * maxStackSize - 1 chemicals being distributed and
+                    // have: processAmount * numberPerTank + remainder
                     // which means that our remainder is actually at most:
-                    // processAmount * (maxStackSize - numberPerSlot) - 1
-                    // so we can safely set our per slot distribution to maxStackSize - numberPerSlot
+                    // processAmount * (maxStackSize - numberPerTank) - 1
+                    // so we can safely set our per tank distribution to maxStackSize - numberPerTank
                     minPerTank = maxAmount - numberPerTank;
                 }
             }
@@ -366,50 +374,46 @@ public abstract class TileEntityExtraChemicalToItemFactory<RECIPE extends Mekani
                 IChemicalTank inputTank = processInfo.inputTank();
                 long sizeForTank = numberPerTank;
                 if (remainder > 0) {
-                    // If we have a remainder, factor it into our slots
+                    // If we have a remainder, factor it into our tanks
                     if (remainder > minPerTank) {
-                        // If our remainder is greater than how much we need to fill out the min amount for the slot
+                        // If our remainder is greater than how much we need to fill out the min amount for the tank
                         // based
                         // on the recipe then, to keep it distributed as evenly as possible, increase our size for the
-                        // slot
+                        // tank
                         // by how much we need, and decrease our remainder by that amount
                         sizeForTank += minPerTank;
                         remainder -= minPerTank;
                     } else {
-                        // Otherwise, add our entire remainder to the size for slot, and mark our remainder as fully
+                        // Otherwise, add our entire remainder to the size for tank, and mark our remainder as fully
                         // used
                         sizeForTank += remainder;
                         remainder = 0;
                     }
                 }
                 if (inputTank.isEmpty()) {
-                    // Note: sizeForSlot should never be zero here as we would not have added
-                    // the empty slot to this item's distribution grouping if it would not
-                    // end up getting any items; check it just in case though before creating
-                    // a stack for the slot and setting it
+                    // Note: sizeForTank should never be zero here as we would not have added
+                    // the empty tank to this chemical's distribution grouping if it would not
+                    // end up getting any chemicals; check it just in case though before creating
+                    // a stack for the tank and setting it
                     if (sizeForTank > 0) {
                         // Note: We use setStackUnchecked here, as there is a very small chance that
-                        // the stack is not actually valid for the slot because of a reload causing
+                        // the stack is not actually valid for the tank because of a reload causing
                         // recipes to change. If this is the case, then we want to properly not crash,
-                        // but we would rather not add any extra overhead about revalidating the item
+                        // but we would rather not add any extra overhead about revalidating the chemical
                         // each time as it can get somewhat expensive.
-                        inputTank.setStackUnchecked(item.copyWithAmount(sizeForTank));
+                        inputTank.setStackUnchecked(chemical.copyWithAmount(sizeForTank));
                     }
                 } else {
-                    // Slot is not currently empty
+                    // Tank is not currently empty
                     if (sizeForTank == 0) {
-                        // If the amount of the item we want to set it to is zero (all got used by earlier stacks, which
+                        // If the amount of the chemical we want to set it to is zero (all got used by earlier stacks,
+                        // which
                         // might
-                        // happen if the recipe requires a stacked input (minPerTank > 1)), then we need to set the slot
+                        // happen if the recipe requires a stacked input (minPerTank > 1)), then we need to set the tank
                         // to empty
                         inputTank.setEmpty();
-                    } else if (inputTank.getCapacity() != sizeForTank) {
-                        // Otherwise, if our slot doesn't already contain the amount we want it to,
-                        // we need to adjust how much is stored in it, and log an error if it changed
-                        // by a different amount then we expected
-                        // Note: We use setStackSize here rather than setStack to avoid an unnecessary stack copy call
-                        // as copying item stacks can sometimes be rather expensive in a heavily modded environment
-                        MekanismUtils.logMismatchedStackSize(sizeForTank, inputTank.setStackSize(sizeForTank, Action.EXECUTE));
+                    } else if (inputTank.getStack().getAmount() != sizeForTank) {
+                        inputTank.setStackUnchecked(chemical.copyWithAmount(sizeForTank));
                     }
                 }
             }

@@ -60,11 +60,13 @@ public class ExtrasJEI implements IModPlugin {
         ExtraCatalystRegistryHelper.register(registry, RecipeTypes.SMELTING, RecipeViewerRecipeType.VANILLA_SMELTING.workstations());
 
         if (MekanismExtras.hooks.mekmm.isLoaded()) {
-            ExtraMMCatalystRegistryHelper.register(registry, MoreMachineRecipeViewerRecipeType.RECYCLER, MoreMachineRecipeViewerRecipeType.PLANTING_STATION, MoreMachineRecipeViewerRecipeType.REPLICATOR,
-                    MoreMachineRecipeViewerRecipeType.FLUID_REPLICATOR, MoreMachineRecipeViewerRecipeType.CHEMICAL_REPLICATOR, MoreMachineRecipeViewerRecipeType.STAMPING, MoreMachineRecipeViewerRecipeType.LATHE, MoreMachineRecipeViewerRecipeType.ROLLING_MILL,
-                    MoreMachineRecipeViewerRecipeType.PRESSING);
+            // 三种复制机共用工厂属性，但复制工厂只处理物品。
+            ExtraMMCatalystRegistryHelper.register(registry, MoreMachineRecipeViewerRecipeType.RECYCLER, MoreMachineRecipeViewerRecipeType.PLANTING_STATION,
+                    MoreMachineRecipeViewerRecipeType.REPLICATOR, MoreMachineRecipeViewerRecipeType.STAMPING, MoreMachineRecipeViewerRecipeType.LATHE,
+                    MoreMachineRecipeViewerRecipeType.ROLLING_MILL, MoreMachineRecipeViewerRecipeType.PRESSING, RecipeViewerRecipeType.CHEMICAL_CONVERSION);
             ExtraAFCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.OXIDIZING, RecipeViewerRecipeType.DISSOLUTION, RecipeViewerRecipeType.WASHING, RecipeViewerRecipeType.CRYSTALLIZING,
-                    RecipeViewerRecipeType.REACTION, RecipeViewerRecipeType.CENTRIFUGING, RecipeViewerRecipeType.NUTRITIONAL_LIQUIFICATION, RecipeViewerRecipeType.PIGMENT_EXTRACTING, RecipeViewerRecipeType.PAINTING);
+                    RecipeViewerRecipeType.REACTION, RecipeViewerRecipeType.CENTRIFUGING, RecipeViewerRecipeType.NUTRITIONAL_LIQUIFICATION, RecipeViewerRecipeType.PIGMENT_EXTRACTING,
+                    RecipeViewerRecipeType.PAINTING, RecipeViewerRecipeType.CHEMICAL_CONVERSION);
         }
     }
 }
