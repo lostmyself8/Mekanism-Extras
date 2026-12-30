@@ -9,14 +9,12 @@ version = "${version}"
 displayName = "${mod_name}"
 authors = "Lost Myself"
 description = "${mod_description}"
-logoFile = "logo.png"
+bannerFile = "logo.png"
 displayURL = "${mod_url}"
 credits="Thank you to all those who have made any contributions to this mod"
 
 [[mixins]]
-    config = "mekextra.mixins.json"
-[[accessTransformers]]
-    file = "META-INF/accesstransformer.cfg"
+    config = "mekextras.mixins.json"
 
 [[dependencies.${mod_id}]]
     modId = "neoforge"
@@ -35,13 +33,13 @@ credits="Thank you to all those who have made any contributions to this mod"
 [[dependencies.${mod_id}]]
     modId = "mekanism"
     type = "required"
-    versionRange = "[10.7.20,)"
+    versionRange = "[10.8.0,)"
     ordering = "AFTER"
     side = "BOTH"
 
-[[dependencies.${mod_id}]]
-    modId = "mekmm"
-    type = "optional"
-    versionRange = "[1.4.3,)"
-    ordering = "AFTER"
-    side = "BOTH"
+#[[dependencies.${mod_id}]]
+#    modId = "mekmm"
+#    type = "optional"
+#    versionRange = "[1.4.3,)"
+#    ordering = "AFTER"
+#    side = "BOTH"

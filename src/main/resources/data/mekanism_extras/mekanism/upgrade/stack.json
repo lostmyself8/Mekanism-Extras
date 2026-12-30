@@ -1,0 +1,10 @@
+{
+  "color": "pink",
+  "description": {
+    "translate": "upgrade.mekanism_extras.stack.description"
+  },
+  "display_name": {
+    "translate": "upgrade.mekanism_extras.stack"
+  },
+  "max": 8
+}

@@ -1,8 +1,9 @@
 {
   "type": "mekanism:rotary",
+  "experience": 0.000100000005,
   "fluid_input": {
     "amount": 1,
-    "fluid": "mekanism_extras:fluorinated_naquadah_uranium_fuel"
+    "ingredient": "mekanism_extras:fluorinated_naquadah_uranium_fuel"
   },
   "fluid_output": {
     "amount": 1,
@@ -10,7 +11,7 @@
   },
   "chemical_input": {
     "amount": 1,
-    "chemical": "mekanism_extras:fluorinated_naquadah_uranium_fuel"
+    "ingredient": "mekanism_extras:fluorinated_naquadah_uranium_fuel"
   },
   "chemical_output": {
     "amount": 1,

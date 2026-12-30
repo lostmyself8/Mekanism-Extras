@@ -1,182 +1,224 @@
 package com.jerry.mekextras.common.tile.machine;
 
-import com.jerry.mekextras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.upgrade.ExtraUpgradeIds;
 import com.jerry.mekextras.common.config.ExtraConfig;
 import com.jerry.mekextras.common.registries.ExtraBlocks;
 import com.jerry.mekextras.common.registries.ExtraFluids;
 
-import mekanism.api.*;
+import mekanism.api.AutomationType;
+import mekanism.api.IConfigurable;
+import mekanism.api.IContentsListener;
+import mekanism.api.RelativeSide;
+import mekanism.api.SerializationConstants;
+import mekanism.api.energy.IEnergyContainer;
+import mekanism.api.fluid.IFluidTank;
+import mekanism.api.inventory.IInventorySlot;
+import mekanism.api.upgrade.Upgrade;
+import mekanism.api.upgrade.UpgradeIds;
 import mekanism.common.Mekanism;
 import mekanism.common.MekanismLang;
-import mekanism.common.attachments.containers.ContainerType;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 import mekanism.common.capabilities.fluid.BasicFluidTank;
-import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
-import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
-import mekanism.common.capabilities.holder.fluid.FluidTankHelper;
-import mekanism.common.capabilities.holder.fluid.IFluidTankHolder;
-import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
-import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
+import mekanism.common.capabilities.holder.container.IContainerHolder;
+import mekanism.common.capabilities.holder.container.MekContainerHelper;
+import mekanism.common.capabilities.holder.single.BasicSingleHolder;
+import mekanism.common.capabilities.holder.single.ISingleContainerHolder;
+import mekanism.common.component.containers.type.ContainerType;
+import mekanism.common.component.containers.type.IContainerType;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.integration.computer.ComputerException;
-import mekanism.common.integration.computer.SpecialComputerMethodWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerFluidTankWrapper;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.ComputerMethod;
 import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
-import mekanism.common.inventory.container.sync.SyncableFluidStack;
+import mekanism.common.inventory.container.sync.SyncableResource;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.inventory.slot.FluidInventorySlot;
 import mekanism.common.inventory.slot.OutputInventorySlot;
 import mekanism.common.registries.MekanismFluids;
 import mekanism.common.tile.base.TileEntityMekanism;
-import mekanism.common.util.*;
+import mekanism.common.tile.interfaces.IMultiTickProcessing;
+import mekanism.common.util.EnumUtils;
+import mekanism.common.util.ResourceUtils;
+import mekanism.common.util.UpgradeUtils;
+import mekanism.common.util.WorldUtils;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BucketItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.inventory.Slot.Section;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueOutput.TypedOutputList;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.common.Tags.Fluids;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.UnknownNullability;
+import org.jspecify.annotations.Nullable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
-public class TileEntityAdvancedElectricPump extends TileEntityMekanism implements IConfigurable {
+public class TileEntityAdvancedElectricPump extends TileEntityMekanism implements IConfigurable, IMultiTickProcessing {
 
-    private static final int BASE_TICKS_REQUIRED = 19;
-    public static final int MAX_FLUID = 1_000;
-    private static final int BASE_OUTPUT_RATE = 1024;
+    /// How many ticks it takes to run an operation.
+    public static final int BASE_TICKS_REQUIRED = 19;
+    public static final long MAX_FLUID = 10_000L * FluidInstance.BUCKET_VOLUME;
+    private static final int BASE_OUTPUT_RATE = 1_024;
 
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerFluidTankWrapper.class,
+    /// This pump's tank
+    @UnknownNullability// Initialized via getInitialFluidTanks
+    @WrappingComputerMethod(wrapper = ComputerFluidTankWrapper.class,
                             methodNames = { "getFluid", "getFluidCapacity", "getFluidNeeded",
                                     "getFluidFilledPercentage" },
                             docPlaceholder = "buffer tank")
     public BasicFluidTank fluidTank;
-
-    @NotNull
-    private FluidStack activeType = FluidStack.EMPTY;
+    /// The type of fluid this pump is pumping
+    private FluidResource activeType = FluidResource.EMPTY;
     public int ticksRequired = BASE_TICKS_REQUIRED;
-
+    /// How many ticks this machine has been operating for.
     public int operatingTicks;
     private boolean usedEnergy = false;
     private int outputRate = BASE_OUTPUT_RATE;
-
+    /// The nodes that have full sources near them or in them
     private final Set<BlockPos> recurringNodes = new ObjectOpenHashSet<>();
-    private List<BlockCapabilityCache<IFluidHandler, @Nullable Direction>> fluidHandlerAbove = Collections.emptyList();
+    @Nullable
+    private BlockCapabilityCache<ResourceHandler<FluidResource>, @Nullable Direction> fluidHandlerAbove;
+    @Nullable
+    private Holder<Upgrade> filterUpgrade;
+    @Nullable
+    private Holder<Upgrade> membraneUpgrade;
 
-    @Getter
+    @UnknownNullability// Initialized via getInitialEnergyContainer
     private MachineEnergyContainer<TileEntityAdvancedElectricPump> energyContainer;
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.class, methodNames = "getInputItem", docPlaceholder = "input slot")
+    @UnknownNullability// Initialized via getInitialInventory
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getInputItem", docPlaceholder = "input slot")
     FluidInventorySlot inputSlot;
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.class, methodNames = "getOutputItem", docPlaceholder = "output slot")
+    @UnknownNullability// Initialized via getInitialInventory
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getOutputItem", docPlaceholder = "output slot")
     OutputInventorySlot outputSlot;
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.class, methodNames = "getEnergyItem", docPlaceholder = "energy slot")
+    @UnknownNullability// Initialized via getInitialInventory
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getEnergyItem", docPlaceholder = "energy slot")
     EnergyInventorySlot energySlot;
 
     public TileEntityAdvancedElectricPump(BlockPos pos, BlockState state) {
         super(ExtraBlocks.ADVANCED_ELECTRIC_PUMP, pos, state);
     }
 
-    @NotNull
     @Override
-    protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
-        FluidTankHelper builder = FluidTankHelper.forSide(this::getDirection);
-        builder.addTank(fluidTank = BasicFluidTank.output(10_000 * MAX_FLUID, listener), RelativeSide.TOP);
-        return builder.build();
-    }
-
-    @NotNull
-    @Override
-    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSide(this::getDirection);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, listener), RelativeSide.BACK);
-        return builder.build();
-    }
-
-    @NotNull
-    @Override
-    protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSide(this::getDirection);
-        builder.addSlot(inputSlot = FluidInventorySlot.drain(fluidTank, listener, 28, 20), RelativeSide.TOP);
-        builder.addSlot(outputSlot = OutputInventorySlot.at(listener, 28, 51), RelativeSide.BOTTOM);
-        builder.addSlot(energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 143, 35), RelativeSide.BACK);
+    protected IContainerHolder<IFluidTank> getInitialFluidTanks(IContentsListener listener) {
+        MekContainerHelper<IFluidTank> builder = MekContainerHelper.forSide(facingSupplier);
+        builder.addContainer(fluidTank = BasicFluidTank.output(MAX_FLUID, listener), RelativeSide.TOP);
         return builder.build();
     }
 
     @Override
-    protected boolean onUpdateServer() {
-        boolean sendUpdatePacket = super.onUpdateServer();
-        energySlot.fillContainerOrConvert();
-        inputSlot.drainTank(outputSlot);
-        long clientEnergyUsed = 0L;
-        if (canFunction() && (fluidTank.isEmpty() || estimateIncrementAmount() <= fluidTank.getNeeded())) {
-            long energyPerTick = energyContainer.getEnergyPerTick();
-            if (energyContainer.extract(energyPerTick, Action.SIMULATE, AutomationType.INTERNAL) == energyPerTick) {
-                if (!activeType.isEmpty()) {
-                    // If we have an active type of fluid, use energy. This can cause there to be ticks where there
-                    // isn't actually
-                    // anything to suck that use energy, but those will balance out with the first set of ticks where it
-                    // doesn't
-                    // use any energy until it actually picks up the first block
-                    clientEnergyUsed = energyContainer.extract(energyPerTick, Action.EXECUTE, AutomationType.INTERNAL);
-                }
-                operatingTicks++;
-                if (operatingTicks >= ticksRequired) {
-                    operatingTicks = 0;
-                    if (suck()) {
-                        if (clientEnergyUsed == 0L) {
-                            // If it didn't already have an active type (hasn't used energy this tick), then extract
-                            // energy
-                            clientEnergyUsed = energyContainer.extract(energyPerTick, Action.EXECUTE, AutomationType.INTERNAL);
+    protected ISingleContainerHolder<IEnergyContainer> getInitialEnergyContainer(IContentsListener listener) {
+        energyContainer = MachineEnergyContainer.input(this, listener);
+        return new BasicSingleHolder<>(energyContainer, facingSupplier, BACK_ONLY);
+    }
+
+    @Override
+    protected IContainerHolder<IInventorySlot> getInitialInventory(IContentsListener listener) {
+        MekContainerHelper<IInventorySlot> builder = MekContainerHelper.forSide(facingSupplier);
+        builder.addContainer(inputSlot = FluidInventorySlot.drain(fluidTank, listener, 28, 20, Section.INPUT), RelativeSide.TOP);
+        builder.addContainer(outputSlot = OutputInventorySlot.at(listener, 28, 51, Section.RESULT), RelativeSide.BOTTOM);
+        builder.addContainer(energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 143, 35), RelativeSide.BACK);
+        return builder.build();
+    }
+
+    @Override
+    protected boolean onUpdateServer(ServerLevel level) {
+        boolean sendUpdatePacket = super.onUpdateServer(level);
+        energySlot.fillContainerOrConvert(null);
+        inputSlot.drainTankIntoSlot(outputSlot, null);
+        int clientEnergyUsed = 0;
+        if (canFunction() && (fluidTank.isEmpty() || estimateIncrementAmount() <= fluidTank.getNeededAsInt(FluidResource.EMPTY))) {
+            int energyPerTick = energyContainer.getEnergyPerTick();
+            try (Transaction transaction = Transaction.openRoot()) {
+                if (energyContainer.extract(energyPerTick, transaction, AutomationType.INTERNAL) == energyPerTick) {
+                    if (!activeType.isEmpty()) {
+                        // If we have an active type of fluid, use energy. This can cause there to be ticks where there
+                        // isn't actually
+                        // anything to suck that use energy, but those will balance out with the first set of ticks
+                        // where it doesn't
+                        // use any energy until it actually picks up the first block
+                        clientEnergyUsed = energyPerTick;
+                    }
+                    operatingTicks++;
+                    if (operatingTicks >= getTicksRequired()) {
+                        operatingTicks = 0;
+                        if (suck(level, transaction)) {
+                            clientEnergyUsed = energyPerTick;
+                        } else {
+                            reset();
                         }
-                    } else {
-                        reset();
+                    }
+                    if (clientEnergyUsed > 0) {
+                        transaction.commit();
                     }
                 }
             }
         }
-        usedEnergy = clientEnergyUsed > 0L;
+        usedEnergy = clientEnergyUsed > 0;
         if (!fluidTank.isEmpty()) {
-            if (fluidHandlerAbove.isEmpty()) {
-                fluidHandlerAbove = List.of(Capabilities.FLUID.createCache((ServerLevel) level, worldPosition.above(), Direction.DOWN));
+            if (fluidHandlerAbove == null) {
+                fluidHandlerAbove = Capabilities.FLUID.createCache(level, worldPosition.above(), Direction.DOWN);
             }
-            FluidUtils.emit(fluidHandlerAbove, fluidTank, outputRate);
+            ResourceUtils.emit(fluidHandlerAbove.getCapability(), fluidTank, outputRate, null);
         }
         return sendUpdatePacket;
     }
 
-    public int estimateIncrementAmount() {
-        return fluidTank.getFluid().is(MekanismFluids.HEAVY_WATER) ? ExtraConfig.extraGeneralConfig.pumpHeavyWaterAmount.get() : FluidType.BUCKET_VOLUME;
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        // Invalidate the cache as if the level changed then it might no longer be valid
+        fluidHandlerAbove = null;
+        if (upgradesRegistry == null) {
+            filterUpgrade = null;
+            membraneUpgrade = null;
+        } else {
+            // Note: We don't have to reset this on tag reload, as datapack registries do not support being reloaded
+            // without the server restarting
+            filterUpgrade = upgradesRegistry.get(UpgradeIds.FILTER).orElse(null);
+            membraneUpgrade = upgradesRegistry.get(ExtraUpgradeIds.IONIC_MEMBRANE).orElse(null);
+        }
     }
 
-    private boolean suck() {
-        boolean hasFilter = upgradeComponent.isUpgradeInstalled(Upgrade.FILTER);
+    public int estimateIncrementAmount() {
+        return fluidTank.resource().is(MekanismFluids.HEAVY_WATER) ? ExtraConfig.extraGeneralConfig.pumpHeavyWaterAmount.get() : FluidInstance.BUCKET_VOLUME;
+    }
+
+    private boolean suck(ServerLevel level, TransactionContext transaction) {
+        boolean hasFilter = getUpgrades(filterUpgrade) > 0;
         // First see if there are any fluid blocks under the pump - if so, suck and adds the location to the recurring
         // list
-        if (suck(worldPosition.relative(Direction.DOWN), hasFilter, true)) {
+        if (suck(level, worldPosition.relative(Direction.DOWN), hasFilter, true, transaction)) {
             return true;
         }
         // Even though we can add to recurring in the above for loop, we always then exit and don't get to here if we
@@ -186,16 +228,16 @@ public class TileEntityAdvancedElectricPump extends TileEntityMekanism implement
         // Finally, go over the recurring list of nodes and see if there is a fluid block available to suck - if not,
         // will iterate around the recurring block, attempt to suck,
         // and then add the adjacent block to the recurring list
-        BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
+        MutableBlockPos mutable = new MutableBlockPos();
         for (BlockPos tempPumpPos : tempPumpList) {
-            if (suck(tempPumpPos, hasFilter, false)) {
+            if (suck(level, tempPumpPos, hasFilter, false, transaction)) {
                 return true;
             }
             // Add all the blocks surrounding this recurring node to the recurring node list
             for (Direction orientation : EnumUtils.DIRECTIONS) {
                 mutable.setWithOffset(tempPumpPos, orientation);
                 if (WorldUtils.distanceBetween(worldPosition, mutable) <= MekanismConfig.general.maxPumpRange.get()) {
-                    if (suck(mutable, hasFilter, true)) {
+                    if (suck(level, mutable, hasFilter, true, transaction)) {
                         return true;
                     }
                 }
@@ -205,156 +247,166 @@ public class TileEntityAdvancedElectricPump extends TileEntityMekanism implement
         return false;
     }
 
-    private boolean suck(BlockPos pos, boolean hasFilter, boolean addRecurring) {
+    /// @implNote This could potentially be somewhat replaced with FluidUtil#tryPickupFluid by using a custom resource handler that wraps the type that is passed to it,
+    /// but because of our handling for infinite fluid sources, it currently seems pointless to bother.
+    private boolean suck(ServerLevel level, BlockPos pos, boolean hasFilter, boolean addRecurring, TransactionContext transaction) {
         // Note: we get the block state from the world so that we can get the proper block in case it is fluid logged
         Optional<BlockState> state = WorldUtils.getBlockState(level, pos);
-        if (state.isPresent()) {
-            BlockState blockState = state.get();
-            FluidState fluidState = blockState.getFluidState();
-            if (!fluidState.isEmpty() && fluidState.isSource()) {
-                // Just in case someone does weird things and has a fluid state that is empty and a source
-                // only allow collecting from non-empty sources
-                Block block = blockState.getBlock();
-                if (block instanceof BucketPickup bucketPickup) {
-                    Fluid sourceFluid = fluidState.getType();
-                    FluidStack fluidStack = getOutput(sourceFluid, hasFilter);
-                    if (validFluid(fluidStack)) {
-                        // If it can be picked up by a bucket, and we actually want to pick it up, do so to update the
-                        // fluid type we are doing
-                        if (shouldPump(level, sourceFluid)) {
-                            // Note we only attempt taking if it is not water, or we want to pump water sources
-                            // otherwise we assume the type from the fluid state is correct
-                            ItemStack pickedUpStack = bucketPickup.pickupBlock(null, level, pos, blockState);
-                            if (pickedUpStack.isEmpty()) {
-                                // Couldn't actually pick it up, exit
-                                return false;
-                            } else if (pickedUpStack.getItem() instanceof BucketItem bucket) {
-                                // This isn't the best validation check given it may not return a bucket, but it is good
-                                // enough for now
-                                sourceFluid = bucket.content;
-                                // Update the fluid stack in case something somehow changed about the type
-                                // making sure that we replace to heavy water if we got heavy water
-                                fluidStack = getOutput(sourceFluid, hasFilter);
-                                if (!validFluid(fluidStack)) {
-                                    Mekanism.logger.warn("Fluid removed without successfully picking up. Fluid {} at {} in {} was valid, but after picking up was {}.",
-                                            fluidState.getType(), pos, level, sourceFluid);
-                                    return false;
-                                }
-                            }
-                        }
-                        suck(fluidStack, pos, addRecurring);
-                        return true;
+        if (state.isEmpty()) {
+            return false;
+        }
+        BlockState blockState = state.get();
+        FluidState fluidState = blockState.getFluidState();
+        // Just in case someone does weird things and has a fluid state that is empty and a source only allow collecting
+        // from non-empty sources
+        if (fluidState.isEmpty() || !fluidState.isSource() || !(blockState.getBlock() instanceof BucketPickup bucketPickup)) {
+            return false;
+        }
+        FluidResource sourceFluid = fluidState.getFluidTypeFromLevel(level, pos);
+        FluidStack pickedUpStack;
+        try (Transaction subTransaction = Transaction.open(transaction)) {
+            FluidStack fluidStack = getOutput(sourceFluid.toStack(FluidInstance.BUCKET_VOLUME), hasFilter);
+            if (!activeType.isEmpty() && !activeType.matches(fluidStack)) {
+                return false;
+            }
+            FluidResource fluidType = FluidResource.of(fluidStack);
+            int amountProduced = fluidStack.amount();
+            int inserted = fluidTank.insert(fluidType, amountProduced, subTransaction, AutomationType.INTERNAL);
+            if (inserted < amountProduced) {
+                // If we can't insert everything that we would pump up, just return that we couldn't suck
+                return false;
+            } else if (isInfiniteSource(level, pos, fluidState, sourceFluid)) {
+                // If it is an infinite source, we can just go ahead and commit and mark it as having been sucked
+                subTransaction.commit();
+                suck(level, fluidType, pos, addRecurring);
+                return true;
+            }
+            // If it can be picked up by a bucket, and we actually want to pick it up, do so to update the fluid type we
+            // are doing
+            // Note we only attempt taking if it is not water, or we want to pump water sources
+            // otherwise we assume the type from the fluid state is correct
+            pickedUpStack = bucketPickup.pickupFluid(null, level, pos, blockState);
+            if (pickedUpStack.isEmpty()) {
+                // Couldn't actually pick it up, exit
+                return false;
+            }
+            // This isn't the best validation check given it may not return a bucket, but it is good enough for now
+            if (sourceFluid.matches(pickedUpStack) && pickedUpStack.amount() == FluidInstance.BUCKET_VOLUME) {
+                // Same type and amount as expected, commit the insertion and mark things as having happened
+                subTransaction.commit();
+                suck(level, fluidType, pos, addRecurring);
+                return true;
+            }
+        }
+        try (Transaction subTransaction = Transaction.open(transaction)) {
+            // Update the fluid stack in case something somehow changed about the type making sure that we replace to
+            // heavy water if we got heavy water
+            // and to get the proper amount
+            FluidStack fluidStack = getOutput(pickedUpStack, hasFilter);
+            // Note: We don't validate the active type matching, as if the tank is empty we would rather try inserting
+            // it
+            // rather than voiding the picked up fluid
+            FluidResource fluidType = FluidResource.of(fluidStack);
+            int amountProduced = fluidStack.amount();
+            int inserted = fluidTank.insert(fluidType, amountProduced, subTransaction, AutomationType.INTERNAL);
+            if (inserted > 0) {
+                subTransaction.commit();
+                suck(level, fluidType, pos, addRecurring);
+                if (inserted < amountProduced) {
+                    // If we can't insert everything that we would pump up, log a warning
+                    if (sourceFluid.matches(pickedUpStack)) {
+                        Mekanism.logger.warn("Fluid removed without successfully picking the full thing up. Fluid was {} at {} in {}, Accepted {} out of attempted {}.",
+                                sourceFluid, pos, level.dimension().identifier(), inserted, amountProduced);
+                    } else {
+                        Mekanism.logger.warn("Fluid removed without successfully picking the full thing up. Fluid {} at {} in {} was valid, but after picking up was {}. Accepted {} out of attempted {}.",
+                                sourceFluid, pos, level.dimension().identifier(), pickedUpStack, inserted, amountProduced);
                     }
                 }
-                // Otherwise, we do not know how to drain from the block, or it is not valid, and we shouldn't take it
-                // so don't handle it
+                return true;
             }
+            Mekanism.logger.warn("Fluid removed without successfully picking up. Fluid {} at {} in {} was valid, but after picking up was {}.", sourceFluid, pos,
+                    level.dimension().identifier(), pickedUpStack);
+            return false;
         }
-        return false;
     }
 
-    private boolean shouldPump(Level level, Fluid sourceFluid) {
-        if (!MekanismConfig.general.pumpInfiniteFluidSources.get()) {
-            if (sourceFluid == Fluids.WATER) {
-                // If we don't pump infinite sources, only pump it if water conversion is turned off
-                return !level.getGameRules().getBoolean(GameRules.RULE_WATER_SOURCE_CONVERSION);
-            } else if (sourceFluid == Fluids.LAVA) {
-                // If we don't pump infinite sources, only pump it if lava conversion is turned off
-                return !level.getGameRules().getBoolean(GameRules.RULE_LAVA_SOURCE_CONVERSION);
-            }
-        }
-        return true;
+    private boolean isInfiniteSource(ServerLevel level, BlockPos pos, FluidState state, FluidResource sourceFluid) {
+        // If we don't pump infinite sources, only pump it sources can't be created
+        return !MekanismConfig.general.pumpInfiniteFluidSources.get() && sourceFluid.getFluid() instanceof FlowingFluid flowingFluid && flowingFluid.canConvertToSource(state, level, pos);
     }
 
-    private FluidStack getOutput(Fluid sourceFluid, boolean hasFilter) {
-        // 是否安装了离子膜升级
-        boolean hasMembrane = upgradeComponent.isUpgradeInstalled(ExtraUpgrade.IONIC_MEMBRANE);
-        if (sourceFluid == Fluids.WATER) {
+    private FluidStack getOutput(FluidStack sourceFluid, boolean hasFilter) {
+        if (sourceFluid.is(Fluids.WATER)) {
             if (hasFilter) {
-                // The speed of pumping heavy water
                 return MekanismFluids.HEAVY_WATER.asStack(ExtraConfig.extraGeneralConfig.pumpHeavyWaterAmount.get());
             }
-            // The speed of pumping water
-            return MekanismConfig.general.pumpInfiniteFluidSources.get() ? new FluidStack(sourceFluid, FluidType.BUCKET_VOLUME) : new FluidStack(sourceFluid, FluidType.BUCKET_VOLUME * 100);
-        }
-        if (sourceFluid == ExtraFluids.NAQUADAH_HEXAFLUORIDE.get()) {
-            if (hasMembrane) {
-                return new FluidStack(ExtraFluids.RICH_NAQUADAH_FUEL.get(), FluidType.BUCKET_VOLUME);
+            if (!MekanismConfig.general.pumpInfiniteFluidSources.get()) {
+                return FluidResource.of(sourceFluid).toStack(100 * FluidInstance.BUCKET_VOLUME);
+            }
+        } else if (getUpgrades(membraneUpgrade) > 0) {
+            if (sourceFluid.is(ExtraFluids.NAQUADAH_HEXAFLUORIDE)) {
+                return ExtraFluids.RICH_NAQUADAH_FUEL.asStack(FluidInstance.BUCKET_VOLUME);
+            } else if (sourceFluid.is(MekanismFluids.URANIUM_HEXAFLUORIDE)) {
+                return ExtraFluids.RICH_URANIUM_FUEL.asStack(FluidInstance.BUCKET_VOLUME);
             }
         }
-        if (sourceFluid == MekanismFluids.URANIUM_HEXAFLUORIDE.get()) {
-            if (hasMembrane) {
-                return new FluidStack(ExtraFluids.RICH_URANIUM_FUEL.get(), FluidType.BUCKET_VOLUME);
-            }
-        }
-        return new FluidStack(sourceFluid, FluidType.BUCKET_VOLUME);
+        return sourceFluid;
     }
 
-    private void suck(@NotNull FluidStack fluidStack, BlockPos pos, boolean addRecurring) {
-        // Size doesn't matter, but we do want to take the NBT into account
-        activeType = fluidStack.copyWithAmount(1);
+    private void suck(ServerLevel level, FluidResource fluidType, BlockPos pos, boolean addRecurring) {
+        activeType = fluidType;
         if (addRecurring) {
-            pos = pos.immutable();
-            recurringNodes.add(pos);
+            recurringNodes.add(pos.immutable());
         }
-        int amountOffered = fluidStack.getAmount();
-        if (fluidTank.insert(fluidStack, Action.EXECUTE, AutomationType.INTERNAL).getAmount() != amountOffered) {
-            level.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
-        }
-    }
-
-    private boolean validFluid(@NotNull FluidStack fluidStack) {
-        if (!fluidStack.isEmpty() && (activeType.isEmpty() || FluidStack.isSameFluidSameComponents(activeType, fluidStack))) {
-            if (fluidTank.isEmpty()) {
-                return true;
-            } else if (fluidTank.isFluidEqual(fluidStack)) {
-                return fluidStack.getAmount() <= fluidTank.getNeeded();
-            }
-        }
-        return false;
+        level.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
     }
 
     public void reset() {
-        activeType = FluidStack.EMPTY;
+        activeType = FluidResource.EMPTY;
         recurringNodes.clear();
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags, @NotNull HolderLookup.Provider provider) {
-        super.saveAdditional(nbtTags, provider);
-        nbtTags.putInt(SerializationConstants.PROGRESS, operatingTicks);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt(SerializationConstants.PROGRESS, operatingTicks);
         if (!activeType.isEmpty()) {
-            nbtTags.put(SerializationConstants.FLUID, activeType.save(provider));
+            output.store(SerializationConstants.FLUID, FluidResource.CODEC, activeType);
         }
         if (!recurringNodes.isEmpty()) {
-            nbtTags.put(SerializationConstants.RECURRING_NODES, NBTUtils.writeBlockPositions(recurringNodes));
+            TypedOutputList<BlockPos> recurringNodesOutput = output.list(SerializationConstants.RECURRING_NODES, BlockPos.CODEC);
+            for (BlockPos recurringNode : recurringNodes) {
+                recurringNodesOutput.add(recurringNode);
+            }
         }
     }
 
     @Override
-    public void loadAdditional(@NotNull CompoundTag nbt, @NotNull HolderLookup.Provider provider) {
-        super.loadAdditional(nbt, provider);
-        operatingTicks = nbt.getInt(SerializationConstants.PROGRESS);
-        NBTUtils.setFluidStackIfPresent(provider, nbt, SerializationConstants.FLUID, fluid -> activeType = fluid);
-        NBTUtils.readBlockPositions(nbt, SerializationConstants.RECURRING_NODES, recurringNodes);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        operatingTicks = input.getIntOr(SerializationConstants.PROGRESS, 0);
+        activeType = input.read(SerializationConstants.FLUID, FluidResource.CODEC).orElse(FluidResource.EMPTY);
+        for (BlockPos pos : input.listOrEmpty(SerializationConstants.RECURRING_NODES, BlockPos.CODEC)) {
+            recurringNodes.add(pos);
+        }
     }
 
     @Override
     @Deprecated
-    public void removeComponentsFromTag(@NotNull CompoundTag tag) {
-        super.removeComponentsFromTag(tag);
-        tag.remove(SerializationConstants.RECURRING_NODES);
+    public void removeComponentsFromTag(ValueOutput output) {
+        super.removeComponentsFromTag(output);
+        output.discard(SerializationConstants.RECURRING_NODES);
     }
 
     @Override
-    public InteractionResult onSneakRightClick(Player player) {
+    public InteractionResult onSneakRightClick(Level level, Player player) {
         reset();
-        player.displayClientMessage(MekanismLang.PUMP_RESET.translate(), true);
-        return InteractionResult.SUCCESS;
+        player.sendOverlayMessage(MekanismLang.PUMP_RESET.translate());
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     @Override
-    public InteractionResult onRightClick(Player player) {
+    public InteractionResult onRightClick(Level level, Player player) {
         return InteractionResult.PASS;
     }
 
@@ -364,36 +416,38 @@ public class TileEntityAdvancedElectricPump extends TileEntityMekanism implement
     }
 
     @Override
-    public void recalculateUpgrades(Upgrade upgrade) {
-        super.recalculateUpgrades(upgrade);
-        if (upgrade == Upgrade.SPEED) {
-            ticksRequired = MekanismUtils.getTicks(this, BASE_TICKS_REQUIRED);
-            outputRate = BASE_OUTPUT_RATE * (1 + upgradeComponent.getUpgrades(Upgrade.SPEED));
+    public void recalculateUpgrades(HolderGetter<Upgrade> upgrades, Holder<Upgrade> upgrade, int totalInstalled) {
+        if (upgrade.is(UpgradeIds.SPEED)) {
+            ticksRequired = UpgradeUtils.getTicks(BASE_TICKS_REQUIRED, upgrade, totalInstalled);
+            outputRate = BASE_OUTPUT_RATE * (totalInstalled + 1);
         }
+        super.recalculateUpgrades(upgrades, upgrade, totalInstalled);
     }
 
     @Override
     public int getRedstoneLevel() {
-        return MekanismUtils.redstoneLevelFromContents(fluidTank.getFluidAmount(), fluidTank.getCapacity());
+        return ContainerType.FLUID.getRedstoneSignalFromContainer(fluidTank);
     }
 
     @Override
-    protected boolean makesComparatorDirty(ContainerType<?, ?, ?> type) {
+    protected boolean makesComparatorDirty(IContainerType<?, ?> type) {
         return type == ContainerType.FLUID;
     }
 
-    @NotNull
-    @Override
-    public List<Component> getInfo(@NotNull Upgrade upgrade) {
-        return UpgradeUtils.getMultScaledInfo(this, upgrade);
+    public MachineEnergyContainer<TileEntityAdvancedElectricPump> energyContainer() {
+        return energyContainer;
     }
 
     public boolean usedEnergy() {
         return usedEnergy;
     }
 
-    @NotNull
-    public FluidStack getActiveType() {
+    @Override
+    public int getTicksRequired() {
+        return ticksRequired;
+    }
+
+    public FluidResource getActiveType() {
         return this.activeType;
     }
 
@@ -401,7 +455,7 @@ public class TileEntityAdvancedElectricPump extends TileEntityMekanism implement
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
         container.track(SyncableBoolean.create(this::usedEnergy, value -> usedEnergy = value));
-        container.track(SyncableFluidStack.create(this::getActiveType, value -> activeType = value));
+        container.track(SyncableResource.createFluid(this::getActiveType, value -> activeType = value));
     }
 
     // Methods relating to IComputerTile

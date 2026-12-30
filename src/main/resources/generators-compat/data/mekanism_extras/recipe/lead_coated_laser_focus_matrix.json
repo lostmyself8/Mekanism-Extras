@@ -1,0 +1,17 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "chemical_input": {
+    "amount": 40,
+    "ingredient": "#mekanism_extras:lead"
+  },
+  "experience": 1.0,
+  "item_input": {
+    "count": 1,
+    "ingredient": "mekanismgenerators:laser_focus_matrix"
+  },
+  "output": {
+    "count": 1,
+    "id": "mekanism_extras:lead_coated_laser_focus_matrix"
+  },
+  "per_tick_usage": false
+}

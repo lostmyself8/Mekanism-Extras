@@ -1,130 +1,152 @@
 package com.jerry.mekextras.common.tile.factory;
 
-import com.jerry.mekextras.api.ExtraUpgrade;
 import com.jerry.mekextras.api.mixin.IMixinMachineEnergyContainer;
+import com.jerry.mekextras.api.upgrade.ExtraUpgradeIds;
 import com.jerry.mekextras.common.block.attribute.ExtraAttribute;
 import com.jerry.mekextras.common.inventory.slot.ExtraFactoryInputInventorySlot;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
 import com.jerry.mekextras.common.util.ExtraUpgradeUtils;
 
-import mekanism.api.Action;
 import mekanism.api.IContentsListener;
 import mekanism.api.SerializationConstants;
-import mekanism.api.Upgrade;
+import mekanism.api.energy.IEnergyContainer;
+import mekanism.api.functions.ConstantPredicates;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.recipes.MekanismRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
-import mekanism.common.CommonWorldTickHandler;
+import mekanism.api.upgrade.Upgrade;
+import mekanism.api.upgrade.UpgradeIds;
+import mekanism.common.Mekanism;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.block.attribute.AttributeFactoryType;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
-import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
-import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
-import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
-import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
+import mekanism.common.capabilities.holder.container.IContainerHolder;
+import mekanism.common.capabilities.holder.container.MekContainerHelper;
+import mekanism.common.capabilities.holder.single.ISingleContainerHolder;
+import mekanism.common.capabilities.holder.single.SingleConfigHolder;
 import mekanism.common.content.blocktype.FactoryType;
+import mekanism.common.integration.computer.ComputerConstants;
 import mekanism.common.integration.computer.ComputerException;
 import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.ComputerMethod;
 import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
-import mekanism.common.integration.computer.computercraft.ComputerConstants;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.sync.SyncableBoolean;
 import mekanism.common.inventory.container.sync.SyncableInt;
 import mekanism.common.inventory.container.sync.SyncableLong;
+import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.lookup.IRecipeLookupHandler;
 import mekanism.common.recipe.lookup.monitor.FactoryRecipeCacheLookupMonitor;
+import mekanism.common.recipe.lookup.monitor.RecipeCacheLookupMonitor;
 import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.tile.component.ITileComponent;
-import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
+import mekanism.common.tile.interfaces.IMultiTickProcessing;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.tile.prefab.TileEntityRecipeMachine;
 import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.upgrade.MachineUpgradeData;
 import mekanism.common.util.MekanismUtils;
-import mekanism.common.util.NBTUtils;
 import mekanism.common.util.UpgradeUtils;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter.ScopedCollector;
+import net.minecraft.util.context.ContextMap;
+import net.minecraft.world.entity.player.StackedItemContents;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.util.ItemStackMap;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import it.unimi.dsi.fastutil.ints.IntArraySet;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap.Entry;
+import it.unimi.dsi.fastutil.objects.Reference2IntMaps;
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.UnknownNullability;
+import org.jspecify.annotations.Nullable;
 
-import java.util.*;
-import java.util.Map.Entry;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.ToIntBiFunction;
 
-public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> extends TileEntityConfigurableMachine implements IRecipeLookupHandler<RECIPE> {
+public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?, ?, ?>> extends TileEntityConfigurableMachine implements IRecipeLookupHandler<RECIPE>,
+                                            IMultiTickProcessing {
 
-    /**
-     * How many ticks it takes, by default, to run an operation.
-     */
+    /// How many ticks it takes, by default, to run an operation.
     protected static final int BASE_TICKS_REQUIRED = 10 * SharedConstants.TICKS_PER_SECOND;
+    private static final boolean DEFAULT_SORTING = false;
 
-    protected FactoryRecipeCacheLookupMonitor<RECIPE>[] recipeCacheLookupMonitors;
+    protected final FactoryRecipeCacheLookupMonitor<RECIPE>[] recipeCacheLookupMonitors;
     protected BooleanSupplier[] recheckAllRecipeErrors;
     protected final ErrorTracker errorTracker;
     private final boolean[] activeStates;
-    protected ProcessInfo[] processInfoSlots;
-
-    /**
-     * 堆叠升级提升的线程数
-     */
-    protected int upgradeMaxOperations = 1;
-    /**
-     * This Factory's tier.
-     */
-    public ExtraFactoryTier tier;
-    /**
-     * An int[] used to track all current operations' progress.
-     */
-    public final int[] progress;
-    /**
-     * How many ticks it takes, with upgrades, to run an operation
-     */
+    protected final ProcessInfo[] processInfoSlots;
+    /// This Factory's tier.
+    public final ExtraFactoryTier tier;
+    /// How many ticks it takes, with upgrades, to run an operation
     private int ticksRequired = BASE_TICKS_REQUIRED;
-    private int operationsPerTick = 1;
-    private boolean sorting;
+    private boolean creative;
+    private int operationsPerTick = 1;// will increase for modified upgrade multipliers
+    private boolean sorting = DEFAULT_SORTING;
     private boolean sortingNeeded = true;
-    private long lastUsage = 0L;
+    // Note: We store this in a long as if the per tick is high for multiple recipes it could be over an int
+    private long lastUsage = 0;
+    @Nullable
+    private Holder<Upgrade> xpContainmentUpgrade;
+    private boolean clientHasContainmentUpgrade;
 
-    /**
-     * This machine's factory type.
-     */
-    @NotNull
+    /// This machine's factory type.
     protected final FactoryType type;
 
+    @UnknownNullability// Initialized via getInitialEnergyContainer
     protected MachineEnergyContainer<TileEntityExtraFactory<?>> energyContainer;
     protected final List<IInventorySlot> inputSlots;
     protected final List<IInventorySlot> outputSlots;
+    @UnknownNullability// Initialized via getInitialInventory
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getEnergyItem", docPlaceholder = "energy slot")
     EnergyInventorySlot energySlot;
 
     protected TileEntityExtraFactory(Holder<Block> blockProvider, BlockPos pos, BlockState state, List<RecipeError> errorTypes, Set<RecipeError> globalErrorTypes) {
+        ExtraFactoryTier tier = ExtraAttribute.getAdvancedTierNN(blockProvider, ExtraFactoryTier.class);
+        this.tier = tier;
+        this.type = Attribute.getOrThrow(blockProvider, AttributeFactoryType.class).getFactoryType();
+        recipeCacheLookupMonitors = new FactoryRecipeCacheLookupMonitor[tier.processes];
+        processInfoSlots = new ProcessInfo[tier.processes];
         super(blockProvider, pos, state);
-        type = Attribute.getOrThrow(blockProvider, AttributeFactoryType.class).getFactoryType();
         inputSlots = new ArrayList<>();
         outputSlots = new ArrayList<>();
 
@@ -145,10 +167,8 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         }
         configComponent.setupInputConfig(TransmissionType.ENERGY, energyContainer);
 
-        ejectorComponent = new TileComponentEjector(this);
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM);
 
-        progress = new int[tier.processes];
         activeStates = new boolean[tier.processes];
         recheckAllRecipeErrors = new BooleanSupplier[tier.processes];
         for (int i = 0; i < recheckAllRecipeErrors.length; i++) {
@@ -159,11 +179,8 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         errorTracker = new ErrorTracker(errorTypes, globalErrorTypes, tier.processes);
     }
 
-    /**
-     * Used for slots/contents pertaining to the inventory checks to mark sorting as being needed again and recipes as
-     * needing to be rechecked. This combines with the
-     * passed in listener to allow for abstracting the comparator type checks up to the base level.
-     */
+    /// Used for slots/contents pertaining to the inventory checks to mark sorting as being needed again and recipes as needing to be rechecked. This combines with the
+    /// passed in listener to allow for abstracting the comparator type checks up to the base level.
     protected IContentsListener markAllMonitorsChanged(IContentsListener listener) {
         return () -> {
             listener.onContentsChanged();
@@ -177,31 +194,26 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
     @Override
     protected void presetVariables() {
         super.presetVariables();
-        tier = ExtraAttribute.getAdvancedTier(getBlockHolder(), ExtraFactoryTier.class);
         Runnable setSortingNeeded = () -> sortingNeeded = true;
-        recipeCacheLookupMonitors = new FactoryRecipeCacheLookupMonitor[tier.processes];
         for (int i = 0; i < recipeCacheLookupMonitors.length; i++) {
             recipeCacheLookupMonitors[i] = new FactoryRecipeCacheLookupMonitor<>(this, i, setSortingNeeded);
         }
     }
 
-    @NotNull
     @Override
-    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
-        builder.addContainer(energyContainer = MachineEnergyContainer.input(this, () -> {
+    protected ISingleContainerHolder<IEnergyContainer> getInitialEnergyContainer(IContentsListener listener) {
+        energyContainer = MachineEnergyContainer.input(this, () -> {
             listener.onContentsChanged();
             for (FactoryRecipeCacheLookupMonitor<RECIPE> cacheLookupMonitor : recipeCacheLookupMonitors) {
                 cacheLookupMonitor.unpause();
             }
-        }));
-        return builder.build();
+        });
+        return SingleConfigHolder.energy(energyContainer, this);
     }
 
-    @NotNull
     @Override
-    protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
+    protected IContainerHolder<IInventorySlot> getInitialInventory(IContentsListener listener) {
+        MekContainerHelper<IInventorySlot> builder = MekContainerHelper.forSideWithItemConfig(this);
         addSlots(builder, listener, () -> {
             listener.onContentsChanged();
             // Mark sorting as being needed again
@@ -210,11 +222,11 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         // Add the energy slot after adding the other slots so that it has the lowest priority in shift clicking
         // Note: We can just pass ourselves as the listener instead of the listener that updates sorting as well,
         // as changes to it won't change anything about the sorting of the recipe
-        builder.addSlot(energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 7, 13));
+        builder.addContainer(energySlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 7, 13));
         return builder.build();
     }
 
-    protected abstract void addSlots(InventorySlotHelper builder, IContentsListener listener, IContentsListener updateSortingListener);
+    protected abstract void addSlots(MekContainerHelper<IInventorySlot> builder, IContentsListener listener, IContentsListener updateSortingListener);
 
     @Nullable
     protected IInventorySlot getExtraSlot() {
@@ -226,9 +238,9 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
     }
 
     @Override
-    protected boolean onUpdateServer() {
-        boolean sendUpdatePacket = super.onUpdateServer();
-        energySlot.fillContainerOrConvert();
+    protected boolean onUpdateServer(ServerLevel level) {
+        boolean sendUpdatePacket = super.onUpdateServer(level);
+        energySlot.fillContainerOrConvert(null);
 
         handleSecondaryFuel();
         if (sortingNeeded && isSorting()) {
@@ -243,19 +255,20 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
             // being required), we want to make sure we are able to fill those slots
             // with other items.
             sortInventory();
-        } else if (!sortingNeeded && CommonWorldTickHandler.flushTagAndRecipeCaches) {
+        } else if (!sortingNeeded && Mekanism.worldTickHandler.flushTagAndRecipeCaches) {
             // Otherwise, if sorting isn't currently needed and the recipe cache is invalid
             // Mark sorting as being needed again for the next check as recipes may
             // have changed so our current sort may be incorrect
             sortingNeeded = true;
         }
 
+        ContextMap recipeContext = SlotDisplayContext.fromLevel(level);
         // Copy this so that if it changes we still have the original amount. Don't bother making it a constant though
         // as this way
         // we can then use minusEqual instead of subtract to remove an extra copy call
-        long prev = energyContainer.getEnergy();
+        long prev = energyContainer.getAmountAsLong();
         for (int i = 0; i < recipeCacheLookupMonitors.length; i++) {
-            if (!recipeCacheLookupMonitors[i].updateAndProcess()) {
+            if (!recipeCacheLookupMonitors[i].updateAndProcess(recipeContext)) {
                 // If we don't have a recipe in that slot make sure that our active state for that position is false
                 activeStates[i] = false;
             }
@@ -271,33 +284,43 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         }
         setActive(isActive);
         // If none of the recipes are actively processing don't bother with any subtraction
-        lastUsage = isActive ? prev - energyContainer.getEnergy() : 0L;
+        lastUsage = isActive ? prev - energyContainer.getAmountAsLong() : 0;
         return sendUpdatePacket;
     }
 
-    /**
-     * Checks if the cached recipe (or recipe for current factory if the cache is out of date) can produce a specific
-     * output.
-     *
-     * @param process             Which process the cache recipe is.
-     * @param fallbackInput       Used if the cached recipe is null or to validate the cached recipe is not out of date.
-     * @param outputSlot          The output slot for this slot.
-     * @param secondaryOutputSlot The secondary output slot or null if we only have one output slot
-     * @param updateCache         True to make the cached recipe get updated if it is out of date.
-     * @return True if the recipe produces the given output.
-     */
-    public boolean inputProducesOutput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot,
+    @Override
+    public void fillStackedContents(StackedItemContents contents) {
+        // Note: getInventorySlots will return an empty list if we don't have an inventory
+        for (IInventorySlot slot : getInventorySlots()) {
+
+            if (slot instanceof BasicInventorySlot basicSlot && basicSlot.isRecipeCraftingSlot()) {
+                // Similar to AbstractFurnaceBlockEntity we use accountStack instead of accountSimpleStack
+                contents.accountStack(basicSlot.asItemStack());
+            }
+        }
+    }
+
+    /// Checks if the cached recipe (or recipe for current factory if the cache is out of date) can produce a specific output.
+    ///
+    /// @param process             Which process the cache recipe is.
+    /// @param fallbackInput       Used if the cached recipe is null or to validate the cached recipe is not out of date.
+    /// @param outputSlot          The output slot for this slot.
+    /// @param secondaryOutputSlot The secondary output slot or null if we only have one output slot
+    /// @param updateCache         True to make the cached recipe get updated if it is out of date.
+    ///
+    /// @return True if the recipe produces the given output.
+    public boolean inputProducesOutput(int process, ItemResource fallbackInput, IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot,
                                        boolean updateCache) {
-        return outputSlot.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, secondaryOutputSlot, updateCache) != null;
+        return outputSlot.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, secondaryOutputSlot, false, updateCache) != null;
     }
 
     @Contract("null, _ -> false")
-    protected abstract boolean isCachedRecipeValid(@Nullable CachedRecipe<RECIPE> cached, @NotNull ItemStack stack);
+    protected abstract boolean isCachedRecipeValid(@Nullable CachedRecipe<RECIPE> cached, ItemResource itemType);
 
     @Nullable
-    protected RECIPE getRecipeForInput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot,
-                                       boolean updateCache) {
-        if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
+    private RECIPE getRecipeForInput(int process, ItemResource fallbackInput, IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot,
+                                     boolean skipCacheLookup, boolean updateCache) {
+        if (!skipCacheLookup && !Mekanism.worldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<RECIPE> cached = getCachedRecipe(process);
             if (isCachedRecipeValid(cached, fallbackInput)) {
@@ -307,28 +330,61 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         }
         // If there is no cached item input, or it doesn't match our fallback then it is an out of date cache, so we
         // ignore the fact that we have a cache
-        RECIPE foundRecipe = findRecipe(process, fallbackInput, outputSlot, secondaryOutputSlot);
+        RecipeHolder<RECIPE> foundRecipe = findRecipe(fallbackInput, outputSlot, secondaryOutputSlot);
         if (foundRecipe == null) {
             // We could not find any valid recipe for the given item that matches the items in the current output slots
             return null;
         }
-        if (updateCache) {
+        if (updateCache && level != null) {
             // If we want to update the cache, then create a new cache with the recipe we found and update the cache
-            recipeCacheLookupMonitors[process].updateCachedRecipe(foundRecipe);
+            recipeCacheLookupMonitors[process].updateCachedRecipe(foundRecipe, SlotDisplayContext.fromLevel(level));
         }
-        return foundRecipe;
+        return foundRecipe.value();
     }
 
     @Nullable
-    protected abstract RECIPE findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot,
-                                         @Nullable IInventorySlot secondaryOutputSlot);
+    protected abstract RecipeHolder<RECIPE> findRecipe(ItemResource fallbackInput, IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot);
 
-    protected abstract int getNeededInput(RECIPE recipe, ItemStack inputStack);
+    protected abstract int getNeededInput(RECIPE recipe, ItemResource inputType);
 
     @Nullable
     private CachedRecipe<RECIPE> getCachedRecipe(int cacheIndex) {
-        // TODO: Sanitize that cacheIndex is in bounds?
         return recipeCacheLookupMonitors[cacheIndex].getCachedRecipe(cacheIndex);
+    }
+
+    protected final CachedRecipe<RECIPE> setCommonSettings(CachedRecipe<RECIPE> recipe, int cacheIndex) {
+        return recipe.setErrorsChanged(errors -> errorTracker.onErrorsChanged(errors, cacheIndex))
+                .setCanHolderFunction(this::canFunction)
+                .setActive(active -> setActiveState(active, cacheIndex))
+                .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
+                .setRequiredTicks(this::getTicksRequired)
+                .setBaselineMaxOperations(this::getOperationsPerTick);
+    }
+
+    @Override
+    public boolean hasXpContainment() {
+        if (level != null && level.isClientSide()) {
+            return clientHasContainmentUpgrade;
+        }
+        // If the xp containment upgrade has been removed as an upgrade, or if there is at least one installed
+        return xpContainmentUpgrade == null || getUpgrades(xpContainmentUpgrade) > 0;
+    }
+
+    @Override
+    public void popExperience(ServerPlayer player) {
+        RecipeCacheLookupMonitor.awardUsedRecipesAndPopExperience(player, getAllRecipesUsed(false), hasXpContainment(), recipeCacheLookupMonitors);
+    }
+
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        if (upgradesRegistry == null) {
+            xpContainmentUpgrade = null;
+        } else {
+            // Note: We don't have to reset this on tag reload, as datapack registries do not support being reloaded
+            // without the server restarting
+            xpContainmentUpgrade = upgradesRegistry.get(UpgradeIds.XP_CONTAINMENT).orElse(null);
+        }
     }
 
     public BooleanSupplier getWarningCheck(RecipeError error, int processIndex) {
@@ -344,29 +400,20 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         activeStates[cacheIndex] = state;
     }
 
-    /**
-     * Handles filling the secondary fuel tank based on the item in the extra slot
-     */
+    /// Handles filling the secondary fuel tank based on the item in the extra slot
     protected void handleSecondaryFuel() {}
 
-    public abstract boolean isItemValidForSlot(@NotNull ItemStack stack);
+    public abstract boolean isItemValidForSlot(ItemResource itemType);
 
-    /**
-     * Like isItemValidForSlot makes no assumptions about current stored types
-     */
-    public abstract boolean isValidInputItem(@NotNull ItemStack stack);
+    /// Like isItemValidForSlot makes no assumptions about current stored types
+    public abstract boolean isValidInputItem(ItemResource itemType);
 
     public int getProgress(int cacheIndex) {
-        return progress[cacheIndex];
+        return recipeCacheLookupMonitors[cacheIndex].getSavedOperatingTicks(cacheIndex);
     }
 
-    @Override
-    public int getSavedOperatingTicks(int cacheIndex) {
-        return getProgress(cacheIndex);
-    }
-
-    public double getScaledProgress(int i, int process) {
-        return (double) getProgress(process) * i / ticksRequired;
+    public float getScaledProgress(int i, int process) {
+        return (float) getProgress(process) * i / Math.max(1, ticksRequired);
     }
 
     public void toggleSorting() {
@@ -384,82 +431,110 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         return lastUsage;
     }
 
-    // 高级工厂都能插入创造升级，使用不必判断是否能安装
-    @ComputerMethod(methodDescription = "Total number of ticks it takes currently for the recipe to complete")
+    @Override
     public int getTicksRequired() {
-        return upgradeComponent.isUpgradeInstalled(ExtraUpgrade.CREATIVE) ? 0 : ticksRequired;
+        return creative ? 0 : ticksRequired;
     }
 
+    public int getChemicalTicksRequired() {
+        return Math.max(1, getTicksRequired());
+    }
+
+    @Override
     public int getOperationsPerTick() {
         return this.operationsPerTick;
     }
 
-    public int getChemicalTicksRequired() {
-        return ticksRequired;
-    }
-
     @Override
-    public void loadAdditional(@NotNull CompoundTag nbt, @NotNull HolderLookup.Provider provider) {
-        super.loadAdditional(nbt, provider);
-        if (nbt.contains(SerializationConstants.PROGRESS, Tag.TAG_INT_ARRAY)) {
-            int[] savedProgress = nbt.getIntArray(SerializationConstants.PROGRESS);
-            if (tier.processes != savedProgress.length) {
-                Arrays.fill(progress, 0);
-            }
-            for (int i = 0; i < tier.processes && i < savedProgress.length; i++) {
-                progress[i] = savedProgress[i];
-            }
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        for (int i = 0; i < recipeCacheLookupMonitors.length; i++) {
+            recipeCacheLookupMonitors[i].loadAdditional(input.childOrEmpty(SerializationConstants.CACHE + i));
         }
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags, @NotNull HolderLookup.Provider provider) {
-        super.saveAdditional(nbtTags, provider);
-        nbtTags.putIntArray(SerializationConstants.PROGRESS, Arrays.copyOf(progress, progress.length));
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        for (int i = 0; i < recipeCacheLookupMonitors.length; i++) {
+            recipeCacheLookupMonitors[i].saveAdditional(output.child(SerializationConstants.CACHE + i));
+        }
     }
 
     @Override
-    public void writeSustainedData(HolderLookup.Provider provider, CompoundTag data) {
-        super.writeSustainedData(provider, data);
-        data.putBoolean(SerializationConstants.SORTING, isSorting());
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (this.level instanceof ServerLevel serverLevel) {
+            popExperience(serverLevel, Vec3.atCenterOf(pos));
+        }
     }
 
     @Override
-    public void readSustainedData(HolderLookup.Provider provider, @NotNull CompoundTag data) {
-        super.readSustainedData(provider, data);
-        NBTUtils.setBooleanIfPresent(data, SerializationConstants.SORTING, value -> sorting = value);
+    public void popExperience(ServerLevel level, Vec3 position) {
+        // Combine total amount crafted
+        RecipeCacheLookupMonitor.popExperience(level, position, getAllRecipesUsed(true), hasXpContainment());
+    }
+
+    private Reference2IntMap<ResourceKey<Recipe<?>>> getAllRecipesUsed(boolean clearUsed) {
+        Reference2IntOpenHashMap<ResourceKey<Recipe<?>>> recipesUsed = new Reference2IntOpenHashMap<>();
+        for (FactoryRecipeCacheLookupMonitor<RECIPE> recipeCacheLookupMonitor : recipeCacheLookupMonitors) {
+            for (ObjectIterator<Entry<ResourceKey<Recipe<?>>>> iterator = Reference2IntMaps.fastIterator(recipeCacheLookupMonitor.getRecipesUsed()); iterator.hasNext();) {
+                Entry<ResourceKey<Recipe<?>>> entry = iterator.next();
+                recipesUsed.put(entry.getKey(), entry.getIntValue());
+            }
+            if (clearUsed) {
+                recipeCacheLookupMonitor.getRecipesUsed().clear();
+            }
+        }
+        return recipesUsed;
     }
 
     @Override
-    protected void collectImplicitComponents(@NotNull DataComponentMap.Builder builder) {
+    public void writeSustainedData(ValueOutput output) {
+        super.writeSustainedData(output);
+        output.putBoolean(SerializationConstants.SORTING, isSorting());
+    }
+
+    @Override
+    public void readSustainedData(ValueInput input) {
+        super.readSustainedData(input);
+        sorting = input.getBooleanOr(SerializationConstants.SORTING, DEFAULT_SORTING);
+    }
+
+    @Override
+    protected void collectImplicitComponents(Builder builder) {
         super.collectImplicitComponents(builder);
         builder.set(MekanismDataComponents.SORTING, isSorting());
     }
 
     @Override
-    protected void applyImplicitComponents(@NotNull BlockEntity.DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
-        sorting = input.getOrDefault(MekanismDataComponents.SORTING, sorting);
+        sorting = input.getOrDefault(MekanismDataComponents.SORTING, DEFAULT_SORTING);
     }
 
     @Override
-    public void recalculateUpgrades(Upgrade upgrade) {
-        ((IMixinMachineEnergyContainer) getEnergyContainer()).mekextras$extraRecalculateUpgrades(upgrade);
-        if (upgrade == Upgrade.SPEED) {
-            ticksRequired = MekanismUtils.getTicks(this, BASE_TICKS_REQUIRED);
-            operationsPerTick = MekanismUtils.getOperationsPerTick(this, BASE_TICKS_REQUIRED, upgradeMaxOperations);
-        } else if (upgrade == ExtraUpgrade.STACK) {
-            // 实际上一直是整数所以强制转化为int也不会损失什么
-            upgradeMaxOperations = (int) Math.pow(2, upgradeComponent.getUpgrades(ExtraUpgrade.STACK));
-            operationsPerTick = MekanismUtils.getOperationsPerTick(this, BASE_TICKS_REQUIRED, upgradeMaxOperations);
+    public void recalculateUpgrades(HolderGetter<Upgrade> upgrades, Holder<Upgrade> upgrade, int totalInstalled) {
+        if (upgrade.is(UpgradeIds.SPEED) || upgrade.is(ExtraUpgradeIds.STACK)) {
+            Holder<Upgrade> speed = upgrades.getOrThrow(UpgradeIds.SPEED);
+            int installedSpeed = getUpgrades(speed);
+            int installedStack = getUpgrades(upgrades.getOrThrow(ExtraUpgradeIds.STACK));
+            ticksRequired = UpgradeUtils.getTicks(BASE_TICKS_REQUIRED, speed, installedSpeed);
+            operationsPerTick = UpgradeUtils.getOperationsPerTick(BASE_TICKS_REQUIRED, 1 << installedStack, speed, installedSpeed);
+        } else if (upgrade.is(ExtraUpgradeIds.CREATIVE)) {
+            creative = totalInstalled > 0;
+        } else if (upgrade.is(UpgradeIds.XP_CONTAINMENT) && level instanceof ServerLevel serverLevel) {
+            for (FactoryRecipeCacheLookupMonitor<RECIPE> recipeCacheLookupMonitor : recipeCacheLookupMonitors) {
+                recipeCacheLookupMonitor.xpContainmentChanged(serverLevel, Vec3.atCenterOf(worldPosition), totalInstalled > 0);
+            }
         }
+        super.recalculateUpgrades(upgrades, upgrade, totalInstalled);
+        ((IMixinMachineEnergyContainer) energyContainer).mekextras$extraRecalculateUpgrades(upgrades, upgrade, totalInstalled);
     }
 
-    @NotNull
     @Override
-    public List<Component> getInfo(@NotNull Upgrade upgrade) {
-        List<Component> ret = UpgradeUtils.getMultScaledInfo(this, upgrade);
-        return ExtraUpgradeUtils.getExpScaledInfo(ret, this, upgrade);
+    public List<Component> getUpgradeWindowInfo(Holder<Upgrade> upgrade) {
+        return ExtraUpgradeUtils.getExpScaledInfo(super.getUpgradeWindowInfo(upgrade), this, upgrade);
     }
 
     @Override
@@ -472,48 +547,55 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         return false;
     }
 
-    public MachineEnergyContainer<TileEntityExtraFactory<?>> getEnergyContainer() {
+    public MachineEnergyContainer<TileEntityExtraFactory<?>> energyContainer() {
         return energyContainer;
     }
 
     @Override
     public void addContainerTrackers(MekanismContainer container) {
         super.addContainerTrackers(container);
-        container.trackArray(progress);
+        for (FactoryRecipeCacheLookupMonitor<RECIPE> recipeCacheLookupMonitor : recipeCacheLookupMonitors) {
+            container.track(recipeCacheLookupMonitor.operatingTicksAsSyncable());
+        }
         errorTracker.track(container);
         container.track(SyncableLong.create(this::getLastUsage, value -> lastUsage = value));
         container.track(SyncableBoolean.create(this::isSorting, value -> sorting = value));
         container.track(SyncableInt.create(this::getTicksRequired, value -> ticksRequired = value));
+        container.track(SyncableBoolean.create(this::hasXpContainment, value -> clientHasContainmentUpgrade = value));
     }
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(IUpgradeData upgradeData, Provider provider, TransactionContext transaction) {
         if (upgradeData instanceof MachineUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
+            energyContainer.copyContents(data.energyContainer, transaction);
             sorting = data.sorting;
-            energySlot.deserializeNBT(provider, data.energySlot.serializeNBT(provider));
-            System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
+            energySlot.copyContents(data.energySlot, transaction);
+            for (int i = 0; i < data.cacheLookupMonitors.length; i++) {
+                recipeCacheLookupMonitors[i].inheritSavedOperatingTicks(data.cacheLookupMonitors[i].getSavedOperatingTicks(i));
+            }
             for (int i = 0; i < data.inputSlots.size(); i++) {
-                // Copy the stack using NBT so that if it is not actually valid due to a reload we don't crash
-                inputSlots.get(i).deserializeNBT(provider, data.inputSlots.get(i).serializeNBT(provider));
+                inputSlots.get(i).copyContents(data.inputSlots.get(i), transaction);
             }
             for (int i = 0; i < data.outputSlots.size(); i++) {
-                outputSlots.get(i).setStack(data.outputSlots.get(i).getStack());
+                outputSlots.get(i).copyContents(data.outputSlots.get(i), transaction);
             }
-            for (ITileComponent component : getComponents()) {
-                component.read(data.components, provider);
+            try (ScopedCollector reporter = new ScopedCollector(problemPath(), Mekanism.logger)) {
+                ValueInput input = TagValueInput.create(reporter, provider, data.components);
+                for (ITileComponent component : getComponents()) {
+                    component.read(input);
+                }
             }
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
         } else {
-            super.parseUpgradeData(provider, upgradeData);
+            super.parseUpgradeData(upgradeData, provider, transaction);
         }
     }
 
     // Methods relating to IComputerTile
     protected void validateValidProcess(int process) throws ComputerException {
-        if (process < 0 || process >= progress.length) {
-            throw new ComputerException("Process: '%d' is out of bounds, as this factory only has '%d' processes (zero indexed).", process, progress.length);
+        if (process < 0 || process >= recipeCacheLookupMonitors.length) {
+            throw new ComputerException("Process: '%d' is out of bounds, as this factory only has '%d' processes (zero indexed).", process, recipeCacheLookupMonitors.length);
         }
     }
 
@@ -532,42 +614,41 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         return getProgress(process);
     }
 
-    @ComputerMethod
-    ItemStack getInput(int process) throws ComputerException {
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getInput", docPlaceholder = "input slot")
+    IInventorySlot getInputSlot(int process) throws ComputerException {
         validateValidProcess(process);
-        return processInfoSlots[process].inputSlot().getStack();
+        return processInfoSlots[process].inputSlot();
     }
 
-    @ComputerMethod
-    ItemStack getOutput(int process) throws ComputerException {
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getOutput", docPlaceholder = "output slot")
+    IInventorySlot getOutputSlot(int process) throws ComputerException {
         validateValidProcess(process);
-        return processInfoSlots[process].outputSlot().getStack();
+        return processInfoSlots[process].outputSlot();
     }
     // End methods IComputerTile
 
     private void sortInventory() {
-        Map<ItemStack, RecipeProcessInfo<RECIPE>> processes = ItemStackMap.createTypeAndTagMap();
+        Map<ItemResource, RecipeProcessInfo<ItemResource, RECIPE>> processes = new HashMap<>();
         List<ProcessInfo> emptyProcesses = new ArrayList<>();
         for (ProcessInfo processInfo : processInfoSlots) {
             IInventorySlot inputSlot = processInfo.inputSlot();
             if (inputSlot.isEmpty()) {
                 emptyProcesses.add(processInfo);
             } else {
-                ItemStack inputStack = inputSlot.getStack();
-                RecipeProcessInfo<RECIPE> recipeProcessInfo = processes.computeIfAbsent(inputStack, i -> new RecipeProcessInfo<>());
+                ItemResource inputType = inputSlot.resource();
+                RecipeProcessInfo<ItemResource, RECIPE> recipeProcessInfo = processes.computeIfAbsent(inputType, RecipeProcessInfo::new);
                 recipeProcessInfo.processes.add(processInfo);
-                recipeProcessInfo.totalCount += inputStack.getCount();
-                if (recipeProcessInfo.lazyMinPerSlot == null && !CommonWorldTickHandler.flushTagAndRecipeCaches) {
+                recipeProcessInfo.totalCount += inputSlot.amountAsLong();
+                if (recipeProcessInfo.lazyMinPerSlot == null && !Mekanism.worldTickHandler.flushTagAndRecipeCaches) {
                     // If we don't have a lazily initialized min per slot calculation set for it yet
                     // and our cache is not invalid/out of date due to a reload
                     CachedRecipe<RECIPE> cachedRecipe = getCachedRecipe(processInfo.process());
-                    if (isCachedRecipeValid(cachedRecipe, inputStack)) {
-                        recipeProcessInfo.item = inputStack;
+                    if (isCachedRecipeValid(cachedRecipe, inputType)) {
                         recipeProcessInfo.recipe = cachedRecipe.getRecipe();
                         // And our current process has a cached recipe then set the lazily initialized per slot value
                         // Note: If something goes wrong, and we end up with zero as how much we need as an input
                         // we just bump the value up to one to make sure we properly handle it
-                        recipeProcessInfo.lazyMinPerSlot = (info, factory) -> factory.getNeededInput(info.recipe, (ItemStack) info.item);
+                        recipeProcessInfo.lazyMinPerSlot = (info, factory) -> info.recipe == null ? 1 : factory.getNeededInput(info.recipe, info.item);
                     }
                 }
             }
@@ -576,44 +657,40 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
             // If all input slots are empty, just exit
             return;
         }
-        for (Entry<ItemStack, RecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
-            RecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
+        Collection<RecipeProcessInfo<ItemResource, RECIPE>> processInfos = processes.values();
+        for (RecipeProcessInfo<ItemResource, RECIPE> recipeProcessInfo : processInfos) {
             if (recipeProcessInfo.lazyMinPerSlot == null) {
-                recipeProcessInfo.item = entry.getKey();
                 // If we don't have a lazy initializer for our minPerSlot setup, that means that there is
-                // no valid cached recipe for any of the slots of this type currently, so we want to try and
-                // get the recipe we will have for the first slot, once we end up with more items in the stack
+                // no valid cached recipe for any of the slots of this type currently; so we want to try and
+                // get the recipe we will have for the first slot that has the given item type, once we end up with more
+                // items in the stack.
                 recipeProcessInfo.lazyMinPerSlot = (info, factory) -> {
                     // Note: We put all of this logic in the lazy init, so that we don't actually call any of this
                     // until it is needed. That way if we have no empty slots and all our input slots are filled
                     // we don't do any extra processing here, and can properly short circuit
-                    ItemStack item = (ItemStack) info.item;
                     ProcessInfo processInfo = info.processes.getFirst();
-                    ItemStack largerInput = item.copyWithCount(Math.min(processInfo.inputSlot().getLimit(item), info.totalCount));
                     // Try getting a recipe for our input with a larger size, and update the cache if we find one
-                    info.recipe = factory.getRecipeForInput(processInfo.process(), largerInput, processInfo.outputSlot(), processInfo.secondaryOutputSlot(), true);
-                    if (info.recipe != null) {
-                        return factory.getNeededInput(info.recipe, largerInput);
-                    }
-                    return 1;
+                    // Note: We skip looking at the cache, as we know we already tried to see if the cache was valid
+                    // before we ended up in this if branch
+                    info.recipe = factory.getRecipeForInput(processInfo.process(), info.item, processInfo.outputSlot(), processInfo.secondaryOutputSlot(), true, true);
+                    return info.recipe == null ? 1 : factory.getNeededInput(info.recipe, info.item);
                 };
             }
         }
         if (!emptyProcesses.isEmpty()) {
             // If we have any empty slots, we need to factor them in as valid slots for items to transferred to
-            addEmptySlotsAsTargets(processes, emptyProcesses);
+            addEmptySlotsAsTargets(processInfos, emptyProcesses);
             // Note: Any remaining empty slots are "ignored" as we don't have any
             // spare items to distribute to them
         }
         // Distribute items among the slots
-        distributeItems(processes);
+        distributeItems(processInfos);
     }
 
-    private void addEmptySlotsAsTargets(Map<ItemStack, RecipeProcessInfo<RECIPE>> processes, List<ProcessInfo> emptyProcesses) {
-        for (Entry<ItemStack, RecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
-            RecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
-            int minPerSlot = recipeProcessInfo.getMinPerSlot(this);
-            int maxSlots = recipeProcessInfo.totalCount / minPerSlot;
+    private void addEmptySlotsAsTargets(Collection<RecipeProcessInfo<ItemResource, RECIPE>> processes, List<ProcessInfo> emptyProcesses) {
+        for (RecipeProcessInfo<ItemResource, RECIPE> recipeProcessInfo : processes) {
+            long minPerSlot = recipeProcessInfo.getMinPerSlot(this);
+            long maxSlots = recipeProcessInfo.totalCount / minPerSlot;
             if (maxSlots <= 1) {
                 // If we don't have enough to even fill the input for a slot for a single recipe; skip
                 continue;
@@ -624,26 +701,22 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
                 // If we don't have enough extra to fill another slot skip
                 continue;
             }
-            // Note: This is some arbitrary input stack one of the stacks contained
-            ItemStack sourceStack = entry.getKey();
-            int emptyToAdd = maxSlots - processCount;
+            long emptyToAdd = maxSlots - processCount;
             int added = 0;
-            List<ProcessInfo> toRemove = new ArrayList<>();
-            for (ProcessInfo emptyProcess : emptyProcesses) {
-                if (inputProducesOutput(emptyProcess.process(), sourceStack, emptyProcess.outputSlot(), emptyProcess.secondaryOutputSlot(), true)) {
+            for (Iterator<ProcessInfo> iter = emptyProcesses.iterator(); iter.hasNext();) {
+                ProcessInfo emptyProcess = iter.next();
+                if (inputProducesOutput(emptyProcess.process(), recipeProcessInfo.item, emptyProcess.outputSlot(), emptyProcess.secondaryOutputSlot(), true)) {
                     // If the input is valid for the stuff in the empty process' output slot
                     // then add our empty process to our recipeProcessInfo, and mark
                     // the empty process as accounted for
                     recipeProcessInfo.processes.add(emptyProcess);
-                    toRemove.add(emptyProcess);
-                    added++;
-                    if (added >= emptyToAdd) {
+                    iter.remove();
+                    if (++added >= emptyToAdd) {
                         // If we added as many as we could based on how much input we have; exit
                         break;
                     }
                 }
             }
-            emptyProcesses.removeAll(toRemove);
             if (emptyProcesses.isEmpty()) {
                 // We accounted for all our empty processes, stop looking at inputs
                 // for purposes of distributing empty slots among them
@@ -652,25 +725,25 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         }
     }
 
-    private void distributeItems(Map<ItemStack, RecipeProcessInfo<RECIPE>> processes) {
-        for (Entry<ItemStack, RecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
-            RecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
+    private void distributeItems(Collection<RecipeProcessInfo<ItemResource, RECIPE>> processes) {
+        for (RecipeProcessInfo<ItemResource, RECIPE> recipeProcessInfo : processes) {
             int processCount = recipeProcessInfo.processes.size();
             if (processCount == 1) {
                 // If there is only one process with the item in it; short-circuit, no balancing is needed
                 continue;
             }
-            ItemStack item = entry.getKey();
-            int maxStackSize = recipeProcessInfo.processes.getFirst().inputSlot().getLimit(item);
-            int numberPerSlot = recipeProcessInfo.totalCount / processCount;
+            // Note: This isn't based on any limits the slot may have (but we currently don't have any reduced ones
+            // here, so it doesn't matter)
+            int maxStackSize = recipeProcessInfo.item.getMaxStackSize();
+            long numberPerSlot = recipeProcessInfo.totalCount / processCount;
             if (numberPerSlot == maxStackSize) {
                 // If all the slots are already maxed out; short-circuit, no balancing is needed
                 continue;
             }
-            int remainder = recipeProcessInfo.totalCount % processCount;
-            int minPerSlot = recipeProcessInfo.getMinPerSlot(this);
+            long remainder = recipeProcessInfo.totalCount % processCount;
+            long minPerSlot = recipeProcessInfo.getMinPerSlot(this);
             if (minPerSlot > 1) {
-                int perSlotRemainder = numberPerSlot % minPerSlot;
+                long perSlotRemainder = numberPerSlot % minPerSlot;
                 if (perSlotRemainder > 0) {
                     // Reduce the number we distribute per slot by what our excess
                     // is if we are trying to balance it by the size of the input
@@ -686,23 +759,22 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
                     // slot while we still have a remainder, will make sure
                 }
                 if (numberPerSlot + minPerSlot > maxStackSize) {
-                    // If adding how much we want per slot would cause the slot to overflow
-                    // we reduce how much we set per slot to how much there is room for
-                    // Note: we can do this safely because while our remainder may be
-                    // processCount * minPerSlot - 1 (as shown above), if we are in
-                    // this if statement, that means that we really have at most:
-                    // processCount * maxStackSize - 1 items being distributed and
+                    // If adding how much we want per slot would cause the slot to overflow we reduce how much we set
+                    // per slot to how much there is room for
+                    // Note: we can do this safely because while our remainder may be processCount * minPerSlot - 1 (as
+                    // shown above), if we are in
+                    // this if statement, that means that we really have at most: processCount * maxStackSize - 1 items
+                    // being distributed and
                     // have: processCount * numberPerSlot + remainder
-                    // which means that our remainder is actually at most:
-                    // processCount * (maxStackSize - numberPerSlot) - 1
+                    // which means that our remainder is actually at most: processCount * (maxStackSize - numberPerSlot)
+                    // - 1
                     // so we can safely set our per slot distribution to maxStackSize - numberPerSlot
                     minPerSlot = maxStackSize - numberPerSlot;
                 }
             }
-            for (int i = 0; i < processCount; i++) {
-                ProcessInfo processInfo = recipeProcessInfo.processes.get(i);
-                ExtraFactoryInputInventorySlot inputSlot = processInfo.inputSlot();
-                int sizeForSlot = numberPerSlot;
+            for (ProcessInfo processInfo : recipeProcessInfo.processes) {
+                IInventorySlot inputSlot = processInfo.inputSlot();
+                long sizeForSlot = numberPerSlot;
                 if (remainder > 0) {
                     // If we have a remainder, factor it into our slots
                     if (remainder > minPerSlot) {
@@ -720,55 +792,35 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
                         remainder = 0;
                     }
                 }
-                if (inputSlot.isEmpty()) {
-                    // Note: sizeForSlot should never be zero here as we would not have added
-                    // the empty slot to this item's distribution grouping if it would not
-                    // end up getting any items; check it just in case though before creating
-                    // a stack for the slot and setting it
-                    if (sizeForSlot > 0) {
-                        // Note: We use setStackUnchecked here, as there is a very small chance that
-                        // the stack is not actually valid for the slot because of a reload causing
-                        // recipes to change. If this is the case, then we want to properly not crash,
-                        // but we would rather not add any extra overhead about revalidating the item
-                        // each time as it can get somewhat expensive.
-                        inputSlot.setStackUnchecked(item.copyWithCount(sizeForSlot));
-                    }
-                } else {
-                    // Slot is not currently empty
-                    if (sizeForSlot == 0) {
-                        // If the amount of the item we want to set it to is zero (all got used by earlier stacks, which
-                        // might
-                        // happen if the recipe requires a stacked input (minPerSlot > 1)), then we need to set the slot
-                        // to empty
-                        inputSlot.setEmpty();
-                    } else if (inputSlot.getCount() != sizeForSlot) {
-                        // Otherwise, if our slot doesn't already contain the amount we want it to,
-                        // we need to adjust how much is stored in it, and log an error if it changed
-                        // by a different amount then we expected
-                        // Note: We use setStackSize here rather than setStack to avoid an unnecessary stack copy call
-                        // as copying item stacks can sometimes be rather expensive in a heavily modded environment
-                        MekanismUtils.logMismatchedStackSize(sizeForSlot, inputSlot.setStackSize(sizeForSlot, Action.EXECUTE));
-                    }
-                }
+                // Set the slot to the desired amount of the input item. This handles all the cases that previously were
+                // individually covered:
+                // - input slot is empty (empty process info), and we have some number we need to insert into it
+                // - input slot is not empty, but should be as we moved all the items out of it
+                // - input slot is not empty, but should have a different number of items than we have stored for it
+                inputSlot.setContents(recipeProcessInfo.item, sizeForSlot, null);
             }
         }
     }
 
-    public record ProcessInfo(int process, @NotNull ExtraFactoryInputInventorySlot inputSlot,
-                              @NotNull IInventorySlot outputSlot,
+    public record ProcessInfo(int process, ExtraFactoryInputInventorySlot inputSlot, IInventorySlot outputSlot,
                               @Nullable IInventorySlot secondaryOutputSlot) {}
 
-    private static class RecipeProcessInfo<RECIPE extends MekanismRecipe<?>> {
+    private static class RecipeProcessInfo<ITEM, RECIPE extends MekanismRecipe<?, ?, ?>> {
 
         private final List<ProcessInfo> processes = new ArrayList<>();
+        private final ITEM item;
         @Nullable
-        private ToIntBiFunction<RecipeProcessInfo<RECIPE>, TileEntityExtraFactory<RECIPE>> lazyMinPerSlot;
-        private Object item;
+        private ToIntBiFunction<RecipeProcessInfo<ITEM, RECIPE>, TileEntityExtraFactory<RECIPE>> lazyMinPerSlot;
+        @Nullable
         private RECIPE recipe;
-        private int minPerSlot = 1;
-        private int totalCount;
+        private long minPerSlot = 1;
+        private long totalCount;
 
-        public int getMinPerSlot(TileEntityExtraFactory<RECIPE> factory) {
+        public RecipeProcessInfo(ITEM item) {
+            this.item = item;
+        }
+
+        public long getMinPerSlot(TileEntityExtraFactory<RECIPE> factory) {
             if (lazyMinPerSlot != null) {
                 // Get the value lazily
                 minPerSlot = Math.max(1, lazyMinPerSlot.applyAsInt(this, factory));
@@ -783,7 +835,6 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
         private final List<RecipeError> errorTypes;
         private final IntSet globalTypes;
 
-        // TODO: See if we can get it so we only have to sync a single version of global types?
         private final boolean[][] trackedErrors;
         private final int processes;
 
@@ -834,7 +885,7 @@ public abstract class TileEntityExtraFactory<RECIPE extends MekanismRecipe<?>> e
                 }
             }
             // Something went wrong
-            return () -> false;
+            return ConstantPredicates.ALWAYS_FALSE;
         }
     }
 }

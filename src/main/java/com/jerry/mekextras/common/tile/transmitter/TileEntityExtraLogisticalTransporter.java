@@ -4,18 +4,14 @@ import com.jerry.mekextras.api.tier.AdvancedTier;
 import com.jerry.mekextras.common.content.network.transmitter.ExtraLogisticalTransporter;
 import com.jerry.mekextras.common.registries.ExtraBlocks;
 
-import mekanism.client.model.data.TransmitterModelData;
 import mekanism.common.block.states.BlockStateHelper;
-import mekanism.common.block.states.TransmitterType;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jetbrains.annotations.NotNull;
-
-public class TileEntityExtraLogisticalTransporter extends TileEntityExtraLogisticalTransporterBase {
+public class TileEntityExtraLogisticalTransporter extends TileEntityExtraLogisticalTransporterBase implements TileEntityExtraTransmitter {
 
     public TileEntityExtraLogisticalTransporter(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
         super(blockProvider, pos, state);
@@ -32,19 +28,7 @@ public class TileEntityExtraLogisticalTransporter extends TileEntityExtraLogisti
     }
 
     @Override
-    public TransmitterType getTransmitterType() {
-        return TransmitterType.LOGISTICAL_TRANSPORTER;
-    }
-
-    @Override
-    protected void updateModelData(TransmitterModelData modelData) {
-        super.updateModelData(modelData);
-        modelData.setHasColor(getTransmitter().getColor() != null);
-    }
-
-    @NotNull
-    @Override
-    protected BlockState upgradeResult(@NotNull BlockState current, @NotNull AdvancedTier tier) {
+    public BlockState upgradeResult(BlockState current, AdvancedTier tier) {
         return BlockStateHelper.copyStateData(current, switch (tier) {
             case ABSOLUTE -> ExtraBlocks.ABSOLUTE_LOGISTICAL_TRANSPORTER;
             case SUPREME -> ExtraBlocks.SUPREME_LOGISTICAL_TRANSPORTER;

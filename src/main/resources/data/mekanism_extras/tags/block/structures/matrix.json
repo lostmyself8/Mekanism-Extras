@@ -1,0 +1,8 @@
+{
+  "values": [
+    "mekanism_extras:reinforced_induction_casing",
+    "mekanism_extras:reinforced_induction_port",
+    "#mekanism_extras:induction_cells",
+    "#mekanism_extras:induction_providers"
+  ]
+}

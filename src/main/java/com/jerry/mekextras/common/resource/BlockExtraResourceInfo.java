@@ -1,8 +1,10 @@
 package com.jerry.mekextras.common.resource;
 
 import mekanism.common.resource.IResource;
+import mekanism.common.resource.ResourceType;
 
-import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -39,7 +41,7 @@ public enum BlockExtraResourceInfo implements IResource {
     }
 
     BlockExtraResourceInfo(String registrySuffix, float hardness, float resistance, MapColor mapColor, @Nullable NoteBlockInstrument instrument, int burnTime, int lightValue) {
-        this(registrySuffix, hardness, resistance, mapColor, instrument, burnTime, lightValue, true, false, PushReaction.NORMAL);
+        this(registrySuffix, hardness, resistance, mapColor, instrument, burnTime, lightValue, true, false, PushReaction.PUSH_PULL);
     }
 
     BlockExtraResourceInfo(String registrySuffix, float hardness, float resistance, MapColor mapColor, @Nullable NoteBlockInstrument instrument, int burnTime, int lightValue,
@@ -77,10 +79,15 @@ public enum BlockExtraResourceInfo implements IResource {
         return mapColor;
     }
 
-    public BlockBehaviour.Properties modifyProperties(BlockBehaviour.Properties properties) {
+    @Override
+    public Item.Properties modifyProperties(Item.Properties properties, @Nullable ResourceType resourceType) {
+        return burnsInFire ? properties : properties.fireResistant();
+    }
+
+    public Properties modifyProperties(Properties properties) {
         if (instrument != null) {
             properties.instrument(instrument);
         }
-        return properties.mapColor(mapColor).strength(hardness, resistance).lightLevel(state -> lightValue).pushReaction(pushReaction);
+        return properties.requiresCorrectToolForDrops().mapColor(mapColor).strength(hardness, resistance).lightLevel(state -> lightValue).pushReaction(pushReaction);
     }
 }

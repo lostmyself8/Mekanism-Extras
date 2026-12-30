@@ -2,17 +2,16 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
       "entries": [
         {
           "type": "minecraft:item",
-          "functions": [
+          "modifier": [
             {
-              "function": "minecraft:copy_name",
+              "type": "minecraft:copy_name",
               "source": "block_entity"
             },
             {
-              "function": "minecraft:copy_components",
+              "type": "minecraft:copy_components",
               "include": [
                 "mekanism:dump_mode",
                 "mekanism:ejector",
@@ -21,10 +20,7 @@
                 "mekanism:security",
                 "mekanism:side_config",
                 "mekanism:items",
-                "mekanism:gases",
-                "mekanism:infuse_types",
-                "mekanism:pigments",
-                "mekanism:slurries"
+                "mekanism:chemicals"
               ],
               "source": "block_entity"
             }
@@ -33,7 +29,7 @@
         }
       ],
       "name": "main",
-      "rolls": 1.0
+      "rolls": 1
     }
   ],
   "random_sequence": "mekanism_extras:blocks/supreme_chemical_tank"

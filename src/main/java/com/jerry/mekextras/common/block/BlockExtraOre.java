@@ -1,31 +1,21 @@
 package com.jerry.mekextras.common.block;
 
-import mekanism.api.text.ILangEntry;
-import mekanism.common.block.interfaces.IHasDescription;
+import com.jerry.mekextras.MekanismExtras;
 
-import net.minecraft.world.level.block.Block;
+import mekanism.common.block.BlockOre;
+import mekanism.common.resource.ore.OreType;
 
-import org.jetbrains.annotations.NotNull;
+public class BlockExtraOre extends BlockOre {
 
-public class BlockExtraOre extends Block implements IHasDescription {
+    private final String description;
 
-    private String descriptionTranslationKey;
-
-    public BlockExtraOre(Properties properties) {
-        super(properties);
-    }
-
-    @NotNull
-    public String getDescriptionTranslationKey() {
-        if (descriptionTranslationKey == null) {
-            // descriptionTranslationKey = Util.makeDescriptionId("description",
-            // MekanismExtras.rl(ore.getResource().getRegistrySuffix() + "_ore"));
-        }
-        return descriptionTranslationKey;
+    public BlockExtraOre(OreType ore, Properties properties) {
+        super(ore, properties);
+        description = MekanismExtras.rl(ore.getResource().getRegistrySuffix() + "_ore").toLanguageKey("description");
     }
 
     @Override
-    public @NotNull ILangEntry getDescription() {
-        return this::getDescriptionTranslationKey;
+    public String getDescription() {
+        return description;
     }
 }

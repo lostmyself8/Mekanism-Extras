@@ -2,7 +2,6 @@ package com.jerry.mekextras.client.recipe_viewer.jei;
 
 import com.jerry.mekextras.common.integration.mekmm.registries.ExtraMoreMachineBlocks;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.client.recipe_viewer.jei.MekanismJEI;
 import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
@@ -34,7 +33,7 @@ public class ExtraMMCatalystRegistryHelper {
             if (item instanceof BlockItem blockItem) {
                 MoreMachineAttributeFactoryType factoryType = Attribute.get(blockItem.getBlock(), MoreMachineAttributeFactoryType.class);
                 if (factoryType != null) {
-                    for (ExtraFactoryTier tier : ExtraEnumUtils.EXTRA_FACTORY_TIERS) {
+                    for (ExtraFactoryTier tier : ExtraFactoryTier.VALUES) {
                         registry.addRecipeCatalyst(ExtraMoreMachineBlocks.getExtraMoreMachineFactory(tier, factoryType.getMoreMachineFactoryType()), recipeType);
                     }
                 }

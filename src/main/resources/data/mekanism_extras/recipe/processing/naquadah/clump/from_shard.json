@@ -2,11 +2,13 @@
   "type": "mekanism:purifying",
   "chemical_input": {
     "amount": 1,
-    "chemical": "mekanism:oxygen"
+    "ingredient": "mekanism:oxygen"
   },
+  "experience": 0.3,
+  "group": "mekanism_extras:clump_naquadah",
   "item_input": {
     "count": 1,
-    "tag": "c:shards/naquadah"
+    "ingredient": "#mekanism:shards/naquadah"
   },
   "output": {
     "count": 1,

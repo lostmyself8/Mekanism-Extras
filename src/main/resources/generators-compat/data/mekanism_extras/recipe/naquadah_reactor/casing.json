@@ -1,0 +1,17 @@
+{
+  "type": "mekanism:nucleosynthesizing",
+  "duration": 3000,
+  "chemical_input": {
+    "amount": 1,
+    "ingredient": "mekanism:antimatter"
+  },
+  "experience": 0.9,
+  "item_input": {
+    "count": 1,
+    "ingredient": "#c:storage_blocks/lead"
+  },
+  "output": {
+    "id": "mekanism_extras:naquadah_reactor_casing"
+  },
+  "per_tick_usage": false
+}

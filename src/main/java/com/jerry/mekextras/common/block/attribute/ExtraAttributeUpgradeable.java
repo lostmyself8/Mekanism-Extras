@@ -7,8 +7,6 @@ import mekanism.common.registration.impl.BlockRegistryObject;
 
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.function.Supplier;
 
 public class ExtraAttributeUpgradeable implements ExtraAttribute {
@@ -19,8 +17,7 @@ public class ExtraAttributeUpgradeable implements ExtraAttribute {
         this.upgradeBlock = upgradeBlock;
     }
 
-    @NotNull
-    public BlockState upgradeResult(@NotNull BlockState current, @NotNull AdvancedTier tier) {
+    public BlockState upgradeResult(BlockState current, AdvancedTier tier) {
         return BlockStateHelper.copyStateData(current, upgradeBlock.get());
     }
 }

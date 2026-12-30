@@ -1,124 +1,101 @@
 package com.jerry.mekextras.common.attachments.containers.item;
 
 import com.jerry.mekextras.common.inventory.slot.ExtraBinInventorySlot;
-import com.jerry.mekextras.common.item.block.ItemBlockExtraBin;
-import com.jerry.mekextras.common.tier.BTier;
+import com.jerry.mekextras.common.registries.ExtraDataComponents;
+import com.jerry.mekextras.common.tier.ExtraBinTier;
 
-import mekanism.api.Action;
 import mekanism.api.AutomationType;
 import mekanism.api.SerializationConstants;
-import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.functions.ConstantPredicates;
-import mekanism.common.attachments.LockData;
-import mekanism.common.attachments.containers.ContainerType;
-import mekanism.common.attachments.containers.item.AttachedItems;
-import mekanism.common.attachments.containers.item.ComponentBackedInventorySlot;
+import mekanism.api.resource.IResourceContainer;
+import mekanism.api.resource.ResourceContainerWrapper;
+import mekanism.common.component.LockData;
+import mekanism.common.component.containers.item.ComponentBackedInventorySlot;
+import mekanism.common.component.containers.resource.AttachedResources;
 import mekanism.common.registries.MekanismDataComponents;
-import mekanism.common.util.NBTUtils;
+import mekanism.common.util.ItemAccessUtils;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Range;
+import org.jspecify.annotations.Nullable;
 
-@NothingNullByDefault
+import java.util.Objects;
+
 public class ExtraComponentBackedBinInventorySlot extends ComponentBackedInventorySlot {
 
-    private final boolean isCreative;
-
-    public static ExtraComponentBackedBinInventorySlot create(ContainerType<?, ?, ?> ignored, ItemStack attachedTo, int tankIndex) {
-        if (!(attachedTo.getItem() instanceof ItemBlockExtraBin item)) {
-            throw new IllegalStateException("Attached to should always be a bin item");
-        }
-        return new ExtraComponentBackedBinInventorySlot(attachedTo, tankIndex, item.getAdvancedTier());
+    public static ExtraComponentBackedBinInventorySlot create(ItemAccess attachedAccess, int tankIndex) {
+        ExtraBinTier tier = attachedAccess.getResource().get(ExtraDataComponents.BIN_TIER);
+        Objects.requireNonNull(tier, "Attached to should always have a bin tier defined");
+        return new ExtraComponentBackedBinInventorySlot(attachedAccess, tankIndex, tier);
     }
 
-    private ExtraComponentBackedBinInventorySlot(ItemStack attachedTo, int slotIndex, BTier tier) {
-        super(attachedTo, slotIndex, ConstantPredicates.alwaysTrueBi(), ConstantPredicates.alwaysTrueBi(), ExtraBinInventorySlot.validator);
-        isCreative = false;
+    private ExtraComponentBackedBinInventorySlot(ItemAccess attachedAccess, int slotIndex, ExtraBinTier tier) {
+        super(attachedAccess, slotIndex, ConstantPredicates.alwaysTrueBi(), ConstantPredicates.alwaysTrueBi(), ExtraBinInventorySlot.validator, false, tier::getCapacity);
     }
 
     @Override
-    public @NotNull ItemStack insertItem(@NotNull AttachedItems attachedItems, ItemStack current, @NotNull ItemStack stack, @NotNull Action action, @NotNull AutomationType automationType) {
-        if (current.isEmpty()) {
-            ItemStack lockStack = getLockStack();
-            if (!lockStack.isEmpty() && !ItemStack.isSameItemSameComponents(lockStack, stack)) {
+    @Range(from = 0, to = Integer.MAX_VALUE)
+    protected int insert(AttachedResources<ItemResource> attached, ItemResource currentType, @Range(from = 0, to = Long.MAX_VALUE) long currentAmount, long capacity,
+                         ItemResource resource, @Range(from = 0, to = Integer.MAX_VALUE) int amount, TransactionContext transaction, AutomationType automationType) {
+        if (currentType.isEmpty()) {
+            ItemResource lockType = getLockType();
+            if (!lockType.isEmpty() && !resource.equals(lockType)) {
                 // When locked, we need to make sure the correct item type is being inserted
-                return stack;
-            } else if (isCreative && action.execute() && automationType != AutomationType.EXTERNAL) {
-                // If a player manually inserts into a creative bin, that is empty we need to allow setting the type,
-                // Note: We check that it is not external insertion because an empty creative bin acts as a "void" for
-                // automation
-                ItemStack simulatedRemainder = super.insertItem(attachedItems, current, stack, Action.SIMULATE, automationType);
-                if (simulatedRemainder.isEmpty()) {
-                    // If we are able to insert it then set perform the action of setting it to full
-                    setContents(attachedItems, stack.copyWithCount(getLimit(stack)));
-                }
-                return simulatedRemainder;
+                return 0;
             }
         }
-        return super.insertItem(attachedItems, current, stack, action.combine(!isCreative), automationType);
+        return super.insert(attached, currentType, currentAmount, capacity, resource, amount, transaction, automationType);
     }
 
-    @Override
-    public @NotNull ItemStack extractItem(int amount, Action action, @NotNull AutomationType automationType) {
-        return super.extractItem(amount, action.combine(!isCreative), automationType);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * Note: We are only patching {@link #setStackSize(AttachedItems, ItemStack, int, Action)}, as both
-     * {@link #growStack(int, Action)} and
-     * {@link #shrinkStack(int, Action)} are wrapped through this method.
-     */
-    @Override
-    protected int setStackSize(@NotNull AttachedItems attachedItems, @NotNull ItemStack current, int amount, Action action) {
-        return super.setStackSize(attachedItems, current, amount, action.combine(!isCreative));
-    }
-
-    /**
-     * @see ExtraBinInventorySlot#getBottomStack()
-     */
-    public ItemStack getBottomStack() {
-        ItemStack current = getStack();
-        if (current.isEmpty()) {
-            return ItemStack.EMPTY;
+    private boolean setLockType(ItemResource lockType, @Nullable TransactionContext transaction) {
+        // Note: The attached access should handle snapshotting the backing stack
+        // If anything changed in the item access, that means it was able to perform the transfer, so return that things
+        // changed from the call to setContents
+        ItemResource resource = attachedAccess.getResource();
+        if (resource.isEmpty()) {
+            // If the backing item has become empty, just exit and return that we couldn't set the contents
+            return false;
         }
-        return current.copyWithCount(Math.min(current.getCount(), current.getMaxStackSize()));
+        if (lockType.isEmpty()) {
+            return ItemAccessUtils.exchange(attachedAccess, resource.without(MekanismDataComponents.LOCK), transaction);
+        }
+        return ItemAccessUtils.exchange(attachedAccess, resource.with(MekanismDataComponents.LOCK, LockData.create(lockType)), transaction);
     }
 
-    /**
-     * For use by upgrade recipes
-     *
-     * @see ExtraBinInventorySlot#setLockStack(ItemStack)
-     */
-    public void setLockStack(@NotNull ItemStack stack) {
-        if (stack.isEmpty()) {
-            attachedTo.remove(MekanismDataComponents.LOCK);
-        } else {
-            attachedTo.set(MekanismDataComponents.LOCK, new LockData(stack.copyWithCount(1)));
+    public ItemResource getLockType() {
+        return attachedAccess.getResource().getOrDefault(MekanismDataComponents.LOCK, LockData.EMPTY).lock();
+    }
+
+    @Override
+    public void copyContents(IResourceContainer<ItemResource> other, @Nullable TransactionContext transaction) {
+        if (other instanceof ResourceContainerWrapper<ItemResource, ?> wrapper) {
+            other = wrapper.getInternal();
+        }
+        super.copyContents(other, transaction);
+        if (other instanceof ExtraComponentBackedBinInventorySlot otherSlot) {
+            setLockType(otherSlot.getLockType(), transaction);
+        } else if (other instanceof ExtraBinInventorySlot otherSlot) {
+            setLockType(otherSlot.getLockType(), transaction);
         }
     }
 
-    public ItemStack getLockStack() {
-        return attachedTo.getOrDefault(MekanismDataComponents.LOCK, LockData.EMPTY).lock();
-    }
-
     @Override
-    public @NotNull CompoundTag serializeNBT(HolderLookup.@NotNull Provider provider) {
-        CompoundTag nbt = super.serializeNBT(provider);
-        ItemStack lockStack = getLockStack();
-        if (!lockStack.isEmpty()) {
-            nbt.put(SerializationConstants.LOCK_STACK, lockStack.save(provider));
+    public void serialize(ValueOutput output) {
+        super.serialize(output);
+        ItemResource lockType = getLockType();
+        if (!lockType.isEmpty()) {
+            output.store(SerializationConstants.LOCK_TYPE, ItemResource.CODEC, lockType);
         }
-        return nbt;
     }
 
     @Override
-    public void deserializeNBT(HolderLookup.@NotNull Provider provider, @NotNull CompoundTag nbt) {
-        NBTUtils.setItemStackOrEmpty(provider, nbt, SerializationConstants.LOCK_STACK, this::setLockStack);
-        super.deserializeNBT(provider, nbt);
+    public void deserialize(ValueInput input) {
+        setLockType(input.read(SerializationConstants.LOCK_TYPE, ItemResource.CODEC).orElse(ItemResource.EMPTY), null);
+        super.deserialize(input);
     }
 }

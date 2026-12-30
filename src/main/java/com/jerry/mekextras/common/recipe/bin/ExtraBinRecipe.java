@@ -1,33 +1,23 @@
 package com.jerry.mekextras.common.recipe.bin;
 
 import com.jerry.mekextras.common.attachments.containers.item.ExtraComponentBackedBinInventorySlot;
-import com.jerry.mekextras.common.inventory.slot.ExtraBinInventorySlot;
+import com.jerry.mekextras.common.item.block.ItemBlockExtraBin;
 
-import mekanism.api.annotations.NothingNullByDefault;
+import mekanism.common.component.containers.type.ContainerType;
 
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CustomRecipe;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 // Note: We don't bother checking anywhere to ensure the bin's item stack size is one, as we only allow bins
 // to be in stacks of one anyway. If this changes at some point, then we will need to adjust this recipe
-@NothingNullByDefault
 public abstract class ExtraBinRecipe extends CustomRecipe {
 
-    protected ExtraBinRecipe(CraftingBookCategory category) {
-        super(category);
-    }
-
-    protected static ExtraComponentBackedBinInventorySlot convertToSlot(ItemStack binStack) {
-        ExtraComponentBackedBinInventorySlot slot = ExtraBinInventorySlot.getForStack(binStack);
-        if (slot == null) {
-            throw new IllegalStateException("Expected bin stack to have an inventory");
+    protected static ExtraComponentBackedBinInventorySlot convertToSlot(ItemAccess binAccess) {
+        ItemResource resource = binAccess.getResource();
+        if (!resource.isEmpty() && resource.getItem() instanceof ItemBlockExtraBin && ContainerType.ITEM.createContainer(binAccess, 0) instanceof ExtraComponentBackedBinInventorySlot binSlot) {
+            return binSlot;
         }
-        return slot;
-    }
-
-    @Override
-    public boolean isIncomplete() {
-        return false;
+        throw new IllegalStateException("Expected bin stack to have an inventory");
     }
 }

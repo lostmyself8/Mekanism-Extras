@@ -27,7 +27,7 @@ import mekanism.common.util.UpgradeUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,7 +35,6 @@ import net.neoforged.neoforge.common.util.TriPredicate;
 
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryType;
 import com.jerry.mekaf.common.upgrade.ChemicalToChemicalUpgradeData;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -67,22 +66,22 @@ public class TileEntityExtraCentrifugingFactory extends TileEntityExtraChemicalT
     protected void addSlots(InventorySlotHelper builder, IContentsListener listener, IContentsListener updateSortingListener) {}
 
     @Override
-    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<ChemicalToChemicalRecipe> cached, @NotNull ChemicalStack stack) {
+    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<ChemicalToChemicalRecipe> cached, ChemicalStack stack) {
         return cached != null && cached.getRecipe().getInput().testType(stack);
     }
 
     @Override
-    protected @Nullable ChemicalToChemicalRecipe findRecipe(int process, @NotNull ChemicalStack fallbackInput, @NotNull IChemicalTank outputTank) {
+    protected @Nullable ChemicalToChemicalRecipe findRecipe(int process, ChemicalStack fallbackInput, IChemicalTank outputTank) {
         return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, outputTank.getStack(), OUTPUT_CHECK);
     }
 
     @Override
-    public boolean isChemicalValidForTank(@NotNull ChemicalStack stack) {
+    public boolean isChemicalValidForTank(ChemicalStack stack) {
         return containsRecipe(stack);
     }
 
     @Override
-    public boolean isValidInputChemical(@NotNull ChemicalStack stack) {
+    public boolean isValidInputChemical(ChemicalStack stack) {
         return containsRecipe(stack);
     }
 
@@ -92,7 +91,7 @@ public class TileEntityExtraCentrifugingFactory extends TileEntityExtraChemicalT
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<?, ChemicalToChemicalRecipe, SingleChemical<ChemicalToChemicalRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<?, ChemicalToChemicalRecipe, SingleChemical<ChemicalToChemicalRecipe>> getRecipeType() {
         return MekanismRecipeType.CENTRIFUGING;
     }
 
@@ -107,7 +106,7 @@ public class TileEntityExtraCentrifugingFactory extends TileEntityExtraChemicalT
     }
 
     @Override
-    public @NotNull CachedRecipe<ChemicalToChemicalRecipe> createNewCachedRecipe(@NotNull ChemicalToChemicalRecipe recipe, int cacheIndex) {
+    public CachedRecipe<ChemicalToChemicalRecipe> createNewCachedRecipe(ChemicalToChemicalRecipe recipe, int cacheIndex) {
         return OneInputCachedRecipe.chemicalToChemical(recipe, recheckAllRecipeErrors[cacheIndex], chemicalInputHandlers[cacheIndex], chemicalOutputHandlers[cacheIndex])
                 .setErrorsChanged(errors -> errorTracker.onErrorsChanged(errors, cacheIndex))
                 .setCanHolderFunction(this::canFunction)
@@ -127,14 +126,13 @@ public class TileEntityExtraCentrifugingFactory extends TileEntityExtraChemicalT
     }
 
     // 更改加速升级的显示的，默认是10x，气体工厂是256x，当然只有速度升级需要更改
-    @NotNull
     @Override
-    public List<Component> getInfo(@NotNull Upgrade upgrade) {
+    public List<Component> getInfo(Upgrade upgrade) {
         return upgrade == Upgrade.SPEED ? UpgradeUtils.getExpScaledInfo(this, upgrade) : super.getInfo(upgrade);
     }
 
     @Override
-    public @Nullable IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+    public @Nullable IUpgradeData getUpgradeData(Provider provider) {
         return new ChemicalToChemicalUpgradeData(provider, redstone, getControlType(), getEnergyContainer(),
                 progress, energySlot, inputChemicalTanks, outputChemicalTanks, isSorting(), getComponents());
     }

@@ -2,7 +2,6 @@ package com.jerry.mekextras.common.config;
 
 import com.jerry.mekextras.common.config.ExtraConfigTranslations.AdvancedTierTranslations;
 import com.jerry.mekextras.common.tier.*;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.api.heat.HeatAPI;
 import mekanism.common.config.BaseMekanismConfig;
@@ -10,10 +9,9 @@ import mekanism.common.config.MekanismConfigTranslations;
 import mekanism.common.config.value.CachedIntValue;
 import mekanism.common.config.value.CachedLongValue;
 
-import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.config.ModConfig.Type;
 import net.neoforged.neoforge.common.ModConfigSpec;
-
-import java.util.Locale;
+import net.neoforged.neoforge.common.ModConfigSpec.Builder;
 
 public class ExtraTierConfig extends BaseMekanismConfig {
 
@@ -65,7 +63,7 @@ public class ExtraTierConfig extends BaseMekanismConfig {
     public final CachedLongValue infiniteThermodynamicConductorInsulation;
 
     ExtraTierConfig() {
-        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        Builder builder = new Builder();
 
         addQIODriverCategory(builder);
         // Blocks
@@ -132,11 +130,11 @@ public class ExtraTierConfig extends BaseMekanismConfig {
         configSpec = builder.build();
     }
 
-    private void addQIODriverCategory(ModConfigSpec.Builder builder) {
+    private void addQIODriverCategory(Builder builder) {
         ExtraConfigTranslations.TIER_QIO_DRIVER.applyToBuilder(builder).push("qio_drivers");
-        for (ExtraQIODriveTier tier : ExtraEnumUtils.QIO_DRIVE_TIERS) {
+        for (ExtraQIODriveTier tier : ExtraQIODriveTier.VALUES) {
             AdvancedTierTranslations translations = AdvancedTierTranslations.create(tier);
-            String tierName = tier.getAdvanceTier().getSimpleName().toLowerCase(Locale.ROOT);
+            String tierName = tier.getAdvanceTier().getLowerName();
             CachedLongValue countReference = CachedLongValue.wrap(this, translations.first().applyToBuilder(builder)
                     .defineInRange(tierName + "Count", tier.getMaxCount(), 1, Long.MAX_VALUE));
             CachedIntValue typesReference = CachedIntValue.wrap(this, translations.second().applyToBuilder(builder)
@@ -146,7 +144,7 @@ public class ExtraTierConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addStoragesCategory(ModConfigSpec.Builder builder) {
+    private void addStoragesCategory(Builder builder) {
         addBinCategory(builder);
         addInductionCategory(builder);
         addEnergyCubeCategory(builder);
@@ -155,11 +153,11 @@ public class ExtraTierConfig extends BaseMekanismConfig {
         addRadioactiveBarrelCategory(builder);
     }
 
-    private void addBinCategory(ModConfigSpec.Builder builder) {
+    private void addBinCategory(Builder builder) {
         MekanismConfigTranslations.TIER_BIN.applyToBuilder(builder).push("bins");
-        for (BTier tier : ExtraEnumUtils.BIN_TIERS) {
+        for (ExtraBinTier tier : ExtraBinTier.VALUES) {
             AdvancedTierTranslations translations = AdvancedTierTranslations.create(tier);
-            String tierName = tier.getAdvanceTier().getSimpleName().toLowerCase(Locale.ROOT);
+            String tierName = tier.getAdvanceTier().getLowerName();
             CachedIntValue storageReference = CachedIntValue.wrap(this, translations.first().applyToBuilder(builder)
                     .defineInRange(tierName + "Storage", tier.getAdvanceStorage(), 1, Integer.MAX_VALUE));
             tier.setConfigReference(storageReference);
@@ -167,18 +165,18 @@ public class ExtraTierConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addInductionCategory(ModConfigSpec.Builder builder) {
+    private void addInductionCategory(Builder builder) {
         MekanismConfigTranslations.TIER_INDUCTION.applyToBuilder(builder).push("induction");
-        for (ICTier tier : ExtraEnumUtils.INDUCTION_CELL_TIERS) {
+        for (ExtraInductionCellTier tier : ExtraInductionCellTier.VALUES) {
             AdvancedTierTranslations translations = AdvancedTierTranslations.create(tier);
-            String tierName = tier.getAdvanceTier().getSimpleName().toLowerCase(Locale.ROOT);
+            String tierName = tier.getAdvanceTier().getLowerName();
             CachedLongValue storageReference = CachedLongValue.wrap(this, translations.first().applyToBuilder(builder)
                     .defineInRange(tierName + "Storage", tier.getAdvanceMaxEnergy(), 1, Long.MAX_VALUE));
             tier.setConfigReference(storageReference);
         }
-        for (IPTier tier : ExtraEnumUtils.INDUCTION_PROVIDER_TIERS) {
+        for (ExtraInductionProviderTier tier : ExtraInductionProviderTier.VALUES) {
             AdvancedTierTranslations translations = AdvancedTierTranslations.create(tier);
-            String tierName = tier.getAdvanceTier().getSimpleName().toLowerCase(Locale.ROOT);
+            String tierName = tier.getAdvanceTier().getLowerName();
             CachedLongValue outputReference = CachedLongValue.wrap(this, translations.second().applyToBuilder(builder)
                     .defineInRange(tierName + "Output", tier.getAdvanceOutput(), 1, Long.MAX_VALUE));
             tier.setConfigReference(outputReference);
@@ -186,11 +184,11 @@ public class ExtraTierConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addEnergyCubeCategory(ModConfigSpec.Builder builder) {
+    private void addEnergyCubeCategory(Builder builder) {
         MekanismConfigTranslations.TIER_ENERGY_CUBE.applyToBuilder(builder).push("energy_cubes");
-        for (ECTier tier : ExtraEnumUtils.ENERGY_CUBE_TIERS) {
+        for (ExtraEnergyCubeTier tier : ExtraEnergyCubeTier.VALUES) {
             AdvancedTierTranslations translations = AdvancedTierTranslations.create(tier);
-            String tierName = tier.getAdvanceTier().getSimpleName().toLowerCase(Locale.ROOT);
+            String tierName = tier.getAdvanceTier().getLowerName();
             CachedLongValue storageReference = CachedLongValue.wrap(this, translations.first().applyToBuilder(builder)
                     .defineInRange(tierName + "Storage", tier.getAdvanceMaxEnergy(), 1, Long.MAX_VALUE));
             CachedLongValue outputReference = CachedLongValue.wrap(this, translations.second().applyToBuilder(builder)
@@ -200,11 +198,11 @@ public class ExtraTierConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addFluidTankCategory(ModConfigSpec.Builder builder) {
+    private void addFluidTankCategory(Builder builder) {
         MekanismConfigTranslations.TIER_FLUID_TANK.applyToBuilder(builder).push("fluid_tanks");
-        for (FTTier tier : ExtraEnumUtils.FLUID_TANK_TIERS) {
+        for (ExtraFluidTankTier tier : ExtraFluidTankTier.VALUES) {
             AdvancedTierTranslations translations = AdvancedTierTranslations.create(tier);
-            String tierName = tier.getAdvanceTier().getSimpleName().toLowerCase(Locale.ROOT);
+            String tierName = tier.getAdvanceTier().getLowerName();
             CachedIntValue storageReference = CachedIntValue.wrap(this, translations.first().applyToBuilder(builder)
                     .defineInRange(tierName + "Storage", tier.getAdvanceStorage(), 1, Integer.MAX_VALUE));
             CachedIntValue outputReference = CachedIntValue.wrap(this, translations.second().applyToBuilder(builder)
@@ -214,11 +212,11 @@ public class ExtraTierConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addGasTankCategory(ModConfigSpec.Builder builder) {
+    private void addGasTankCategory(Builder builder) {
         MekanismConfigTranslations.TIER_CHEMICAL_TANK.applyToBuilder(builder).push("chemical_tanks");
-        for (CTTier tier : ExtraEnumUtils.CHEMICAL_TANK_TIERS) {
+        for (ExtraChemicalTankTier tier : ExtraChemicalTankTier.VALUES) {
             AdvancedTierTranslations translations = AdvancedTierTranslations.create(tier);
-            String tierName = tier.getAdvanceTier().getSimpleName().toLowerCase(Locale.ROOT);
+            String tierName = tier.getAdvanceTier().getLowerName();
             CachedLongValue storageReference = CachedLongValue.wrap(this, translations.first().applyToBuilder(builder)
                     .defineInRange(tierName + "Storage", tier.getAdvanceStorage(), 1, Long.MAX_VALUE));
             CachedLongValue outputReference = CachedLongValue.wrap(this, translations.second().applyToBuilder(builder)
@@ -228,17 +226,17 @@ public class ExtraTierConfig extends BaseMekanismConfig {
         builder.pop();
     }
 
-    private void addRadioactiveBarrelCategory(ModConfigSpec.Builder builder) {
+    private void addRadioactiveBarrelCategory(Builder builder) {
         ExtraConfigTranslations.TIER_RADIOACTIVE_BARREL.applyToBuilder(builder).push("radioactive_barrels");
-        for (RWBTier tier : ExtraEnumUtils.RADIOACTIVE_BARREL_TIER) {
+        for (RadioactiveWasteBarrelTier tier : RadioactiveWasteBarrelTier.VALUES) {
             AdvancedTierTranslations translations = AdvancedTierTranslations.create(tier);
-            String tierName = tier.getAdvanceTier().getSimpleName().toLowerCase(Locale.ROOT);
+            String tierName = tier.getAdvanceTier().getLowerName();
             CachedLongValue storageReference = CachedLongValue.wrap(this, translations.first().applyToBuilder(builder)
-                    .defineInRange(tierName.toLowerCase(Locale.ROOT) + "Storage", tier.getAdvanceStorage(), 1, Long.MAX_VALUE));
+                    .defineInRange(tierName + "Storage", tier.getAdvanceStorage(), 1, Long.MAX_VALUE));
             CachedIntValue tickReference = CachedIntValue.wrap(this, translations.second().applyToBuilder(builder)
-                    .defineInRange(tierName.toLowerCase(Locale.ROOT) + "ProcessTicks", tier.getAdvanceProcessTicks(), 1, Integer.MAX_VALUE));
+                    .defineInRange(tierName + "ProcessTicks", tier.getAdvanceProcessTicks(), 1, Integer.MAX_VALUE));
             CachedLongValue amountReference = CachedLongValue.wrap(this, translations.third().applyToBuilder(builder)
-                    .defineInRange(tierName.toLowerCase(Locale.ROOT) + "DecayAmount", tier.getAdvanceDecayAmount(), 0, Long.MAX_VALUE));
+                    .defineInRange(tierName + "DecayAmount", tier.getAdvanceDecayAmount(), 0, Long.MAX_VALUE));
             tier.setConfigReference(storageReference, tickReference, amountReference);
         }
         builder.pop();
@@ -260,7 +258,7 @@ public class ExtraTierConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ModConfig.Type getConfigType() {
-        return ModConfig.Type.SERVER;
+    public Type getConfigType() {
+        return Type.SYNCED;
     }
 }

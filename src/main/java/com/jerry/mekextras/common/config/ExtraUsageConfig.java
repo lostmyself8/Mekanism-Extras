@@ -1,21 +1,23 @@
 package com.jerry.mekextras.common.config;
 
 import mekanism.common.config.BaseMekanismConfig;
-import mekanism.common.config.value.CachedLongValue;
+import mekanism.common.config.value.CachedIntValue;
 
-import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.config.ModConfig.Type;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec.Builder;
 
 public class ExtraUsageConfig extends BaseMekanismConfig {
 
     private final ModConfigSpec configSpec;
 
-    public final CachedLongValue advanceElectricPump;
+    public final CachedIntValue advanceElectricPump;
 
     public ExtraUsageConfig() {
-        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        Builder builder = new Builder();
 
-        advanceElectricPump = CachedLongValue.definePositive(this, builder, ExtraConfigTranslations.ENERGY_USAGE_ADVANCED_PUMP, "advancedElectricPump", 1_000L);
+        advanceElectricPump = CachedIntValue.wrap(this, ExtraConfigTranslations.ENERGY_USAGE_ADVANCED_PUMP.applyToBuilder(builder)
+                .defineInRange("advancedElectricPump", 1_000, 1, Integer.MAX_VALUE));
 
         configSpec = builder.build();
     }
@@ -36,7 +38,7 @@ public class ExtraUsageConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ModConfig.Type getConfigType() {
-        return ModConfig.Type.SERVER;
+    public Type getConfigType() {
+        return Type.SYNCED;
     }
 }

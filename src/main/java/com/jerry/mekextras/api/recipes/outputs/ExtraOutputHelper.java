@@ -1,131 +1,100 @@
 package com.jerry.mekextras.api.recipes.outputs;
 
-import mekanism.api.Action;
 import mekanism.api.AutomationType;
-import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.recipes.SawmillRecipe.ChanceOutput;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.outputs.IOutputHandler;
+import mekanism.api.recipes.outputs.OutputHelper;
+import mekanism.api.resource.IResourceContainer;
 
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.resource.Resource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
-import java.util.function.IntSupplier;
 
-@NothingNullByDefault
 public class ExtraOutputHelper {
 
     private ExtraOutputHelper() {}
 
-    /**
-     * Wrap an inventory slot into an {@link IOutputHandler}.
-     *
-     * @param slot                Slot to wrap.
-     * @param notEnoughSpaceError The error to apply if the output causes the recipe to not be able to perform any
-     *                            operations.
-     */
-    public static IOutputHandler<@NotNull ItemStack> getOutputHandler(IInventorySlot slot, RecipeError notEnoughSpaceError, IntSupplier baselineMaxOperations) {
+    public static IOutputHandler<ItemStackTemplate> getOutputHandler(IInventorySlot slot, RecipeError notEnoughSpaceError) {
         Objects.requireNonNull(slot, "Slot cannot be null.");
         Objects.requireNonNull(notEnoughSpaceError, "Not enough space error cannot be null.");
+        IOutputHandler<ItemStackTemplate> delegate = OutputHelper.getOutputHandler(slot, notEnoughSpaceError);
         return new IOutputHandler<>() {
 
             @Override
-            public void handleOutput(ItemStack toOutput, int operations) {
-                ExtraOutputHelper.handleOutput(slot, toOutput, operations);
+            public boolean handleOutput(@Nullable ItemStackTemplate toOutput, int operations, TransactionContext transaction) {
+                return delegate.handleOutput(toOutput, operations, transaction);
             }
 
             @Override
-            public void calculateOperationsCanSupport(OperationTracker tracker, ItemStack toOutput) {
-                ExtraOutputHelper.calculateOperationsCanSupport(tracker, notEnoughSpaceError, slot, toOutput, baselineMaxOperations);
+            public void calculateOperationsCanSupport(OperationTracker tracker, ItemStackTemplate toOutput) {
+                ExtraOutputHelper.calculateOperationsCanSupport(tracker, notEnoughSpaceError, slot, toOutput);
             }
         };
     }
 
-    /**
-     * Wraps two inventory slots, a "main" slot, and a "secondary" slot into an {@link IOutputHandler} for handling
-     * {@link ChanceOutput}s.
-     *
-     * @param mainSlot                         Main slot to wrap.
-     * @param secondarySlot                    Secondary slot to wrap.
-     * @param mainSlotNotEnoughSpaceError      The error to apply if the main output causes the recipe to not be able to
-     *                                         perform any operations.
-     * @param secondarySlotNotEnoughSpaceError The error to apply if the secondary output causes the recipe to not be
-     *                                         able to perform any operations.
-     */
-    public static IOutputHandler<@NotNull ChanceOutput> getOutputHandler(IInventorySlot mainSlot, RecipeError mainSlotNotEnoughSpaceError,
-                                                                         IInventorySlot secondarySlot, RecipeError secondarySlotNotEnoughSpaceError,
-                                                                         IntSupplier baselineMaxOperations) {
+    /// Wraps two inventory slots, a "main" slot, and a "secondary" slot into an [IOutputHandler] for handling [ChanceOutput]s.
+    ///
+    /// @param mainSlot                         Main slot to wrap.
+    /// @param secondarySlot                    Secondary slot to wrap.
+    /// @param mainSlotNotEnoughSpaceError      The error to apply if the main output causes the recipe to not be able to perform any operations.
+    /// @param secondarySlotNotEnoughSpaceError The error to apply if the secondary output causes the recipe to not be able to perform any operations.
+    public static IOutputHandler<ChanceOutput> getOutputHandler(IInventorySlot mainSlot, RecipeError mainSlotNotEnoughSpaceError,
+                                                                IInventorySlot secondarySlot, RecipeError secondarySlotNotEnoughSpaceError) {
         Objects.requireNonNull(mainSlot, "Main slot cannot be null.");
         Objects.requireNonNull(secondarySlot, "Secondary/Extra slot cannot be null.");
         Objects.requireNonNull(mainSlotNotEnoughSpaceError, "Main slot not enough space error cannot be null.");
         Objects.requireNonNull(secondarySlotNotEnoughSpaceError, "Secondary/Extra slot not enough space error cannot be null.");
+        IOutputHandler<ChanceOutput> delegate = OutputHelper.getOutputHandler(mainSlot, mainSlotNotEnoughSpaceError, secondarySlot, secondarySlotNotEnoughSpaceError);
         return new IOutputHandler<>() {
 
             @Override
-            public void handleOutput(ChanceOutput toOutput, int operations) {
-                ExtraOutputHelper.handleOutput(mainSlot, toOutput.getMainOutput(), operations);
-                ItemStack secondaryOutput = toOutput.getSecondaryOutput();
-                if (!secondaryOutput.isEmpty()) {
-                    int scaledAmount = 0;
-                    for (int i = 0; i < operations; i++) {
-                        // Note: We know this should fit as we calculated how many operations can be performed based on
-                        // the maximum amount of the secondary output
-                        ItemStack nextOutput = toOutput.nextSecondaryOutput();
-                        scaledAmount += nextOutput.getCount();
-                    }
-                    // If we produced a secondary output for our operations, validate that we could add it
-                    if (scaledAmount > 0) {
-                        // Note: We know this shouldn't overflow, as we clamped the operations based on usage in
-                        // calculateOperationsCanSupport
-                        ExtraOutputHelper.handleOutput(secondarySlot, secondaryOutput.copyWithCount(scaledAmount), 1);
-                    }
-                }
+            public boolean handleOutput(@Nullable ChanceOutput toOutput, int operations, TransactionContext transaction) {
+                return delegate.handleOutput(toOutput, operations, transaction);
             }
 
             @Override
             public void calculateOperationsCanSupport(OperationTracker tracker, ChanceOutput toOutput) {
-                ExtraOutputHelper.calculateOperationsCanSupport(tracker, mainSlotNotEnoughSpaceError, mainSlot, toOutput.getMainOutput(), baselineMaxOperations);
+                ExtraOutputHelper.calculateOperationsCanSupport(tracker, mainSlotNotEnoughSpaceError, mainSlot, toOutput.getMainOutput());
                 if (tracker.shouldContinueChecking()) {
-                    ExtraOutputHelper.calculateOperationsCanSupport(tracker, secondarySlotNotEnoughSpaceError, secondarySlot, toOutput.getMaxSecondaryOutput(), baselineMaxOperations);
+                    ExtraOutputHelper.calculateOperationsCanSupport(tracker, secondarySlotNotEnoughSpaceError, secondarySlot, toOutput.getMaxSecondaryOutput());
                 }
             }
         };
     }
 
-    private static void handleOutput(IInventorySlot inventorySlot, ItemStack toOutput, int operations) {
-        if (operations == 0 || toOutput.isEmpty()) {
-            return;
+    private static void calculateOperationsCanSupport(OperationTracker tracker, RecipeError notEnoughSpace, IInventorySlot slot, @Nullable ItemStackTemplate toOutput) {
+        // If our output is empty, we have nothing to add, so we treat it as being able to fit all
+        if (toOutput != null) {
+            calculateOperationsCanSupport(tracker, notEnoughSpace, slot, ItemResource.of(toOutput), toOutput.count(), Integer.MAX_VALUE);
         }
-        ItemStack output = toOutput.copy();
-        if (operations > 1) {
-            // If we are doing more than one operation we need to make a copy of our stack and change the amount
-            // that we are using the fill the tank with
-            output.setCount(output.getCount() * operations);
-        }
-        inventorySlot.insertItem(output, Action.EXECUTE, AutomationType.INTERNAL);
     }
 
-    private static void calculateOperationsCanSupport(OperationTracker tracker, RecipeError notEnoughSpace, IInventorySlot slot, ItemStack toOutput, IntSupplier baselineMaxOperations) {
+    private static <RESOURCE extends Resource> void calculateOperationsCanSupport(OperationTracker tracker, RecipeError notEnoughSpace, IResourceContainer<RESOURCE> container,
+                                                                                  RESOURCE toOutput, int outputSize, int maxStackSize) {
         // If our output is empty, we have nothing to add, so we treat it as being able to fit all
         if (!toOutput.isEmpty()) {
-            // Make a copy of the stack we are outputting with its maximum size
-            // 在这设置最大处理数
-            ItemStack output = toOutput.copyWithCount(Math.max(toOutput.getMaxStackSize(), baselineMaxOperations.getAsInt()));
-            ItemStack remainder = slot.insertItem(output, Action.SIMULATE, AutomationType.INTERNAL);
-            int amountUsed = output.getCount() - remainder.getCount();
-            // Divide the amount we can actually use by the amount one output operation is equal to, capping it at the
-            // max we were told about
-            int operations = amountUsed / toOutput.getCount();
-            tracker.updateOperations(operations);
-            if (operations == 0) {
-                if (amountUsed == 0 && slot.getLimit(slot.getStack()) - slot.getCount() > 0) {
-                    tracker.addError(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
-                } else {
-                    tracker.addError(notEnoughSpace);
+            try (Transaction simulation = tracker.openSimulation()) {
+                // Try inserting an amount corresponding to the maximum size of the output
+                int amountUsed = container.insert(toOutput, maxStackSize, simulation, AutomationType.INTERNAL);
+                // Divide the amount we can actually use by the amount one output operation is equal to, capping it at
+                // the max we were told about
+                int operations = amountUsed / outputSize;
+                tracker.updateOperations(operations);
+                if (operations == 0) {
+                    if (amountUsed == 0 && !container.isFull()) {
+                        tracker.addError(RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
+                    } else {
+                        tracker.addError(notEnoughSpace);
+                    }
                 }
             }
         }

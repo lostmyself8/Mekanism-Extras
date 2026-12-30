@@ -1,3 +1,5 @@
+import org.gradle.jvm.tasks.Jar as JvmJar
+
 tasks.register('slimJar', Jar) {
     dependsOn("classes")
     archiveClassifier = "slim"
@@ -9,23 +11,15 @@ java {
     withSourcesJar()
 }
 
-// Use delombok'd files for sources
-sourcesJar {
-    exclude {
-        sourceSets.main.allSource.contains it.file
-    }
-    from delombok
-}
-
 base {
     archivesName = "${project.name}-${libs.versions.minecraft.get()}"
 }
 
 afterEvaluate {
-    tasks.withType(org.gradle.jvm.tasks.Jar).configureEach {
+    tasks.withType(JvmJar).configureEach {
         destinationDirectory = file('build/libs/')
         manifest.attributes([
-                'MixinConfigs': "mekextra.mixins.json",
+                'MixinConfigs': "mekextras.mixins.json",
                 'Specification-Title': project.name,
                 'Specification-Version': mod_version,
                 'Specification-Vendor': 'MekanismExtras Team',

@@ -1,0 +1,38 @@
+{
+  "values": {
+    "mekanism_extras:naquadah_hexafluoride": {
+      "temperature": 100
+    },
+    "mekanism_extras:fluorinated_naquadah_uranium_fuel": {
+      "temperature": 500
+    },
+    "mekanism_extras:rich_naquadah_fuel": {
+      "temperature": 83
+    },
+    "mekanism_extras:rich_uranium_fuel": {
+      "temperature": 83
+    },
+    "mekanism_extras:polonium-208": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "mekanismgenerators"
+        }
+      ],
+      "value": {
+        "temperature": 8533
+      }
+    },
+    "mekanism_extras:polonium_containing_solution": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "mekanismgenerators"
+        }
+      ],
+      "value": {
+        "temperature": 330
+      }
+    }
+  }
+}

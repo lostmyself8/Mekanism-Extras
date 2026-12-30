@@ -1,8 +1,9 @@
 {
-    "pack":{
-        "pack_format": 34,
-        "description": {
-            "translate": "pack.mekanism_extras.pack_description"
-        }
-    }
+  "pack": {
+    "description": {
+      "translate": "pack.mekanism_extras.pack_description"
+    },
+    "min_format": 104,
+    "max_format": 104
+  }
 }

@@ -1,5 +1,6 @@
 package com.jerry.mekextras.common.content.matrix;
 
+import mekanism.api.resource.LargeResourceStack;
 import mekanism.common.integration.computer.BaseComputerHelper;
 import mekanism.common.integration.computer.ComputerException;
 import mekanism.common.integration.computer.ComputerMethodFactory;
@@ -7,14 +8,12 @@ import mekanism.common.integration.computer.MethodData;
 import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
-import net.minecraft.world.item.ItemStack;
-
 @MethodFactory(target = ReinforcedMatrixMultiblockData.class)
 public class ReinforcedMatrixMultiblockData$ComputerHandler extends ComputerMethodFactory<ReinforcedMatrixMultiblockData> {
 
     public ReinforcedMatrixMultiblockData$ComputerHandler() {
-        register(MethodData.builder("getInputItem", ReinforcedMatrixMultiblockData$ComputerHandler::energyInputSlot$getInputItem).returnType(ItemStack.class).methodDescription("Get the contents of the input slot."));
-        register(MethodData.builder("getOutputItem", ReinforcedMatrixMultiblockData$ComputerHandler::energyOutputSlot$getOutputItem).returnType(ItemStack.class).methodDescription("Get the contents of the output slot."));
+        register(MethodData.builder("getInputItem", ReinforcedMatrixMultiblockData$ComputerHandler::energyInputSlot$getInputItem).returnType(LargeResourceStack.class).methodDescription("Get the contents of the input slot."));
+        register(MethodData.builder("getOutputItem", ReinforcedMatrixMultiblockData$ComputerHandler::energyOutputSlot$getOutputItem).returnType(LargeResourceStack.class).methodDescription("Get the contents of the output slot."));
         register(MethodData.builder("getEnergy", ReinforcedMatrixMultiblockData$ComputerHandler::getEnergy_0).returnType(Number.class));
         register(MethodData.builder("getExactEnergy", ReinforcedMatrixMultiblockData$ComputerHandler::getExactEnergy_0).returnType(String.class).methodDescription(ReinforcedMatrixMultiblockData.EXACT_ENERGY_DESCRIPTION));
         register(MethodData.builder("getMaxEnergy", ReinforcedMatrixMultiblockData$ComputerHandler::getMaxEnergy_0).returnType(Number.class));

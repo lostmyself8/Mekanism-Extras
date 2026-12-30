@@ -1,31 +1,27 @@
 package com.jerry.mekextras.common.util;
 
-import com.jerry.mekextras.api.ExtraUpgrade;
+import com.jerry.mekextras.api.upgrade.ExtraUpgradeIds;
 import com.jerry.mekextras.common.ExtraLang;
 
-import mekanism.api.Upgrade;
+import mekanism.api.upgrade.Upgrade;
 import mekanism.common.MekanismLang;
 import mekanism.common.tile.interfaces.IUpgradeTile;
 
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
 public class ExtraUpgradeUtils {
 
-    public static List<Component> getExpScaledInfo(List<Component> ret, IUpgradeTile tile, Upgrade upgrade) {
-        if (tile.supportsUpgrades()) {
-            if (upgrade == ExtraUpgrade.STACK) {
-                // 有堆叠会默认添加上效率，因此这里清除掉
-                ret.clear();
-                double stack = Math.pow(2, tile.getComponent().getUpgrades(upgrade));
-                ret.add(ExtraLang.UPGRADES_STACK.translate(stack));
-            } else if (upgrade == ExtraUpgrade.CREATIVE) {
-                // 没堆叠的不会被添加任何东西
-                ret.add(MekanismLang.UPGRADES_EFFECT.translate("∞"));
-                ret.add(ExtraLang.ENERGY_CONSUMPTION.translate(0));
+    public static List<Component> getExpScaledInfo(List<Component> original, IUpgradeTile tile, Holder<Upgrade> upgrade) {
+        if (tile.supportsUpgrade(upgrade)) {
+            if (upgrade.is(ExtraUpgradeIds.STACK)) {
+                return List.of(ExtraLang.UPGRADES_STACK.translate(Math.pow(2, tile.getUpgrades(upgrade))));
+            } else if (upgrade.is(ExtraUpgradeIds.CREATIVE)) {
+                return List.of(MekanismLang.UPGRADES_EFFECT.translate("∞"), ExtraLang.ENERGY_CONSUMPTION.translate(0));
             }
         }
-        return ret;
+        return original;
     }
 }

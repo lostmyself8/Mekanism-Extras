@@ -1,8 +1,9 @@
 {
   "type": "mekanism:enriching",
+  "experience": 0.5,
   "input": {
     "count": 1,
-    "tag": "c:dusts/osmium"
+    "ingredient": "#c:dusts/osmium"
   },
   "output": {
     "id": "mekanism_extras:enriched_osmium"

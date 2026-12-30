@@ -7,10 +7,7 @@ import com.jerry.mekextras.common.block.basic.BlockExtraFluidTank;
 import com.jerry.mekextras.common.block.prefab.BlockExtraFactoryMachine.BlockExtraFactory;
 import com.jerry.mekextras.common.capabilities.ExtraCapabilities;
 import com.jerry.mekextras.common.item.block.ItemBlockExtraBin;
-import com.jerry.mekextras.common.item.block.ItemBlockExtraChemicalTank;
 import com.jerry.mekextras.common.item.block.ItemBlockExtraEnergyCube;
-import com.jerry.mekextras.common.item.block.ItemBlockLargeCapRadioactiveWasteBarrel;
-import com.jerry.mekextras.common.item.block.machine.ItemBlockExtraFactory;
 import com.jerry.mekextras.common.item.block.machine.ItemBlockExtraFluidTank;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
 import com.jerry.mekextras.common.tile.*;
@@ -21,23 +18,25 @@ import com.jerry.mekextras.common.tile.multiblock.TileEntityExtraInductionProvid
 import com.jerry.mekextras.common.tile.multiblock.TileEntityReinforcedInductionCasing;
 import com.jerry.mekextras.common.tile.multiblock.TileEntityReinforcedInductionPort;
 import com.jerry.mekextras.common.tile.transmitter.*;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.api.functions.ConstantPredicates;
 import mekanism.common.Mekanism;
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.content.blocktype.FactoryType;
 import mekanism.common.integration.computer.ComputerCapabilityHelper;
-import mekanism.common.integration.energy.EnergyCompatUtils;
+import mekanism.common.item.block.MekanismBlockItem;
 import mekanism.common.registration.impl.BlockRegistryObject;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister;
 import mekanism.common.registration.impl.TileEntityTypeDeferredRegister.BlockEntityTypeBuilder;
 import mekanism.common.registration.impl.TileEntityTypeRegistryObject;
 import mekanism.common.tile.base.CapabilityTileEntity;
 import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.tile.transmitter.TileEntityLogisticalTransporterBase;
+import mekanism.common.tile.transmitter.TileEntityTransmitter;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -53,7 +52,7 @@ public class ExtraTileEntityTypes {
     private static final Table<ExtraFactoryTier, FactoryType, TileEntityTypeRegistryObject<? extends TileEntityExtraFactory<?>>> FACTORIES = HashBasedTable.create();
 
     static {
-        for (ExtraFactoryTier tier : ExtraEnumUtils.EXTRA_FACTORY_TIERS) {
+        for (ExtraFactoryTier tier : ExtraFactoryTier.VALUES) {
             registerFactory(tier, FactoryType.COMBINING, TileEntityExtraCombiningFactory::new);
             registerFactory(tier, FactoryType.COMPRESSING, TileEntityExtraItemStackChemicalToItemStackFactory::new);
             registerFactory(tier, FactoryType.CRUSHING, TileEntityExtraItemStackToItemStackFactory::new);
@@ -67,7 +66,7 @@ public class ExtraTileEntityTypes {
     }
 
     private static void registerFactory(ExtraFactoryTier tier, FactoryType type, BlockEntityFactory<? extends TileEntityExtraFactory<?>> factoryConstructor) {
-        BlockRegistryObject<BlockExtraFactory<?>, ItemBlockExtraFactory> block = ExtraBlocks.getExtraFactory(tier, type);
+        BlockRegistryObject<BlockExtraFactory<?>, MekanismBlockItem> block = ExtraBlocks.getExtraFactory(tier, type);
         TileEntityTypeRegistryObject<? extends TileEntityExtraFactory<?>> tileRO = EXTRA_TILE_ENTITY_TYPES.mekBuilder(block, (pos, state) -> factoryConstructor.create(block, pos, state))
                 .clientTicker(TileEntityMekanism::tickClient)
                 .serverTicker(TileEntityMekanism::tickServer)
@@ -131,7 +130,7 @@ public class ExtraTileEntityTypes {
     public static final TileEntityTypeRegistryObject<TileEntityExtraChemicalTank> COSMIC_CHEMICAL_TANK = registerChemicalTank(ExtraBlocks.COSMIC_CHEMICAL_TANK);
     public static final TileEntityTypeRegistryObject<TileEntityExtraChemicalTank> INFINITE_CHEMICAL_TANK = registerChemicalTank(ExtraBlocks.INFINITE_CHEMICAL_TANK);
 
-    private static TileEntityTypeRegistryObject<TileEntityExtraChemicalTank> registerChemicalTank(BlockRegistryObject<?, ItemBlockExtraChemicalTank> block) {
+    private static TileEntityTypeRegistryObject<TileEntityExtraChemicalTank> registerChemicalTank(BlockRegistryObject<?, MekanismBlockItem> block) {
         return EXTRA_TILE_ENTITY_TYPES.mekBuilder(block, (pos, state) -> new TileEntityExtraChemicalTank(block, pos, state))
                 .serverTicker(TileEntityMekanism::tickServer)
                 .withSimple(Capabilities.CONFIG_CARD)
@@ -143,7 +142,7 @@ public class ExtraTileEntityTypes {
     public static final TileEntityTypeRegistryObject<TileEntityLargeCapRadioactiveWasteBarrel> COSMIC_RADIOACTIVE_WASTE_BARREL = registryWasteBarrel(ExtraBlocks.COSMIC_RADIOACTIVE_WASTE_BARREL);
     public static final TileEntityTypeRegistryObject<TileEntityLargeCapRadioactiveWasteBarrel> INFINITE_RADIOACTIVE_WASTE_BARREL = registryWasteBarrel(ExtraBlocks.INFINITE_RADIOACTIVE_WASTE_BARREL);
 
-    private static TileEntityTypeRegistryObject<TileEntityLargeCapRadioactiveWasteBarrel> registryWasteBarrel(BlockRegistryObject<?, ItemBlockLargeCapRadioactiveWasteBarrel> block) {
+    private static TileEntityTypeRegistryObject<TileEntityLargeCapRadioactiveWasteBarrel> registryWasteBarrel(BlockRegistryObject<?, BlockItem> block) {
         return EXTRA_TILE_ENTITY_TYPES.mekBuilder(block, (pos, state) -> new TileEntityLargeCapRadioactiveWasteBarrel(block, pos, state))
                 .serverTicker(TileEntityMekanism::tickServer)
                 .build();
@@ -177,8 +176,8 @@ public class ExtraTileEntityTypes {
     public static final TileEntityTypeRegistryObject<TileEntityExtraThermodynamicConductor> INFINITE_THERMODYNAMIC_CONDUCTOR = registerConductor(ExtraBlocks.INFINITE_THERMODYNAMIC_CONDUCTOR);
 
     private static TileEntityTypeRegistryObject<TileEntityExtraUniversalCable> registerCable(BlockRegistryObject<?, ?> block) {
-        BlockEntityTypeBuilder<TileEntityExtraUniversalCable> builder = transmitterBuilder(block, TileEntityExtraUniversalCable::new);
-        EnergyCompatUtils.addBlockCapabilities(builder);
+        BlockEntityTypeBuilder<TileEntityExtraUniversalCable> builder = transmitterBuilder(block, TileEntityExtraUniversalCable::new)
+                .with(Capabilities.ENERGY.block(), CapabilityTileEntity.ENERGY_HANDLER_PROVIDER);
         if (Mekanism.hooks.computerCompatEnabled()) {
             ComputerCapabilityHelper.addComputerCapabilities(builder, ConstantPredicates.ALWAYS_TRUE);
         }
@@ -203,13 +202,13 @@ public class ExtraTileEntityTypes {
         return builder.build();
     }
 
-    private static <BE extends TileEntityExtraLogisticalTransporterBase> TileEntityTypeRegistryObject<BE> registerTransporter(BlockRegistryObject<?, ?> block, BlockEntityFactory<BE> factory) {
+    private static <BE extends TileEntityLogisticalTransporterBase & TileEntityExtraTransmitter> TileEntityTypeRegistryObject<BE> registerTransporter(BlockRegistryObject<?, ?> block, BlockEntityFactory<BE> factory) {
         return transporterBuilder(block, factory).build();
     }
 
-    private static <BE extends TileEntityExtraLogisticalTransporterBase> BlockEntityTypeBuilder<BE> transporterBuilder(BlockRegistryObject<?, ?> block, BlockEntityFactory<BE> factory) {
+    private static <BE extends TileEntityLogisticalTransporterBase & TileEntityExtraTransmitter> BlockEntityTypeBuilder<BE> transporterBuilder(BlockRegistryObject<?, ?> block, BlockEntityFactory<BE> factory) {
         return transmitterBuilder(block, factory)
-                .clientTicker(TileEntityExtraLogisticalTransporterBase::tickClient)
+                .clientTicker(TileEntityLogisticalTransporterBase::tickClient)
                 .with(Capabilities.ITEM.block(), CapabilityTileEntity.ITEM_HANDLER_PROVIDER);
     }
 
@@ -219,11 +218,11 @@ public class ExtraTileEntityTypes {
                 .build();
     }
 
-    private static <BE extends TileEntityExtraTransmitter> BlockEntityTypeBuilder<BE> transmitterBuilder(BlockRegistryObject<?, ?> block, BlockEntityFactory<BE> factory) {
+    private static <BE extends TileEntityTransmitter & TileEntityExtraTransmitter> BlockEntityTypeBuilder<BE> transmitterBuilder(BlockRegistryObject<?, ?> block, BlockEntityFactory<BE> factory) {
         return EXTRA_TILE_ENTITY_TYPES.builder(block, (pos, state) -> factory.create(block, pos, state))
-                .serverTicker(TileEntityExtraTransmitter::tickServer)
+                .serverTicker(TileEntityTransmitter::tickServer)
                 .withSimple(ExtraCapabilities.EXTRA_ALLOY_INTERACTION)
-                .with(Capabilities.CONFIGURABLE, TileEntityExtraTransmitter.CONFIGURABLE_PROVIDER);
+                .with(Capabilities.CONFIGURABLE, TileEntityTransmitter.CONFIGURABLE_PROVIDER);
     }
 
     public static final TileEntityTypeRegistryObject<TileEntityReinforcedInductionCasing> REINFORCED_INDUCTION_CASING = EXTRA_TILE_ENTITY_TYPES

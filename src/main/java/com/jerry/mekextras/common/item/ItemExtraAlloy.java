@@ -14,8 +14,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-import org.jetbrains.annotations.NotNull;
-
 public class ItemExtraAlloy extends Item {
 
     private final ExtraAlloyTier tier;
@@ -25,7 +23,6 @@ public class ItemExtraAlloy extends Item {
         this.tier = tier;
     }
 
-    @NotNull
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
@@ -34,10 +31,10 @@ public class ItemExtraAlloy extends Item {
             BlockPos pos = context.getClickedPos();
             IExtraAlloyInteraction alloyInteraction = WorldUtils.getCapability(world, ExtraCapabilities.EXTRA_ALLOY_INTERACTION, pos, context.getClickedFace());
             if (alloyInteraction != null) {
-                if (!world.isClientSide) {
+                if (!world.isClientSide()) {
                     alloyInteraction.onExtraAlloyInteraction(player, context.getItemInHand(), tier);
                 }
-                return InteractionResult.sidedSuccess(world.isClientSide);
+                return InteractionResult.SUCCESS_SERVER;
             }
         }
         return InteractionResult.PASS;

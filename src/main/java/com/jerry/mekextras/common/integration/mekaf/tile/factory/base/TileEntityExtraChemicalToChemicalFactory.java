@@ -27,7 +27,7 @@ import mekanism.common.upgrade.IUpgradeData;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -35,12 +35,12 @@ import com.jerry.mekaf.common.content.blocktype.IAdvancedFactoryType;
 import com.jerry.mekaf.common.upgrade.ChemicalToChemicalUpgradeData;
 import com.jerry.mekmm.common.util.ChemicalStackMap;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.ToIntBiFunction;
 
@@ -119,15 +119,15 @@ public abstract class TileEntityExtraChemicalToChemicalFactory<RECIPE extends Me
         return 2;
     }
 
-    public boolean inputProducesOutput(int process, @NotNull ChemicalStack fallbackInput, @NotNull IChemicalTank outputTank, boolean updateCache) {
+    public boolean inputProducesOutput(int process, ChemicalStack fallbackInput, IChemicalTank outputTank, boolean updateCache) {
         return outputTank.isEmpty() || getRecipeForInput(process, fallbackInput, outputTank, updateCache) != null;
     }
 
     @Contract("null, _ -> false")
-    protected abstract boolean isCachedRecipeValid(@Nullable CachedRecipe<RECIPE> cached, @NotNull ChemicalStack stack);
+    protected abstract boolean isCachedRecipeValid(@Nullable CachedRecipe<RECIPE> cached, ChemicalStack stack);
 
     @Nullable
-    protected RECIPE getRecipeForInput(int process, @NotNull ChemicalStack fallbackInput, @NotNull IChemicalTank outputTank, boolean updateCache) {
+    protected RECIPE getRecipeForInput(int process, ChemicalStack fallbackInput, IChemicalTank outputTank, boolean updateCache) {
         if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<RECIPE> cached = getCachedRecipe(process);
@@ -152,19 +152,19 @@ public abstract class TileEntityExtraChemicalToChemicalFactory<RECIPE extends Me
     }
 
     @Nullable
-    protected abstract RECIPE findRecipe(int process, @NotNull ChemicalStack fallbackInput, @NotNull IChemicalTank outputTank);
+    protected abstract RECIPE findRecipe(int process, ChemicalStack fallbackInput, IChemicalTank outputTank);
 
-    public abstract boolean isChemicalValidForTank(@NotNull ChemicalStack stack);
+    public abstract boolean isChemicalValidForTank(ChemicalStack stack);
 
     /**
      * Like isChemicalValidForTank makes no assumptions about current stored types
      */
-    public abstract boolean isValidInputChemical(@NotNull ChemicalStack stack);
+    public abstract boolean isValidInputChemical(ChemicalStack stack);
 
     protected abstract int getNeededInput(RECIPE recipe, ChemicalStack inputStack);
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(Provider provider, IUpgradeData upgradeData) {
         if (upgradeData instanceof ChemicalToChemicalUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
@@ -245,7 +245,7 @@ public abstract class TileEntityExtraChemicalToChemicalFactory<RECIPE extends Me
             // If all input tanks are empty, just exit
             return;
         }
-        for (Map.Entry<ChemicalStack, CCRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
+        for (Entry<ChemicalStack, CCRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
             CCRecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
             if (recipeProcessInfo.lazyMinPerTank == null) {
                 recipeProcessInfo.chemical = entry.getKey();
@@ -279,7 +279,7 @@ public abstract class TileEntityExtraChemicalToChemicalFactory<RECIPE extends Me
     }
 
     protected void addEmptyTanksAsTargets(Map<ChemicalStack, CCRecipeProcessInfo<RECIPE>> processes, List<CCProcessInfo> emptyProcesses) {
-        for (Map.Entry<ChemicalStack, CCRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
+        for (Entry<ChemicalStack, CCRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
             CCRecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
             long minPerTank = recipeProcessInfo.getMinPerTank(this);
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
@@ -323,7 +323,7 @@ public abstract class TileEntityExtraChemicalToChemicalFactory<RECIPE extends Me
     }
 
     protected void distributeChemicals(Map<ChemicalStack, CCRecipeProcessInfo<RECIPE>> processes) {
-        for (Map.Entry<ChemicalStack, CCRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
+        for (Entry<ChemicalStack, CCRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
             CCRecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
             long processAmount = recipeProcessInfo.processes.size();
             if (processAmount == 1) {
@@ -420,7 +420,7 @@ public abstract class TileEntityExtraChemicalToChemicalFactory<RECIPE extends Me
         }
     }
 
-    public record CCProcessInfo(int process, @NotNull IChemicalTank inputTank, @NotNull IChemicalTank outputTank) {}
+    public record CCProcessInfo(int process, IChemicalTank inputTank, IChemicalTank outputTank) {}
 
     protected static class CCRecipeProcessInfo<RECIPE extends MekanismRecipe<?>> {
 

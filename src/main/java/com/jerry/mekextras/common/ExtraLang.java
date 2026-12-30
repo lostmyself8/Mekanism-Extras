@@ -4,10 +4,6 @@ import com.jerry.mekextras.MekanismExtras;
 
 import mekanism.api.text.ILangEntry;
 
-import net.minecraft.Util;
-
-import org.jetbrains.annotations.NotNull;
-
 public enum ExtraLang implements ILangEntry {
 
     MEK_EXTRAS("constants", "mod_name"),
@@ -30,7 +26,7 @@ public enum ExtraLang implements ILangEntry {
     private final String key;
 
     ExtraLang(String type, String path) {
-        this(Util.makeDescriptionId(type, MekanismExtras.rl(path)));
+        this(MekanismExtras.rl(path).toLanguageKey(type));
     }
 
     ExtraLang(String key) {
@@ -38,7 +34,7 @@ public enum ExtraLang implements ILangEntry {
     }
 
     @Override
-    public @NotNull String getTranslationKey() {
+    public String getTranslationKey() {
         return key;
     }
 }

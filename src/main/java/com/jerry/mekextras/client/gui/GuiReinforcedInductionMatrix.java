@@ -17,11 +17,9 @@ import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.MekanismLang;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -36,27 +34,20 @@ public class GuiReinforcedInductionMatrix extends GuiMekanismTile<TileEntityRein
     @Override
     protected void addGuiElements() {
         // Add the side holder before the slots, as it holds a couple of the slots
-        addRenderableWidget(GuiSideHolder.create(this, -26, 36, 98, true, true, SpecialColors.TAB_ARMOR_SLOTS));
+        addRenderableWidget(GuiSideHolder.create(this, -26, 36, 98, true, SpecialColors.TAB_ARMOR_SLOTS));
         addRenderableWidget(new GuiElementHolder(this, 141, 16, 26, 56));
         super.addGuiElements();
         addRenderableWidget(new GuiSlot(SlotType.INNER_HOLDER_SLOT, this, 145, 20));
         addRenderableWidget(new GuiSlot(SlotType.INNER_HOLDER_SLOT, this, 145, 50));
         addRenderableWidget(new GuiInnerScreen(this, 49, 21, 84, 46, () -> {
             ReinforcedMatrixMultiblockData multiblock = tile.getMultiblock();
-            return List.of(MekanismLang.ENERGY.translate(ExtraEnergyDisplay.of(multiblock.getExactEnergy())),
-                    MekanismLang.CAPACITY.translate(ExtraEnergyDisplay.of(multiblock.getExactMaxEnergy())),
-                    MekanismLang.MATRIX_INPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(ExtraEnergyDisplay.of(multiblock.getExactLastInput()))),
-                    MekanismLang.MATRIX_OUTPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(ExtraEnergyDisplay.of(multiblock.getExactLastOutput()))));
+            return List.of(MekanismLang.ENERGY.translate(ExtraEnergyDisplay.of(multiblock.getExactEnergy()).format(Minecraft.getInstance().hasShiftDown())),
+                    MekanismLang.CAPACITY.translate(ExtraEnergyDisplay.of(multiblock.getExactMaxEnergy()).format(Minecraft.getInstance().hasShiftDown())),
+                    MekanismLang.MATRIX_INPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(ExtraEnergyDisplay.of(multiblock.getExactLastInput()).format(Minecraft.getInstance().hasShiftDown()))),
+                    MekanismLang.MATRIX_OUTPUT_AMOUNT.translate(MekanismLang.GENERIC_PER_TICK.translate(ExtraEnergyDisplay.of(multiblock.getExactLastOutput()).format(Minecraft.getInstance().hasShiftDown()))));
         }).spacing(2));
         addRenderableWidget(new GuiReinforcedMatrixTab(this, tile, ReinforcedMatrixTab.STAT));
         addRenderableWidget(new GuiMatrixEnergyGauge(GaugeType.MEDIUM, this, 7, 16, 34, 56, tile::getMultiblock));
-        addRenderableWidget(new GuiEnergyTab(this, () -> GuiMatrixEnergyGauge.getTabInfo(tile.getMultiblock())));
-    }
-
-    @Override
-    protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        renderTitleText(guiGraphics);
-        renderInventoryText(guiGraphics);
-        super.drawForegroundText(guiGraphics, mouseX, mouseY);
+        addRenderableWidget(new GuiEnergyTab(this, _ -> GuiMatrixEnergyGauge.getTabInfo(tile.getMultiblock())));
     }
 }

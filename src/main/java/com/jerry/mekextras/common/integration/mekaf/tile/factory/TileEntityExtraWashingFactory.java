@@ -28,7 +28,7 @@ import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.IDoubleRecipeLookupHandler.FluidChemicalRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.DoubleInputRecipeCache.CheckRecipeType;
-import mekanism.common.recipe.lookup.cache.InputRecipeCache;
+import mekanism.common.recipe.lookup.cache.InputRecipeCache.FluidChemical;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
@@ -39,7 +39,7 @@ import mekanism.common.util.UpgradeUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,7 +47,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryType;
 import com.jerry.mekaf.common.upgrade.FluidChemicalToChemicalUpgradeData;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -70,7 +69,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
 
     public BasicFluidTank fluidTank;
 
-    private final IInputHandler<@NotNull FluidStack> fluidInputHandler;
+    private final IInputHandler<FluidStack> fluidInputHandler;
 
     FluidInventorySlot fluidSlot;
     OutputInventorySlot fluidOutputSlot;
@@ -93,7 +92,6 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
         fluidInputHandler = InputHelper.getInputHandler(fluidTank, RecipeError.NOT_ENOUGH_SECONDARY_INPUT);
     }
 
-    @NotNull
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         FluidTankHelper builder = FluidTankHelper.forSideWithConfig(this);
@@ -129,7 +127,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
     }
 
     @Override
-    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<FluidChemicalToChemicalRecipe> cached, @NotNull ChemicalStack stack) {
+    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<FluidChemicalToChemicalRecipe> cached, ChemicalStack stack) {
         if (cached != null) {
             FluidChemicalToChemicalRecipe cachedRecipe = cached.getRecipe();
             return cachedRecipe.getChemicalInput().testType(stack) && (fluidTank.isEmpty() || cachedRecipe.getFluidInput().testType(fluidTank.getFluid()));
@@ -138,17 +136,17 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
     }
 
     @Override
-    protected @Nullable FluidChemicalToChemicalRecipe findRecipe(int process, @NotNull ChemicalStack fallbackInput, @NotNull IChemicalTank outputTank) {
+    protected @Nullable FluidChemicalToChemicalRecipe findRecipe(int process, ChemicalStack fallbackInput, IChemicalTank outputTank) {
         return getRecipeType().getInputCache().findTypeBasedRecipe(level, fluidTank.getFluid(), fallbackInput, outputTank.getStack(), OUTPUT_CHECK);
     }
 
     @Override
-    public boolean isChemicalValidForTank(@NotNull ChemicalStack stack) {
+    public boolean isChemicalValidForTank(ChemicalStack stack) {
         return containsRecipeAB(fluidTank.getFluid(), stack);
     }
 
     @Override
-    public boolean isValidInputChemical(@NotNull ChemicalStack stack) {
+    public boolean isValidInputChemical(ChemicalStack stack) {
         return containsRecipeB(stack);
     }
 
@@ -158,7 +156,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<?, FluidChemicalToChemicalRecipe, InputRecipeCache.FluidChemical<FluidChemicalToChemicalRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<?, FluidChemicalToChemicalRecipe, FluidChemical<FluidChemicalToChemicalRecipe>> getRecipeType() {
         return MekanismRecipeType.WASHING;
     }
 
@@ -173,7 +171,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
     }
 
     @Override
-    public @NotNull CachedRecipe<FluidChemicalToChemicalRecipe> createNewCachedRecipe(@NotNull FluidChemicalToChemicalRecipe recipe, int cacheIndex) {
+    public CachedRecipe<FluidChemicalToChemicalRecipe> createNewCachedRecipe(FluidChemicalToChemicalRecipe recipe, int cacheIndex) {
         return TwoInputCachedRecipe.fluidChemicalToChemical(recipe, recheckAllRecipeErrors[cacheIndex], fluidInputHandler, chemicalInputHandlers[cacheIndex], chemicalOutputHandlers[cacheIndex])
                 .setErrorsChanged(errors -> errorTracker.onErrorsChanged(errors, cacheIndex))
                 .setCanHolderFunction(this::canFunction)
@@ -192,14 +190,13 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
     }
 
     // 更改加速升级的显示的，默认是10x，气体工厂是256x，当然只有速度升级需要更改
-    @NotNull
     @Override
-    public List<Component> getInfo(@NotNull Upgrade upgrade) {
+    public List<Component> getInfo(Upgrade upgrade) {
         return upgrade == Upgrade.SPEED ? UpgradeUtils.getExpScaledInfo(this, upgrade) : super.getInfo(upgrade);
     }
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(Provider provider, IUpgradeData upgradeData) {
         if (upgradeData instanceof FluidChemicalToChemicalUpgradeData data) {
             super.parseUpgradeData(provider, upgradeData);
             fluidTank.deserializeNBT(provider, data.inputTank.serializeNBT(provider));
@@ -211,7 +208,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraChemicalToChem
     }
 
     @Override
-    public @Nullable IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+    public @Nullable IUpgradeData getUpgradeData(Provider provider) {
         return new FluidChemicalToChemicalUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, null,
                 energySlot, fluidSlot, fluidOutputSlot, inputChemicalTanks, fluidTank, outputChemicalTanks, isSorting(), getComponents());
     }

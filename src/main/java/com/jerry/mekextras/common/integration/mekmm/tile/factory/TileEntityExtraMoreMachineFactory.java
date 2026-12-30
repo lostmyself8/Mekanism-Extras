@@ -1,7 +1,7 @@
 package com.jerry.mekextras.common.integration.mekmm.tile.factory;
 
-import com.jerry.mekextras.api.ExtraUpgrade;
 import com.jerry.mekextras.api.mixin.IMixinMachineEnergyContainer;
+import com.jerry.mekextras.api.upgrade.ExtraUpgradeIds;
 import com.jerry.mekextras.common.block.attribute.ExtraAttribute;
 import com.jerry.mekextras.common.integration.mekmm.inventory.slot.ExtraMoreMachineFactoryInputInventorySlot;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
@@ -52,14 +52,13 @@ import mekanism.common.util.UpgradeUtils;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.ItemStackMap;
 
@@ -70,7 +69,6 @@ import it.unimi.dsi.fastutil.ints.IntArraySet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import lombok.Getter;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -118,7 +116,6 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
     /**
      * This machine's factory type.
      */
-    @NotNull
     protected final MoreMachineFactoryType type;
 
     @Getter
@@ -193,7 +190,6 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
         }
     }
 
-    @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
         EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
@@ -206,7 +202,6 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
         return builder.build();
     }
 
-    @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
@@ -303,16 +298,16 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
      *
      * @return True if the recipe produces the given output.
      */
-    public boolean inputProducesOutput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot,
+    public boolean inputProducesOutput(int process, ItemStack fallbackInput, IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot,
                                        boolean updateCache) {
         return outputSlot.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, secondaryOutputSlot, updateCache) != null;
     }
 
     @Contract("null, _ -> false")
-    protected abstract boolean isCachedRecipeValid(@Nullable CachedRecipe<RECIPE> cached, @NotNull ItemStack stack);
+    protected abstract boolean isCachedRecipeValid(@Nullable CachedRecipe<RECIPE> cached, ItemStack stack);
 
     @Nullable
-    protected RECIPE getRecipeForInput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot,
+    protected RECIPE getRecipeForInput(int process, ItemStack fallbackInput, IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot,
                                        boolean updateCache) {
         if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
@@ -337,7 +332,7 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
     }
 
     @Nullable
-    protected abstract RECIPE findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot,
+    protected abstract RECIPE findRecipe(int process, ItemStack fallbackInput, IInventorySlot outputSlot,
                                          @Nullable IInventorySlot secondaryOutputSlot);
 
     protected abstract int getNeededInput(RECIPE recipe, ItemStack inputStack);
@@ -366,12 +361,12 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
      */
     protected void handleSecondaryFuel() {}
 
-    public abstract boolean isItemValidForSlot(@NotNull ItemStack stack);
+    public abstract boolean isItemValidForSlot(ItemStack stack);
 
     /**
      * Like isItemValidForSlot makes no assumptions about current stored types
      */
-    public abstract boolean isValidInputItem(@NotNull ItemStack stack);
+    public abstract boolean isValidInputItem(ItemStack stack);
 
     public int getProgress(int cacheIndex) {
         return progress[cacheIndex];
@@ -403,7 +398,7 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
 
     @ComputerMethod(methodDescription = "Total number of ticks it takes currently for the recipe to complete")
     public int getTicksRequired() {
-        return upgradeComponent.isUpgradeInstalled(ExtraUpgrade.CREATIVE) ? 0 : ticksRequired;
+        return upgradeComponent.isUpgradeInstalled(ExtraUpgradeIds.CREATIVE) ? 0 : ticksRequired;
     }
 
     public int getChemicalTicksRequired() {
@@ -411,7 +406,7 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
     }
 
     @Override
-    public void loadAdditional(@NotNull CompoundTag nbt, @NotNull HolderLookup.Provider provider) {
+    public void loadAdditional(CompoundTag nbt, Provider provider) {
         super.loadAdditional(nbt, provider);
         if (nbt.contains(SerializationConstants.PROGRESS, Tag.TAG_INT_ARRAY)) {
             int[] savedProgress = nbt.getIntArray(SerializationConstants.PROGRESS);
@@ -425,31 +420,31 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags, @NotNull HolderLookup.Provider provider) {
+    public void saveAdditional(CompoundTag nbtTags, Provider provider) {
         super.saveAdditional(nbtTags, provider);
         nbtTags.putIntArray(SerializationConstants.PROGRESS, Arrays.copyOf(progress, progress.length));
     }
 
     @Override
-    public void writeSustainedData(HolderLookup.Provider provider, CompoundTag data) {
+    public void writeSustainedData(Provider provider, CompoundTag data) {
         super.writeSustainedData(provider, data);
         data.putBoolean(SerializationConstants.SORTING, isSorting());
     }
 
     @Override
-    public void readSustainedData(HolderLookup.Provider provider, @NotNull CompoundTag data) {
+    public void readSustainedData(Provider provider, CompoundTag data) {
         super.readSustainedData(provider, data);
         NBTUtils.setBooleanIfPresent(data, SerializationConstants.SORTING, value -> sorting = value);
     }
 
     @Override
-    protected void collectImplicitComponents(@NotNull DataComponentMap.Builder builder) {
+    protected void collectImplicitComponents(Builder builder) {
         super.collectImplicitComponents(builder);
         builder.set(MekanismDataComponents.SORTING, isSorting());
     }
 
     @Override
-    protected void applyImplicitComponents(@NotNull BlockEntity.DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
         sorting = input.getOrDefault(MekanismDataComponents.SORTING, sorting);
     }
@@ -460,16 +455,15 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
         if (upgrade == Upgrade.SPEED) {
             ticksRequired = MekanismUtils.getTicks(this, BASE_TICKS_REQUIRED);
             operationsPerTick = MekanismUtils.getOperationsPerTick(this, BASE_TICKS_REQUIRED, upgradeMaxOperations);
-        } else if (upgrade == ExtraUpgrade.STACK) {
+        } else if (upgrade == ExtraUpgradeIds.STACK) {
             // 实际上一直是整数所以强制转化为int也不会损失什么
-            upgradeMaxOperations = (int) Math.pow(2, upgradeComponent.getUpgrades(ExtraUpgrade.STACK));
+            upgradeMaxOperations = (int) Math.pow(2, upgradeComponent.getUpgrades(ExtraUpgradeIds.STACK));
             operationsPerTick = MekanismUtils.getOperationsPerTick(this, BASE_TICKS_REQUIRED, upgradeMaxOperations);
         }
     }
 
-    @NotNull
     @Override
-    public List<Component> getInfo(@NotNull Upgrade upgrade) {
+    public List<Component> getInfo(Upgrade upgrade) {
         List<Component> ret = UpgradeUtils.getMultScaledInfo(this, upgrade);
         return ExtraUpgradeUtils.getExpScaledInfo(ret, this, upgrade);
     }
@@ -495,7 +489,7 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
     }
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(Provider provider, IUpgradeData upgradeData) {
         if (upgradeData instanceof MachineUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
@@ -792,7 +786,7 @@ public abstract class TileEntityExtraMoreMachineFactory<RECIPE extends MekanismR
         }
     }
 
-    public record ProcessInfo(int process, @NotNull ExtraMoreMachineFactoryInputInventorySlot inputSlot, @NotNull IInventorySlot outputSlot,
+    public record ProcessInfo(int process, ExtraMoreMachineFactoryInputInventorySlot inputSlot, IInventorySlot outputSlot,
                               @Nullable IInventorySlot secondaryOutputSlot) {}
 
     private static class RecipeProcessInfo<RECIPE extends MekanismRecipe<?>> {

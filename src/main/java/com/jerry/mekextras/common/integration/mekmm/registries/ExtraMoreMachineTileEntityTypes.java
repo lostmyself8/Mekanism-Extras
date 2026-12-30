@@ -5,7 +5,6 @@ import com.jerry.mekextras.common.integration.mekmm.block.prefab.ExtraMoreMachin
 import com.jerry.mekextras.common.integration.mekmm.item.block.machine.ItemBlockExtraMoreMachineFactory;
 import com.jerry.mekextras.common.integration.mekmm.tile.factory.*;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.registration.impl.BlockRegistryObject;
@@ -33,7 +32,7 @@ public class ExtraMoreMachineTileEntityTypes {
     private static final Table<ExtraFactoryTier, MoreMachineFactoryType, TileEntityTypeRegistryObject<? extends TileEntityExtraMoreMachineFactory<?>>> MM_FACTORIES = HashBasedTable.create();
 
     static {
-        for (ExtraFactoryTier tier : ExtraEnumUtils.EXTRA_FACTORY_TIERS) {
+        for (ExtraFactoryTier tier : ExtraFactoryTier.VALUES) {
             registerFactory(tier, MoreMachineFactoryType.RECYCLING, TileEntityExtraRecyclingFactory::new);
             registerFactory(tier, MoreMachineFactoryType.PLANTING_STATION, TileEntityExtraPlantingFactory::new);
             registerFactory(tier, MoreMachineFactoryType.CNC_STAMPING, TileEntityExtraStampingFactory::new);

@@ -9,7 +9,6 @@ import com.jerry.mekextras.common.integration.mekaf.item.block.machine.ItemBlock
 import com.jerry.mekextras.common.integration.mekaf.tile.factory.TileEntityExtraLiquifyingFactory;
 import com.jerry.mekextras.common.integration.mekaf.tile.factory.base.TileEntityExtraAdvancedFactoryBase;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.common.attachments.containers.ContainerType;
@@ -22,7 +21,7 @@ import mekanism.common.registration.impl.BlockDeferredRegister;
 import mekanism.common.registration.impl.BlockRegistryObject;
 
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
@@ -32,7 +31,6 @@ import com.jerry.mekaf.common.attachments.containers.chemical.AFChemicalTanksBui
 import com.jerry.mekaf.common.attachments.containers.item.AFItemSlotsBuilder;
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryType;
 import com.jerry.mekmm.common.util.MoreMachineEnumUtils;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 import java.util.function.BiFunction;
@@ -49,7 +47,7 @@ public class ExtraAdvancedFactoryBlocks {
 
     static {
         // factories
-        for (ExtraFactoryTier tier : ExtraEnumUtils.EXTRA_FACTORY_TIERS) {
+        for (ExtraFactoryTier tier : ExtraFactoryTier.VALUES) {
             for (AdvancedFactoryType type : MoreMachineEnumUtils.ADVANCED_FACTORY_TYPES) {
                 AF_FACTORIES.put(tier, type, registerAdvancedFactory(ExtraAdvancedFactoryBlockTypes.getExtraAdvancedFactory(tier, type)));
             }
@@ -172,7 +170,7 @@ public class ExtraAdvancedFactoryBlocks {
     }
 
     private static <BLOCK extends Block, ITEM extends BlockItem> BlockRegistryObject<BLOCK, ITEM> registerTieredBlock(IAdvancedTier tier, String suffix,
-                                                                                                                      Supplier<? extends BLOCK> blockSupplier, BiFunction<BLOCK, Item.Properties, ITEM> itemCreator) {
+                                                                                                                      Supplier<? extends BLOCK> blockSupplier, BiFunction<BLOCK, Properties, ITEM> itemCreator) {
         return AF_BLOCKS.register(tier.getAdvanceTier().getLowerName() + suffix, blockSupplier, itemCreator);
     }
 
@@ -183,7 +181,7 @@ public class ExtraAdvancedFactoryBlocks {
      * @param type - recipe type to add to the Factory
      * @return factory with defined tier and recipe type
      */
-    public static BlockRegistryObject<BlockExtraAdvancedFactory<?>, ItemBlockExtraAdvancedFactory> getExtraAdvancedFactory(@NotNull ExtraFactoryTier tier, @NotNull AdvancedFactoryType type) {
+    public static BlockRegistryObject<BlockExtraAdvancedFactory<?>, ItemBlockExtraAdvancedFactory> getExtraAdvancedFactory(ExtraFactoryTier tier, AdvancedFactoryType type) {
         return AF_FACTORIES.get(tier, type);
     }
 

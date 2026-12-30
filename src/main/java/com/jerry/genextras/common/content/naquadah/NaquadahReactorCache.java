@@ -3,19 +3,23 @@ package com.jerry.genextras.common.content.naquadah;
 import mekanism.api.SerializationConstants;
 import mekanism.common.lib.multiblock.MultiblockCache;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 public class NaquadahReactorCache extends MultiblockCache<NaquadahReactorMultiblockData> {
 
-    private double plasmaTemperature = -1;
-    private int injectionRate = -1;
-    private boolean burning;
+    private static final int NO_INJECTION_RATE_SET = -1;
+    private static final double NO_PLASMA_TEMPERATURE_SET = -1;
+
+    private double plasmaTemperature = NO_PLASMA_TEMPERATURE_SET;
+    private int injectionRate = NO_INJECTION_RATE_SET;
+    private boolean burning = NaquadahReactorMultiblockData.DEFAULT_BURNING;
 
     private int getInjectionRate() {
-        if (injectionRate == -1) {
-            // If it never got set default to 2
-            return 2;
+        if (injectionRate == NO_INJECTION_RATE_SET) {
+            // If it never got set it to the default
+            return NaquadahReactorMultiblockData.DEFAULT_INJECTION_RATE;
         }
         // Otherwise, return the actual so that it can be manually set down to zero
         return injectionRate;
@@ -30,37 +34,37 @@ public class NaquadahReactorCache extends MultiblockCache<NaquadahReactorMultibl
     }
 
     @Override
-    public void apply(HolderLookup.Provider provider, NaquadahReactorMultiblockData data) {
-        super.apply(provider, data);
+    public void apply(NaquadahReactorMultiblockData data, TransactionContext transaction) {
+        super.apply(data, transaction);
         if (plasmaTemperature >= 0) {
-            data.plasmaTemperature = plasmaTemperature;
+            data.setPlasmaTemp(plasmaTemperature, transaction);
         }
-        data.setInjectionRate(getInjectionRate());
+        data.setInjectionRate(getInjectionRate(), transaction);
         data.setBurning(burning);
         data.updateTemperatures();
     }
 
     @Override
-    public void sync(NaquadahReactorMultiblockData data) {
-        super.sync(data);
-        plasmaTemperature = data.plasmaTemperature;
+    public void sync(NaquadahReactorMultiblockData data, TransactionContext transaction) {
+        super.sync(data, transaction);
+        plasmaTemperature = data.getPlasmaTemp();
         injectionRate = data.getInjectionRate();
         burning = data.isBurning();
     }
 
     @Override
-    public void load(HolderLookup.Provider provider, CompoundTag nbtTags) {
-        super.load(provider, nbtTags);
-        plasmaTemperature = nbtTags.getDouble(SerializationConstants.PLASMA_TEMP);
-        injectionRate = nbtTags.getInt(SerializationConstants.INJECTION_RATE);
-        burning = nbtTags.getBoolean(SerializationConstants.BURNING);
+    public void load(ValueInput input) {
+        super.load(input);
+        plasmaTemperature = input.getDoubleOr(SerializationConstants.PLASMA_TEMP, NO_PLASMA_TEMPERATURE_SET);
+        injectionRate = input.getIntOr(SerializationConstants.INJECTION_RATE, NO_INJECTION_RATE_SET);
+        burning = input.getBooleanOr(SerializationConstants.BURNING, NaquadahReactorMultiblockData.DEFAULT_BURNING);
     }
 
     @Override
-    public void save(HolderLookup.Provider provider, CompoundTag nbtTags) {
-        super.save(provider, nbtTags);
-        nbtTags.putDouble(SerializationConstants.PLASMA_TEMP, plasmaTemperature);
-        nbtTags.putInt(SerializationConstants.INJECTION_RATE, getInjectionRate());
-        nbtTags.putBoolean(SerializationConstants.BURNING, burning);
+    public void save(ValueOutput output) {
+        super.save(output);
+        output.putDouble(SerializationConstants.PLASMA_TEMP, plasmaTemperature);
+        output.putInt(SerializationConstants.INJECTION_RATE, injectionRate);
+        output.putBoolean(SerializationConstants.BURNING, burning);
     }
 }

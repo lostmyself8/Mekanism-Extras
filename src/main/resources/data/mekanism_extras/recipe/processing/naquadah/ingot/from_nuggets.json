@@ -1,12 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
+  "group": "mekanism_extras:ingot_naquadah",
   "key": {
-    "#": {
-      "tag": "c:nuggets/naquadah"
-    },
-    "P": {
-      "item": "mekanism_extras:nugget_naquadah"
-    }
+    "#": "#c:nuggets/naquadah",
+    "P": "mekanism_extras:nugget_naquadah"
   },
   "pattern": [
     "###",

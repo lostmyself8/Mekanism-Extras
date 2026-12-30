@@ -2,21 +2,27 @@ package com.jerry.mekextras.common.tile;
 
 import com.jerry.mekextras.common.block.attribute.ExtraAttribute;
 import com.jerry.mekextras.common.capabilities.energy.ExtraEnergyCubeEnergyContainer;
-import com.jerry.mekextras.common.tier.ECTier;
+import com.jerry.mekextras.common.tier.ExtraEnergyCubeTier;
 
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
 import mekanism.api.SerializationConstants;
-import mekanism.common.attachments.containers.ContainerType;
-import mekanism.common.capabilities.holder.energy.EnergyContainerHelper;
-import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
-import mekanism.common.capabilities.holder.slot.IInventorySlotHolder;
-import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
-import mekanism.common.integration.computer.SpecialComputerMethodWrapper;
+import mekanism.api.energy.IEnergyContainer;
+import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.Mekanism;
+import mekanism.common.capabilities.holder.container.IContainerHolder;
+import mekanism.common.capabilities.holder.container.MekContainerHelper;
+import mekanism.common.capabilities.holder.single.ISingleContainerHolder;
+import mekanism.common.capabilities.holder.single.SingleConfigHolder;
+import mekanism.common.component.containers.type.ContainerType;
+import mekanism.common.component.containers.type.IContainerType;
+import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
 import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.slot.EnergyInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
+import mekanism.common.tile.TileEntityEnergyCube;
+import mekanism.common.tile.TileEntityEnergyCube.CubeSideState;
 import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
@@ -25,81 +31,76 @@ import mekanism.common.tile.component.config.slot.ISlotInfo;
 import mekanism.common.tile.prefab.TileEntityConfigurableMachine;
 import mekanism.common.upgrade.EnergyCubeUpgradeData;
 import mekanism.common.upgrade.IUpgradeData;
-import mekanism.common.util.EnumUtils;
 import mekanism.common.util.MekanismUtils;
-import mekanism.common.util.NBTUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter.ScopedCollector;
+import net.minecraft.world.inventory.Slot.Section;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.model.data.ModelData;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.UnknownNullability;
 
 public class TileEntityExtraEnergyCube extends TileEntityConfigurableMachine {
 
-    public static final ModelProperty<CubeSideState[]> SIDE_STATE_PROPERTY = new ModelProperty<>();
-
-    /**
-     * This Energy Cube's tier.
-     */
-    private ECTier tier;
+    /// This Energy Cube's tier.
+    private final ExtraEnergyCubeTier tier;
     private float prevScale;
 
+    @UnknownNullability// Initialized via getInitialEnergyContainer
     private ExtraEnergyCubeEnergyContainer energyContainer;
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.class, methodNames = "getChargeItem", docPlaceholder = "charge slot")
+    @UnknownNullability// Initialized via getInitialInventory
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getChargeItem", docPlaceholder = "charge slot")
     EnergyInventorySlot chargeSlot;
-    @WrappingComputerMethod(wrapper = SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper.class, methodNames = "getDischargeItem", docPlaceholder = "discharge slot")
+    @UnknownNullability// Initialized via getInitialInventory
+    @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getDischargeItem", docPlaceholder = "discharge slot")
     EnergyInventorySlot dischargeSlot;
 
+    /// A block used to store and transfer electricity.
     public TileEntityExtraEnergyCube(Holder<Block> blockProvider, BlockPos pos, BlockState state) {
-        super(blockProvider, pos, state);
-        configComponent.setupIOConfig(TransmissionType.ITEM, chargeSlot, dischargeSlot, RelativeSide.FRONT, true).setCanEject(false);
-        configComponent.setupIOConfig(TransmissionType.ENERGY, energyContainer, RelativeSide.FRONT).setEjecting(true);
-        ejectorComponent = new TileComponentEjector(this, () -> tier.getOutput());
-        ejectorComponent.setOutputData(configComponent, TransmissionType.ENERGY).setCanEject(type -> canFunction());
+        ExtraEnergyCubeTier tier = ExtraAttribute.getAdvancedTierNN(blockProvider, ExtraEnergyCubeTier.class);
+        this.tier = tier;
+        super(blockProvider, pos, state, tile -> TileComponentEjector.energy(tile, tier::getTransferRate));
+        configComponent.setupIOConfig(TransmissionType.ITEM, chargeSlot, dischargeSlot, true).setCanEject(false);
+        configComponent.setupIOConfig(TransmissionType.ENERGY, energyContainer).setEjecting(true);
+        ejectorComponent.setOutputData(configComponent, TransmissionType.ENERGY).setCanEject(_ -> canFunction());
     }
 
     @Override
-    protected void presetVariables() {
-        super.presetVariables();
-        tier = ExtraAttribute.getAdvancedTier(getBlockHolder(), ECTier.class);
+    protected ISingleContainerHolder<IEnergyContainer> getInitialEnergyContainer(IContentsListener listener) {
+        energyContainer = ExtraEnergyCubeEnergyContainer.create(this, listener);
+        return SingleConfigHolder.energy(energyContainer, this);
     }
 
-    @NotNull
     @Override
-    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
-        EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
-        builder.addContainer(energyContainer = ExtraEnergyCubeEnergyContainer.create(tier, listener));
-        return builder.build();
-    }
-
-    @NotNull
-    @Override
-    protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
-        InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
-        builder.addSlot(dischargeSlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 17, 35));
-        builder.addSlot(chargeSlot = EnergyInventorySlot.drain(energyContainer, listener, 143, 35));
+    protected IContainerHolder<IInventorySlot> getInitialInventory(IContentsListener listener) {
+        MekContainerHelper<IInventorySlot> builder = MekContainerHelper.forSideWithItemConfig(this);
+        builder.addContainer(dischargeSlot = EnergyInventorySlot.fillOrConvert(energyContainer, this::getLevel, listener, 17, 35, Section.INPUT));
+        builder.addContainer(chargeSlot = EnergyInventorySlot.drain(energyContainer, listener, 143, 35));
         dischargeSlot.setSlotOverlay(SlotOverlay.MINUS);
         chargeSlot.setSlotOverlay(SlotOverlay.PLUS);
         return builder.build();
     }
 
-    public ECTier getAdvanceTier() {
+    public ExtraEnergyCubeTier getAdvanceTier() {
         return tier;
     }
 
     @Override
-    protected boolean onUpdateServer() {
-        boolean sendUpdatePacket = super.onUpdateServer();
-        chargeSlot.drainContainer();
-        dischargeSlot.fillContainerOrConvert();
+    protected boolean onUpdateServer(ServerLevel level) {
+        boolean sendUpdatePacket = super.onUpdateServer(level);
+        chargeSlot.drainContainerIntoSlot(null);
+        dischargeSlot.fillContainerOrConvert(null);
         float newScale = MekanismUtils.getScale(prevScale, energyContainer);
-        if (newScale != prevScale) {
+        if (MekanismUtils.scaleChanged(newScale, prevScale)) {
             prevScale = newScale;
             sendUpdatePacket = true;
         }
@@ -108,66 +109,65 @@ public class TileEntityExtraEnergyCube extends TileEntityConfigurableMachine {
 
     @Override
     public int getRedstoneLevel() {
-        return MekanismUtils.redstoneLevelFromContents(energyContainer.getEnergy(), energyContainer.getMaxEnergy());
+        return MekanismUtils.redstoneLevelFromContents(energyContainer);
     }
 
     @Override
-    protected boolean makesComparatorDirty(ContainerType<?, ?, ?> type) {
+    protected boolean makesComparatorDirty(IContainerType<?, ?> type) {
         return type == ContainerType.ENERGY;
     }
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(IUpgradeData upgradeData, Provider provider, TransactionContext transaction) {
         if (upgradeData instanceof EnergyCubeUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
-            chargeSlot.setStack(data.chargeSlot.getStack());
-            // Copy the contents using NBT so that if it is not actually valid due to a reload we don't crash
-            dischargeSlot.deserializeNBT(provider, data.dischargeSlot.serializeNBT(provider));
-            for (ITileComponent component : getComponents()) {
-                component.read(data.components, provider);
+            energyContainer.copyContents(data.energyContainer, transaction);
+            chargeSlot.copyContents(data.chargeSlot, transaction);
+            dischargeSlot.copyContents(data.dischargeSlot, transaction);
+            try (ScopedCollector reporter = new ScopedCollector(problemPath(), Mekanism.logger)) {
+                ValueInput input = TagValueInput.create(reporter, provider, data.components);
+                for (ITileComponent component : getComponents()) {
+                    component.read(input);
+                }
             }
         } else {
-            super.parseUpgradeData(provider, upgradeData);
+            super.parseUpgradeData(upgradeData, provider, transaction);
         }
     }
 
-    public ExtraEnergyCubeEnergyContainer getEnergyContainer() {
+    public ExtraEnergyCubeEnergyContainer energyContainer() {
         return energyContainer;
     }
 
-    @NotNull
     @Override
-    public EnergyCubeUpgradeData getUpgradeData(HolderLookup.Provider provider) {
-        return new EnergyCubeUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), chargeSlot, dischargeSlot, getComponents());
+    public EnergyCubeUpgradeData getUpgradeData(Provider provider) {
+        return new EnergyCubeUpgradeData(provider, redstone, getControlType(), energyContainer, chargeSlot, dischargeSlot, getComponents(), problemPath());
     }
 
     public float getEnergyScale() {
         return prevScale;
     }
 
-    @NotNull
     @Override
-    public CompoundTag getReducedUpdateTag(@NotNull HolderLookup.Provider provider) {
-        CompoundTag updateTag = super.getReducedUpdateTag(provider);
-        updateTag.putFloat(SerializationConstants.SCALE, prevScale);
-        return updateTag;
+    public void writeReducedUpdatedTag(ValueOutput output) {
+        super.writeReducedUpdatedTag(output);
+        output.putFloat(SerializationConstants.SCALE, prevScale);
     }
 
     @Override
-    public void handleUpdateTag(@NotNull CompoundTag tag, @NotNull HolderLookup.Provider provider) {
+    public void handleUpdateTag(ValueInput input) {
         ConfigInfo config = getConfig().getConfig(TransmissionType.ENERGY);
-        DataType[] currentConfig = new DataType[EnumUtils.SIDES.length];
+        DataType[] currentConfig = new DataType[RelativeSide.VALUES.size()];
         if (config != null) {
-            for (RelativeSide side : EnumUtils.SIDES) {
+            for (RelativeSide side : RelativeSide.VALUES) {
                 currentConfig[side.ordinal()] = config.getDataType(side);
             }
         }
-        super.handleUpdateTag(tag, provider);
-        NBTUtils.setFloatIfPresent(tag, SerializationConstants.SCALE, scale -> prevScale = scale);
+        super.handleUpdateTag(input);
+        prevScale = input.getFloatOr(SerializationConstants.SCALE, 0);
         if (config != null) {
-            for (RelativeSide side : EnumUtils.SIDES) {
+            for (RelativeSide side : RelativeSide.VALUES) {
                 if (currentConfig[side.ordinal()] != config.getDataType(side)) {
                     // Only update the model data if at least one side had the config change
                     updateModelData();
@@ -177,15 +177,14 @@ public class TileEntityExtraEnergyCube extends TileEntityConfigurableMachine {
         }
     }
 
-    @NotNull
     @Override
     public ModelData getModelData() {
         ConfigInfo config = getConfig().getConfig(TransmissionType.ENERGY);
         if (config == null) {// Should not happen but validate it anyway
             return super.getModelData();
         }
-        CubeSideState[] sideStates = new CubeSideState[EnumUtils.SIDES.length];
-        for (RelativeSide side : EnumUtils.SIDES) {
+        CubeSideState[] sideStates = new CubeSideState[RelativeSide.VALUES.size()];
+        for (RelativeSide side : RelativeSide.VALUES) {
             CubeSideState state = CubeSideState.INACTIVE;
             ISlotInfo slotInfo = config.getSlotInfo(side);
             if (slotInfo != null) {
@@ -197,12 +196,6 @@ public class TileEntityExtraEnergyCube extends TileEntityConfigurableMachine {
             }
             sideStates[side.ordinal()] = state;
         }
-        return ModelData.builder().with(SIDE_STATE_PROPERTY, sideStates).build();
-    }
-
-    public enum CubeSideState {
-        ACTIVE_LIT,
-        ACTIVE_UNLIT,
-        INACTIVE
+        return ModelData.of(TileEntityEnergyCube.SIDE_STATE_PROPERTY, sideStates);
     }
 }

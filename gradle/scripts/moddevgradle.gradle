@@ -1,3 +1,5 @@
+import org.slf4j.event.Level
+
 static def isJetBrainsRuntime() {
     return System.getProperty('java.vm.vendor').contains('JetBrains')
 }
@@ -6,17 +8,10 @@ neoForge {
     // Specify Forge version
     version = libs.versions.neoForge.get()
 
-    parchment {
-        minecraftVersion = libs.versions.minecraft.get()
-        mappingsVersion = libs.versions.parchment.get()
-    }
-
-    // This line is optional. Access Transformers are automatically detected
-    accessTransformers {
-        var file = project.file('src/main/resources/META-INF/accesstransformer.cfg')
-        from(file)
-        publish(file)
-    }
+//    parchment {
+//        minecraftVersion = libs.versions.minecraft.get()
+//        mappingsVersion = libs.versions.parchment.get()
+//    }
 
     addModdingDependenciesTo(sourceSets.test)
 
@@ -25,11 +20,19 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
             sourceSet(sourceSets.client)
-            sourceSet(sourceSets.test)
             sourceSet(sourceSets.extra)
             sourceSet(sourceSets.clientExtra)
         }
+
+        // Game tests share the main mod's metadata but are only loaded by the test server.
+        "${mod_id}_gametest" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.test)
+        }
     }
+
+    def runtimeMod = mods.getByName(project.mod_id)
+    def gameTestMod = mods.getByName("${project.mod_id}_gametest")
 
     runs {
         client {
@@ -61,7 +64,7 @@ neoForge {
         }
 
         data {
-            data()
+            clientData()
             sourceSet = sourceSets.main
             ideName = "Data Generation"
 
@@ -72,10 +75,11 @@ neoForge {
             programArguments.addAll('--existing', file('src/main/resources/').getAbsolutePath())
         }
 
-        configureEach {
+        configureEach { run ->
+            run.loadedMods.set([run.name == 'gameTestServer' ? gameTestMod : runtimeMod])
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             jvmArgument('-ea:com.jerry...')
-            logLevel = org.slf4j.event.Level.INFO
+            logLevel = Level.INFO
         }
     }
 }

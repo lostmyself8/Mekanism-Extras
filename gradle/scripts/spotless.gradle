@@ -15,7 +15,7 @@ spotless {
         def formatFile = file("$rootDir/gradle/spotless/spotless.eclipseformat.xml")
         toggleOffOn()
         importOrderFile(orderFile)
-        removeUnusedImports('cleanthat-javaparser-unnecessaryimport')
+        // JavaParser's unused import step cannot parse Java 25 unnamed lambda parameters.
         endWithNewline()
         eclipse('4.36').configFile(formatFile)
     }

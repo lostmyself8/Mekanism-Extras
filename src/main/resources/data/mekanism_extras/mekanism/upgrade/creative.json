@@ -1,0 +1,10 @@
+{
+  "color": "purple",
+  "description": {
+    "translate": "upgrade.mekanism_extras.creative.description"
+  },
+  "display_name": {
+    "translate": "upgrade.mekanism_extras.creative"
+  },
+  "max": 1
+}

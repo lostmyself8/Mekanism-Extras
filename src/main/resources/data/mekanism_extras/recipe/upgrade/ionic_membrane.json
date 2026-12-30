@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "#": {
-      "item": "mekanism:hdpe_sheet"
-    },
-    "A": {
-      "tag": "mekanism_extras:alloys/shining"
-    },
-    "G": {
-      "tag": "c:glass_blocks/cheap"
-    }
+    "#": "mekanism:hdpe_sheet",
+    "A": "#mekanism_extras:alloys/shining",
+    "G": "#c:glass_blocks/cheap"
   },
   "pattern": [
     " G ",
@@ -19,6 +13,9 @@
   ],
   "result": {
     "count": 1,
-    "id": "mekanism_extras:upgrade_ionic_membrane"
+    "id": "mekanism:upgrade",
+    "components": {
+      "mekanism:upgrade_type": "mekanism_extras:ionic_membrane"
+    }
   }
 }

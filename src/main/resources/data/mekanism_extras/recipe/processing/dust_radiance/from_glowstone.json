@@ -2,15 +2,16 @@
   "type": "mekanism:compressing",
   "chemical_input": {
     "amount": 1,
-    "chemical": "mekanism:uranium_oxide"
+    "ingredient": "mekanism:uranium_oxide"
   },
+  "experience": 0.7,
   "item_input": {
     "count": 1,
-    "tag": "c:dusts/glowstone"
+    "ingredient": "#c:dusts/glowstone"
   },
   "output": {
     "count": 1,
     "id": "mekanism_extras:dust_radiance"
   },
-  "per_tick_usage":true
+  "per_tick_usage": true
 }

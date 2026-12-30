@@ -2,11 +2,12 @@
   "type": "mekanism:metallurgic_infusing",
   "chemical_input": {
     "amount": 240,
-    "tag": "mekanism_extras:radiance"
+    "ingredient": "#mekanism_extras:radiance"
   },
+  "experience": 0.4,
   "item_input": {
     "count": 1,
-    "tag": "c:circuits/ultimate"
+    "ingredient": "#c:circuits/ultimate"
   },
   "output": {
     "count": 1,

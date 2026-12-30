@@ -14,12 +14,10 @@ import mekanism.common.block.prefab.BlockTile;
 import mekanism.common.registries.MekanismDataComponents;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
 import com.jerry.mekaf.common.block.attribute.AttributeAdvancedFactoryType;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -51,7 +49,7 @@ public class ItemBlockExtraAdvancedFactory extends ItemBlockExtraTooltip<BlockTi
     }
 
     @Override
-    protected void addTypeDetails(@NotNull ItemStack stack, @NotNull Item.TooltipContext context, @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
+    protected void addTypeDetails(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         // Should always be present but validate it just in case
         AttributeAdvancedFactoryType factoryType = Attribute.get(getBlock(), AttributeAdvancedFactoryType.class);
         if (factoryType != null) {

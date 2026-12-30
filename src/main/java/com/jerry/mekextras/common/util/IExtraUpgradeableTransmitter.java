@@ -1,23 +1,17 @@
 package com.jerry.mekextras.common.util;
 
-import com.jerry.mekextras.api.tier.IAdvancedTier;
+import com.jerry.mekextras.api.tier.ExtraAlloyTier;
 
-import mekanism.api.tier.ITier;
+import mekanism.api.tier.IAlloyTier;
+import mekanism.common.content.network.transmitter.IUpgradeableTransmitter;
 import mekanism.common.upgrade.transmitter.TransmitterUpgradeData;
 
-import org.jetbrains.annotations.NotNull;
+/// Uses the Extras upgrade sequence while sharing Mekanism's transactional transmitter state transfer.
+public interface IExtraUpgradeableTransmitter<DATA extends TransmitterUpgradeData> extends IUpgradeableTransmitter<DATA> {
 
-public interface IExtraUpgradeableTransmitter<DATA extends TransmitterUpgradeData> {
-
-    DATA getUpgradeData();
-
-    boolean dataTypeMatches(@NotNull TransmitterUpgradeData data);
-
-    void parseUpgradeData(@NotNull DATA data);
-
-    ITier getTier();
-
-    default <TIER extends IAdvancedTier> boolean canUpgrade(TIER alloyTier) {
-        return alloyTier.getAdvanceTier().ordinal() == getTier().getBaseTier().ordinal() + 1;
+    /// Only Extras alloys can advance an Extras transmitter by one tier in a mixed network.
+    @Override
+    default boolean canUpgrade(IAlloyTier alloyTier) {
+        return alloyTier instanceof ExtraAlloyTier && IUpgradeableTransmitter.super.canUpgrade(alloyTier);
     }
 }

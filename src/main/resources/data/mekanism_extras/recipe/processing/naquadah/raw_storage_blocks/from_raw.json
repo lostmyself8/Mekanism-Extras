@@ -1,12 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "building",
   "key": {
-    "#": {
-      "tag": "c:raw_materials/naquadah"
-    },
-    "P": {
-      "item": "mekanism_extras:raw_naquadah"
-    }
+    "#": "#c:raw_materials/naquadah",
+    "P": "mekanism_extras:raw_naquadah"
   },
   "pattern": [
     "###",

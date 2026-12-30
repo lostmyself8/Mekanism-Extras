@@ -1,78 +1,83 @@
 package com.jerry.genextras.client.render;
 
+import com.jerry.genextras.client.render.RenderNaquadahReactor.NaquadahRenderState;
 import com.jerry.genextras.common.content.naquadah.NaquadahReactorMultiblockData;
 import com.jerry.genextras.common.tile.naquadah.TileEntityNaquadahReactorController;
 
-import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.text.EnumColor;
-import mekanism.client.model.ModelEnergyCore;
+import mekanism.client.model.MekanismModelCache;
+import mekanism.client.render.MultiblockContentsRenderState;
 import mekanism.client.render.tileentity.MultiblockTileEntityRenderer;
 import mekanism.client.render.tileentity.RenderEnergyCube;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
-import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.phys.Vec3;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import org.jspecify.annotations.Nullable;
 
-@NothingNullByDefault
-public class RenderNaquadahReactor extends MultiblockTileEntityRenderer<NaquadahReactorMultiblockData, TileEntityNaquadahReactorController> {
+public class RenderNaquadahReactor extends MultiblockTileEntityRenderer<NaquadahReactorMultiblockData, TileEntityNaquadahReactorController, NaquadahRenderState> {
 
     private static final double SCALE = 100_000_000;
-    private final ModelEnergyCore core;
 
-    public RenderNaquadahReactor(BlockEntityRendererProvider.Context context) {
-        super(context);
-        core = new ModelEnergyCore(context.getModelSet());
+    @Override
+    public NaquadahRenderState createRenderState() {
+        return new NaquadahRenderState();
     }
 
     @Override
-    protected void render(TileEntityNaquadahReactorController tile, NaquadahReactorMultiblockData multiblock, float partialTicks, PoseStack matrix, MultiBufferSource renderer, int light, int overlayLight, ProfilerFiller profiler) {
-        long scaledTemp = Math.round(multiblock.getLastPlasmaTemp() / SCALE);
-        float ticks = Minecraft.getInstance().levelRenderer.getTicks() + partialTicks;
-        VertexConsumer buffer = renderer.getBuffer(core.RENDER_TYPE);
-        matrix.pushPose();
-        matrix.translate(0.5, -3.5, 0.5);
-        float scale = 1 + 0.7F * sinDegrees(3.14F * scaledTemp + 135);
-        renderPart(matrix, buffer, overlayLight, EnumColor.DARK_GREEN, scale, ticks, -6, -7, 0, 36);
+    public void extractRenderState(TileEntityNaquadahReactorController controller, NaquadahReactorMultiblockData multiblock, NaquadahRenderState state, float partialTicks,
+                                   Vec3 cameraPosition, @Nullable CrumblingOverlay breakProgress) {
+        state.scaledTemp = Math.round(multiblock.getLastPlasmaTemp() / SCALE);
+        state.animationTime = getAnimationTime(controller, partialTicks);
+    }
 
-        scale = 1 + 0.8F * sinDegrees(3 * scaledTemp);
-        renderPart(matrix, buffer, overlayLight, EnumColor.YELLOW, scale, ticks, 4, 4, 0, 36);
+    @Override
+    public void submit(NaquadahRenderState state, PoseStack poseStack, SubmitNodeCollector nodeCollector, CameraRenderState camera) {
+        poseStack.pushPose();
+        poseStack.translate(0.5, -1.5, 0.5);
+        float scale = 1 + 0.7F * sinDegrees(3.14F * state.scaledTemp + 135);
+        renderPart(state, poseStack, nodeCollector, EnumColor.DARK_GREEN, scale, -6, -7, 0, 36);
 
-        scale = 1 - 0.9F * sinDegrees(4 * scaledTemp + 90);
-        renderPart(matrix, buffer, overlayLight, EnumColor.WHITE, scale, ticks, 5, -3, -35, 106);
+        scale = 1 + 0.8F * sinDegrees(3 * state.scaledTemp);
+        renderPart(state, poseStack, nodeCollector, EnumColor.YELLOW, scale, 4, 4, 0, 36);
 
-        matrix.popPose();
-        endIfNeeded(renderer, core.RENDER_TYPE);
+        scale = 1 - 0.9F * sinDegrees(4 * state.scaledTemp + 90);
+        renderPart(state, poseStack, nodeCollector, EnumColor.WHITE, scale, 5, -3, -35, 106);
+
+        poseStack.popPose();
     }
 
     private static float sinDegrees(float degrees) {
         return Mth.sin((degrees % 360) * Mth.DEG_TO_RAD);
     }
 
-    @Override
-    protected String getProfilerSection() {
-        return "naquadahReactor";
-    }
-
-    private void renderPart(PoseStack matrix, VertexConsumer buffer, int overlayLight, EnumColor color, float scale, float ticks, int mult1, int mult2,
-                            int shift1, int shift2) {
-        matrix.pushPose();
-        matrix.scale(2 * scale, 2 * scale, 2 * scale);
-        matrix.mulPose(Axis.YP.rotationDegrees(ticks * mult1 + shift1));
-        matrix.mulPose(RenderEnergyCube.coreVec.rotationDegrees(ticks * mult2 + shift2));
-        core.render(matrix, buffer, LightTexture.FULL_BRIGHT, overlayLight, color, 1);
-        matrix.popPose();
+    private void renderPart(NaquadahRenderState state, PoseStack poseStack, SubmitNodeCollector nodeCollector, EnumColor color, float scale, int mult1, int mult2, int shift1, int shift2) {
+        poseStack.pushPose();
+        poseStack.scale(scale, scale, scale);
+        poseStack.rotateDegrees(Axis.YP, state.animationTime * mult1 + shift1);
+        poseStack.rotateDegrees(RenderEnergyCube.coreVec, state.animationTime * mult2 + shift2);
+        nodeCollector.submitBlockModel(poseStack, Sheets.translucentBlockItemSheet(), MekanismModelCache.INSTANCE.ENERGY_CORE.getBakedModel(),
+                new int[] { color.getPackedColor() }, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, EntityRenderState.NO_OUTLINE);
+        poseStack.popPose();
     }
 
     @Override
     protected boolean shouldRender(TileEntityNaquadahReactorController tile, NaquadahReactorMultiblockData multiblock, Vec3 camera) {
-        return multiblock.isBurning();
+        return super.shouldRender(tile, multiblock, camera) && multiblock.isBurning();
+    }
+
+    public static class NaquadahRenderState extends MultiblockContentsRenderState {
+
+        public long scaledTemp;
+        public float animationTime;
     }
 }

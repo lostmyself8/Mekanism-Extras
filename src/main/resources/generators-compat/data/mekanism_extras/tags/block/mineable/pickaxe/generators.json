@@ -1,0 +1,9 @@
+{
+  "values": [
+    "mekanism_extras:naquadah_reactor_controller",
+    "mekanism_extras:naquadah_reactor_casing",
+    "mekanism_extras:naquadah_reactor_port",
+    "mekanism_extras:naquadah_reactor_logic_adapter",
+    "mekanism_extras:lead_coated_laser_focus_matrix"
+  ]
+}

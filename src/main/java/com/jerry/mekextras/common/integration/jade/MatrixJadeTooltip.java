@@ -3,17 +3,12 @@ package com.jerry.mekextras.common.integration.jade;
 import com.jerry.mekextras.common.integration.jade.MatrixJadeData.Energy;
 import com.jerry.mekextras.common.util.text.ExtraEnergyDisplay;
 
-import mekanism.client.render.MekanismRenderer;
-import mekanism.common.integration.lookingat.LookingAtElement;
+import mekanism.common.integration.lookingat.EnergyElement;
 import mekanism.common.integration.lookingat.LookingAtUtils;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec2;
 
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.ui.Element;
@@ -25,34 +20,25 @@ import java.util.List;
  */
 public final class MatrixJadeTooltip extends Element {
 
-    private final LookingAtElement bar;
+    private final EnergyElement bar;
 
-    private MatrixJadeTooltip(Energy energy) {
+    private MatrixJadeTooltip(Energy snapshot) {
         tag(LookingAtUtils.ENERGY);
-        bar = new LookingAtElement(0xFF000000, 0xFFFFFF) {
+        bar = new EnergyElement(snapshot.stored().toLong(), snapshot.capacity().toLong()) {
 
-            private final Component text = ExtraEnergyDisplay.of(energy.stored(), energy.capacity()).getTextComponent();
-
-            @Override
-            public ResourceLocation getID() {
-                return LookingAtUtils.ENERGY;
-            }
+            private final ExtraEnergyDisplay display = ExtraEnergyDisplay.of(snapshot.stored(), snapshot.capacity());
 
             @Override
             public int getScaledLevel(int level) {
-                return energy.stored().scale(level, energy.capacity());
+                return snapshot.stored().scale(level, snapshot.capacity());
             }
 
             @Override
-            public TextureAtlasSprite getIcon() {
-                return MekanismRenderer.energyIcon;
-            }
-
-            @Override
-            public Component getText() {
-                return text;
+            public Component getText(boolean hasShiftDown) {
+                return display.format(hasShiftDown);
             }
         };
+        size(bar.getWidth(), bar.getHeight() + 2);
     }
 
     /**
@@ -66,17 +52,12 @@ public final class MatrixJadeTooltip extends Element {
     }
 
     @Override
-    public Vec2 getSize() {
-        return new Vec2(bar.getWidth(), bar.getHeight() + 2);
+    public Component getNarration() {
+        return bar.getText(false);
     }
 
     @Override
-    public String getMessage() {
-        return bar.getText().getString();
-    }
-
-    @Override
-    public void render(GuiGraphics graphics, float x, float y, float maxX, float maxY) {
-        bar.render(graphics, Mth.floor(x), Mth.floor(y) + 1);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        bar.render(graphics, getX(), getY() + 1);
     }
 }

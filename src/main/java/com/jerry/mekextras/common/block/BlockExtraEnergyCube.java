@@ -4,7 +4,7 @@ import com.jerry.mekextras.common.tile.TileEntityExtraEnergyCube;
 
 import mekanism.api.RelativeSide;
 import mekanism.common.block.attribute.Attribute;
-import mekanism.common.block.prefab.BlockTile;
+import mekanism.common.block.prefab.BlockTile.BlockTileModel;
 import mekanism.common.content.blocktype.Machine;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.tile.component.config.ConfigInfo;
@@ -15,7 +15,6 @@ import mekanism.common.util.WorldUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -23,9 +22,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import org.jetbrains.annotations.NotNull;
+import com.mojang.math.OctahedralGroup;
+import org.jspecify.annotations.Nullable;
 
-public class BlockExtraEnergyCube extends BlockTile.BlockTileModel<TileEntityExtraEnergyCube, Machine<TileEntityExtraEnergyCube>> {
+public class BlockExtraEnergyCube extends BlockTileModel<TileEntityExtraEnergyCube, Machine<TileEntityExtraEnergyCube>> {
 
     private static final VoxelShape[] bounds = new VoxelShape[256];
 
@@ -80,12 +80,13 @@ public class BlockExtraEnergyCube extends BlockTile.BlockTileModel<TileEntityExt
                 box(3, 1, 5, 13, 2, 11),// connectorBottomToggle
                 box(4, 0, 4, 12, 1, 12)// portBottomToggle
         );
-        VoxelShape frameRotated = VoxelShapeUtils.rotate(frame, Rotation.CLOCKWISE_90);
-        VoxelShape topRotated = VoxelShapeUtils.rotate(topPanel, Rotation.CLOCKWISE_90);
-        VoxelShape bottomRotated = VoxelShapeUtils.rotate(bottomPanel, Rotation.CLOCKWISE_90);
-        VoxelShape frameRotatedAlt = VoxelShapeUtils.rotate(frame, Direction.NORTH);
-        VoxelShape rightRotated = VoxelShapeUtils.rotate(rightPanel, Direction.NORTH);
-        VoxelShape leftRotated = VoxelShapeUtils.rotate(leftPanel, Direction.NORTH);
+        VoxelShape frameRotated = Shapes.rotate(frame, OctahedralGroup.BLOCK_ROT_Y_90);
+        VoxelShape topRotated = Shapes.rotate(topPanel, OctahedralGroup.BLOCK_ROT_Y_90);
+        VoxelShape bottomRotated = Shapes.rotate(bottomPanel, OctahedralGroup.BLOCK_ROT_Y_90);
+        // Rotate them north
+        VoxelShape frameRotatedAlt = Shapes.rotate(frame, OctahedralGroup.BLOCK_ROT_X_270);
+        VoxelShape rightRotated = Shapes.rotate(rightPanel, OctahedralGroup.BLOCK_ROT_X_270);
+        VoxelShape leftRotated = Shapes.rotate(leftPanel, OctahedralGroup.BLOCK_ROT_X_270);
         for (int rotated = 0; rotated < 3; rotated++) {
             // If we don't need to rotate anything, this is zero
             // If we need to rotate the top and bottom frames, this is one
@@ -115,28 +116,30 @@ public class BlockExtraEnergyCube extends BlockTile.BlockTileModel<TileEntityExt
         }
     }
 
-    /**
-     * 0 for an input is equivalent to false, 1 is equivalent to true
-     */
+    /// 0 for an input is equivalent to false, 1 is equivalent to true
     private static int getIndex(int top, int bottom, int front, int back, int left, int right, boolean rotateVertical, boolean rotateHorizontal) {
-        return ((((((top | bottom << 1) | front << 2) | back << 3) | left << 4) | right << 5) | (rotateVertical ? 1 : 0) << 6) | (rotateHorizontal ? 1 : 0) << 7;
+        return top | bottom << 1 | front << 2 | back << 3 | left << 4 | right << 5 | (rotateVertical ? 1 : 0) << 6 | (rotateHorizontal ? 1 : 0) << 7;
     }
 
-    public BlockExtraEnergyCube(Machine<TileEntityExtraEnergyCube> type) {
-        super(type, Properties.of().strength(2, 2.4F).requiresCorrectToolForDrops().dynamicShape().mapColor(MapColor.DEEPSLATE));
+    public BlockExtraEnergyCube(Machine<TileEntityExtraEnergyCube> type, Properties properties) {
+        // Note: We require setting variable opacity so that the block state does not cache the ability of if blocks can
+        // be placed on top of the energy cube
+        // this may change based on what sides are enabled. Torches cannot be placed on the sides due to vanilla
+        // checking the incorrect shape
+        super(type, properties.strength(2, 2.4F).requiresCorrectToolForDrops().dynamicShape().mapColor(MapColor.DEEPSLATE));
     }
 
     @Override
-    @Deprecated
-    public boolean isPathfindable(@NotNull BlockState state, @NotNull PathComputationType pathType) {
+    protected boolean isPathfindable(BlockState state, PathComputationType pathType) {
+        // If we have a custom shape which means we are not a full block then mark that movement is not
+        // allowed through this block it is not a full block. Otherwise, use the normal handling for if movement is
+        // allowed
         return false;
     }
 
-    @NotNull
     @Override
-    @Deprecated
-    public VoxelShape getShape(@NotNull BlockState state, @NotNull BlockGetter world, @NotNull BlockPos pos, @NotNull CollisionContext context) {
-        TileEntityExtraEnergyCube energyCube = WorldUtils.getTileEntity(TileEntityExtraEnergyCube.class, world, pos);
+    protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+        TileEntityExtraEnergyCube energyCube = WorldUtils.getTileEntity(TileEntityExtraEnergyCube.class, world, pos, true);
         int index;
         if (energyCube == null) {
             // Default to facing north all enabled
@@ -162,10 +165,17 @@ public class BlockExtraEnergyCube extends BlockTile.BlockTileModel<TileEntityExt
         return bounds[index];
     }
 
-    /**
-     * @return 1 if the side is enabled, 0 otherwise
-     */
-    private static int isSideEnabled(ConfigInfo energyConfig, Direction facing, Direction side) {
+    @Override
+    protected VoxelShape getInteractionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return Shapes.block();
+    }
+
+    /// @return 1 if the side is enabled, 0 otherwise
+    private static int isSideEnabled(ConfigInfo energyConfig, @Nullable Direction facing, Direction side) {
+        if (facing == null) {
+            // If something went wrong, and we don't have a facing direction return nothing is enabled
+            return 0;
+        }
         ISlotInfo slotInfo = energyConfig.getSlotInfo(RelativeSide.fromDirections(facing, side));
         return slotInfo != null && slotInfo.isEnabled() ? 1 : 0;
     }

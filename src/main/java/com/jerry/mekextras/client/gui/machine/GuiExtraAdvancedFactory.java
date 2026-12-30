@@ -31,7 +31,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class GuiExtraAdvancedFactory extends GuiConfigurableTile<TileEntityExtraAdvancedFactoryBase<?, ?>, MekanismTileContainer<TileEntityExtraAdvancedFactoryBase<?, ?>>> {
@@ -160,7 +159,7 @@ public class GuiExtraAdvancedFactory extends GuiConfigurableTile<TileEntityExtra
     }
 
     @Override
-    protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void drawForegroundText(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         renderTitleText(guiGraphics);
         renderInventoryText(guiGraphics, dumpButton == null ? getXSize() : dumpButton.getRelativeX());
         super.drawForegroundText(guiGraphics, mouseX, mouseY);

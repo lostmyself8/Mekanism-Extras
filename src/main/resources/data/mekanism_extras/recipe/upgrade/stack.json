@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "#": {
-      "tag": "c:chests"
-    },
-    "A": {
-      "tag": "mekanism_extras:alloys/thermonuclear"
-    },
-    "G": {
-      "tag": "c:glass_blocks/cheap"
-    }
+    "#": "#c:chests",
+    "A": "#mekanism_extras:alloys/thermonuclear",
+    "G": "#c:glass_blocks/cheap"
   },
   "pattern": [
     " G ",
@@ -19,6 +13,9 @@
   ],
   "result": {
     "count": 1,
-    "id": "mekanism_extras:upgrade_stack"
+    "id": "mekanism:upgrade",
+    "components": {
+      "mekanism:upgrade_type": "mekanism_extras:stack"
+    }
   }
 }

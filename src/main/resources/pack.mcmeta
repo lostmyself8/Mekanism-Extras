@@ -1,7 +1,44 @@
 {
   "pack": {
-    "description": "mekanism_extras resources",
-    "pack_format": 48,
-    "supported_formats": [34, 48]
+    "description": "Mekanism Extras",
+    "min_format": 104,
+    "max_format": 129
+  },
+  "overlays": {
+    "entries": [
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "mekanismgenerators"
+          }
+        ],
+        "directory": "generators-compat",
+        "min_format": 104,
+        "max_format": 129
+      },
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "mekmm"
+          }
+        ],
+        "directory": "mekmm-compat",
+        "min_format": 104,
+        "max_format": 129
+      },
+      {
+        "neoforge:conditions": [
+          {
+            "type": "neoforge:mod_loaded",
+            "modid": "mekmm"
+          }
+        ],
+        "directory": "mekaf-compat",
+        "min_format": 104,
+        "max_format": 129
+      }
+    ]
   }
 }

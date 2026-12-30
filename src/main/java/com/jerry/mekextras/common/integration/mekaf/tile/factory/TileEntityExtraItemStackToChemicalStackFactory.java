@@ -22,7 +22,7 @@ import mekanism.common.upgrade.IUpgradeData;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.Block;
@@ -32,7 +32,6 @@ import net.neoforged.neoforge.common.util.TriPredicate;
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryType;
 import com.jerry.mekaf.common.upgrade.ItemToChemicalUpgradeData;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -64,7 +63,7 @@ public class TileEntityExtraItemStackToChemicalStackFactory extends TileEntityEx
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToChemicalRecipe, SingleItem<ItemStackToChemicalRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToChemicalRecipe, SingleItem<ItemStackToChemicalRecipe>> getRecipeType() {
         return switch (type) {
             case OXIDIZING -> MekanismRecipeType.OXIDIZING;
             case PIGMENT_EXTRACTING -> MekanismRecipeType.PIGMENT_EXTRACTING;
@@ -87,7 +86,7 @@ public class TileEntityExtraItemStackToChemicalStackFactory extends TileEntityEx
     }
 
     @Override
-    public @NotNull CachedRecipe<ItemStackToChemicalRecipe> createNewCachedRecipe(@NotNull ItemStackToChemicalRecipe recipe, int cacheIndex) {
+    public CachedRecipe<ItemStackToChemicalRecipe> createNewCachedRecipe(ItemStackToChemicalRecipe recipe, int cacheIndex) {
         return OneInputCachedRecipe.itemToChemical(recipe, recheckAllRecipeErrors[cacheIndex], itemInputHandlers[cacheIndex], chemicalOutputHandlers[cacheIndex])
                 .setErrorsChanged(errors -> errorTracker.onErrorsChanged(errors, cacheIndex))
                 .setCanHolderFunction(this::canFunction)
@@ -101,13 +100,13 @@ public class TileEntityExtraItemStackToChemicalStackFactory extends TileEntityEx
 
     @Override
     @Contract("null, _ -> false")
-    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<ItemStackToChemicalRecipe> cached, @NotNull ItemStack stack) {
+    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<ItemStackToChemicalRecipe> cached, ItemStack stack) {
         return cached != null && cached.getRecipe().getInput().testType(stack);
     }
 
     @Override
     @Nullable
-    protected ItemStackToChemicalRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IChemicalTank outputSlot) {
+    protected ItemStackToChemicalRecipe findRecipe(int process, ItemStack fallbackInput, IChemicalTank outputSlot) {
         return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, outputSlot.getStack(), OUTPUT_CHECK);
     }
 
@@ -118,17 +117,17 @@ public class TileEntityExtraItemStackToChemicalStackFactory extends TileEntityEx
 
     // 物品能否放进槽位
     @Override
-    public boolean isItemValidForSlot(@NotNull ItemStack stack) {
+    public boolean isItemValidForSlot(ItemStack stack) {
         return containsRecipe(stack);
     }
 
     @Override
-    public boolean isValidInputItem(@NotNull ItemStack stack) {
+    public boolean isValidInputItem(ItemStack stack) {
         return containsRecipe(stack);
     }
 
     @Override
-    public @Nullable IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+    public @Nullable IUpgradeData getUpgradeData(Provider provider) {
         return new ItemToChemicalUpgradeData(provider, redstone, getControlType(), getEnergyContainer(),
                 progress, energySlot, inputItemSlots, outputChemicalTanks, isSorting(), getComponents());
     }

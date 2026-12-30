@@ -6,7 +6,6 @@ import com.jerry.mekextras.common.integration.mekaf.item.block.machine.ItemBlock
 import com.jerry.mekextras.common.integration.mekaf.tile.factory.*;
 import com.jerry.mekextras.common.integration.mekaf.tile.factory.base.TileEntityExtraAdvancedFactoryBase;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.common.capabilities.Capabilities;
 import mekanism.common.registration.impl.BlockRegistryObject;
@@ -33,7 +32,7 @@ public class ExtraAdvancedFactoryTileEntityTypes {
     private static final Table<ExtraFactoryTier, AdvancedFactoryType, TileEntityTypeRegistryObject<? extends TileEntityExtraAdvancedFactoryBase<?, ?>>> AF_FACTORIES = HashBasedTable.create();
 
     static {
-        for (ExtraFactoryTier tier : ExtraEnumUtils.EXTRA_FACTORY_TIERS) {
+        for (ExtraFactoryTier tier : ExtraFactoryTier.VALUES) {
             registerFactory(tier, AdvancedFactoryType.OXIDIZING, TileEntityExtraItemStackToChemicalStackFactory::new);
             registerFactory(tier, AdvancedFactoryType.DISSOLVING, TileEntityExtraDissolvingFactory::new);
             registerFactory(tier, AdvancedFactoryType.WASHING, TileEntityExtraWashingFactory::new);

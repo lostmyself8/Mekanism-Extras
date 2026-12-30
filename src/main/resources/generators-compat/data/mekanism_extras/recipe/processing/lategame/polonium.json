@@ -1,0 +1,12 @@
+{
+  "type": "mekanism:activating",
+  "experience": 0.001,
+  "input": {
+    "amount": 10,
+    "ingredient": "mekanism_extras:polonium-208"
+  },
+  "output": {
+    "amount": 1,
+    "id": "mekanism:polonium"
+  }
+}

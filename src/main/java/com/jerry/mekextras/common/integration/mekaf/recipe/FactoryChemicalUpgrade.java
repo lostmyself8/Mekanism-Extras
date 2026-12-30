@@ -4,7 +4,6 @@ import com.jerry.mekextras.MekanismExtras;
 import com.jerry.mekextras.common.integration.mekaf.item.block.machine.ItemBlockExtraAdvancedFactory;
 import com.jerry.mekextras.common.integration.mekaf.registries.ExtraAdvancedFactoryBlocks;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalTank;
@@ -15,7 +14,7 @@ import mekanism.common.recipe.upgrade.RecipeUpgradeData;
 import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.tier.FactoryTier;
 
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -53,7 +52,7 @@ public final class FactoryChemicalUpgrade {
             previous = AdvancedFactoryBlocks.getAdvancedFactory(FactoryTier.ULTIMATE, type).asItem();
             oldProcesses = FactoryTier.ULTIMATE.processes;
         } else {
-            ExtraFactoryTier previousTier = ExtraEnumUtils.EXTRA_FACTORY_TIERS[tier.ordinal() - 1];
+            ExtraFactoryTier previousTier = ExtraFactoryTier.VALUES.get(tier.ordinal() - 1);
             previous = ExtraAdvancedFactoryBlocks.getExtraAdvancedFactory(previousTier, type).asItem();
             oldProcesses = previousTier.processes;
         }
@@ -95,7 +94,7 @@ public final class FactoryChemicalUpgrade {
         }
 
         @Override
-        public boolean applyToStack(HolderLookup.Provider provider, ItemStack stack) {
+        public boolean applyToStack(Provider provider, ItemStack stack) {
             boolean dissolving = type == AdvancedFactoryType.DISSOLVING;
             int oldCount = dissolving ? oldProcesses + 1 : oldProcesses * 2;
             int newCount = dissolving ? newProcesses + 1 : newProcesses * 2;

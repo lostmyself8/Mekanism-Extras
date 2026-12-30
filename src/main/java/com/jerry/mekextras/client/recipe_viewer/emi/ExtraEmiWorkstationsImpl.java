@@ -3,7 +3,6 @@ package com.jerry.mekextras.client.recipe_viewer.emi;
 import com.jerry.mekextras.common.integration.mekaf.registries.ExtraAdvancedFactoryBlocks;
 import com.jerry.mekextras.common.integration.mekmm.registries.ExtraMoreMachineBlocks;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.common.block.attribute.Attribute;
 
@@ -35,7 +34,7 @@ public class ExtraEmiWorkstationsImpl implements ExtraEmiWorkstations {
             if (workstation.asItem() instanceof BlockItem blockItem) {
                 MoreMachineAttributeFactoryType moreMachineType = Attribute.get(blockItem.getBlock(), MoreMachineAttributeFactoryType.class);
                 AttributeAdvancedFactoryType advancedType = Attribute.get(blockItem.getBlock(), AttributeAdvancedFactoryType.class);
-                for (ExtraFactoryTier tier : ExtraEnumUtils.EXTRA_FACTORY_TIERS) {
+                for (ExtraFactoryTier tier : ExtraFactoryTier.VALUES) {
                     if (moreMachineType != null && !(nonItemReplication && moreMachineType.getMoreMachineFactoryType() == MoreMachineFactoryType.REPLICATING)) {
                         Item factory = Objects.requireNonNull(ExtraMoreMachineBlocks.getExtraMoreMachineFactory(tier,
                                 moreMachineType.getMoreMachineFactoryType()), "Missing extra MM factory: " + tier + "/" + moreMachineType.getMoreMachineFactoryType()).asItem();

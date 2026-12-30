@@ -6,7 +6,6 @@ import com.jerry.mekextras.common.content.blocktype.ExtraMachine.ExtraMachineBui
 import com.jerry.mekextras.common.integration.mekaf.content.blocktype.ExtraAdvancedFactory;
 import com.jerry.mekextras.common.integration.mekaf.content.blocktype.ExtraAdvancedFactory.ExtraAdvancedFactoryBuilder;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.common.MekanismLang;
 import mekanism.common.block.attribute.AttributeHasBounding;
@@ -115,7 +114,7 @@ public class ExtraAdvancedFactoryBlockTypes {
             .build();
 
     static {
-        for (ExtraFactoryTier tier : ExtraEnumUtils.EXTRA_FACTORY_TIERS) {
+        for (ExtraFactoryTier tier : ExtraFactoryTier.VALUES) {
             for (AdvancedFactoryType type : MoreMachineEnumUtils.ADVANCED_FACTORY_TYPES) {
                 AF_FACTORIES.put(tier, type, ExtraAdvancedFactoryBuilder.createAdvancedFactory(() -> ExtraAdvancedFactoryTileEntityTypes.getExtraAdvancedFactoryTile(tier, type), type, tier).build());
             }

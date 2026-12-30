@@ -1,27 +1,45 @@
 {
   "variants": {
     "facing=up": {
-      "model": "mekanism_extras:block/energy_cube",
-      "x": -90
+      "type": "mekanism:energy_cube_sided",
+      "tier_model": {
+        "model": "mekanism_extras:block/energy_cube",
+        "x": 270
+      }
     },
     "facing=down": {
-      "model": "mekanism_extras:block/energy_cube",
-      "x": 90
+      "type": "mekanism:energy_cube_sided",
+      "tier_model": {
+        "model": "mekanism_extras:block/energy_cube",
+        "x": 90
+      }
     },
     "facing=north": {
-      "model": "mekanism_extras:block/energy_cube"
+      "type": "mekanism:energy_cube_sided",
+      "tier_model": {
+        "model": "mekanism_extras:block/energy_cube"
+      }
     },
     "facing=south": {
-      "model": "mekanism_extras:block/energy_cube",
-      "y": 180
+      "type": "mekanism:energy_cube_sided",
+      "tier_model": {
+        "model": "mekanism_extras:block/energy_cube",
+        "y": 180
+      }
     },
     "facing=east": {
-      "model": "mekanism_extras:block/energy_cube",
-      "y": 90
+      "type": "mekanism:energy_cube_sided",
+      "tier_model": {
+        "model": "mekanism_extras:block/energy_cube",
+        "y": 90
+      }
     },
     "facing=west": {
-      "model": "mekanism_extras:block/energy_cube",
-      "y": -90
+      "type": "mekanism:energy_cube_sided",
+      "tier_model": {
+        "model": "mekanism_extras:block/energy_cube",
+        "y": 270
+      }
     }
   }
 }

@@ -1,0 +1,6 @@
+{
+  "type": "mekanism:basic",
+  "icon": "mekanism:mek_liquid/liquid",
+  "tint": "#ff810c0c",
+  "light_level": 15
+}

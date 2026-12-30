@@ -9,7 +9,6 @@ import com.jerry.mekextras.common.integration.mekaf.registries.ExtraAdvancedFact
 import com.jerry.mekextras.common.integration.mekaf.registries.ExtraAdvancedFactoryContainerTypes;
 import com.jerry.mekextras.common.integration.mekaf.tile.factory.base.TileEntityExtraAdvancedFactoryBase;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.api.math.MathUtils;
 import mekanism.common.MekanismLang;
@@ -25,7 +24,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import com.jerry.mekaf.common.block.attribute.AttributeAdvancedFactoryType;
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryBlockShapes;
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryType;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Supplier;
 
@@ -40,8 +38,8 @@ public class ExtraAdvancedFactory<TILE extends TileEntityExtraAdvancedFactoryBas
         setMachineData(tier);
         add(new AttributeGui(containerRegistrar, null), new ExtraAttributeTier<>(tier));
 
-        if (tier.ordinal() < ExtraEnumUtils.EXTRA_FACTORY_TIERS.length - 1) {
-            add(new ExtraAttributeUpgradeable(() -> ExtraAdvancedFactoryBlocks.getExtraAdvancedFactory(ExtraEnumUtils.EXTRA_FACTORY_TIERS[tier.ordinal() + 1], origMachine.getAdvancedFactoryType())));
+        if (tier.ordinal() < ExtraFactoryTier.VALUES.size() - 1) {
+            add(new ExtraAttributeUpgradeable(() -> ExtraAdvancedFactoryBlocks.getExtraAdvancedFactory(ExtraFactoryTier.VALUES.get(tier.ordinal() + 1), origMachine.getAdvancedFactoryType())));
         }
     }
 
@@ -86,7 +84,7 @@ public class ExtraAdvancedFactory<TILE extends TileEntityExtraAdvancedFactoryBas
         }
     }
 
-    private static <TILE extends TileEntityExtraAdvancedFactoryBase<?, ?>> @NotNull ExtraAdvancedFactoryBuilder<ExtraAdvancedFactory<TILE>, TILE, ?> getExtraAdvancedFactoryTILEAdvancedFactoryBuilder(Supplier<TileEntityTypeRegistryObject<TILE>> tileEntityRegistrar, AdvancedFactoryType type, ExtraFactoryTier tier) {
+    private static <TILE extends TileEntityExtraAdvancedFactoryBase<?, ?>> ExtraAdvancedFactoryBuilder<ExtraAdvancedFactory<TILE>, TILE, ?> getExtraAdvancedFactoryTILEAdvancedFactoryBuilder(Supplier<TileEntityTypeRegistryObject<TILE>> tileEntityRegistrar, AdvancedFactoryType type, ExtraFactoryTier tier) {
         ExtraAdvancedFactoryBuilder<ExtraAdvancedFactory<TILE>, TILE, ?> builder = new ExtraAdvancedFactoryBuilder<>(new ExtraAdvancedFactory<>(tileEntityRegistrar,
                 () -> ExtraAdvancedFactoryContainerTypes.ADVANCED_FACTORY,
                 getBaseMachine(type),

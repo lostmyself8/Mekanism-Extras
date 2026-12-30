@@ -5,9 +5,6 @@ import com.jerry.mekextras.MekanismExtras;
 import mekanism.common.config.IConfigTranslation;
 import mekanism.common.config.TranslationPreset;
 
-import net.minecraft.Util;
-
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public enum GenExtraConfigTranslations implements IConfigTranslation {
@@ -18,6 +15,8 @@ public enum GenExtraConfigTranslations implements IConfigTranslation {
 
     SERVER_REACTOR("server.reactor", "Naquadah Reactor", "Settings for configuring Naquadah Reactors", "Edit Naquadah Reactor Settings"),
     SERVER_REACTOR_FUEL_ENERGY("server.reactor.fuel_energy", "Energy Per Nq-U Fuel", "Affects the Injection Rate, Max Temp, and Ignition Temp."),
+    SERVER_REACTOR_MAX_PASSIVE_GEN("server.reactor.max_passive_gen", "Maximum Passive Generation (FE/t)",
+            "Baseline passive generation (FE/t) for a reactor using only air cooling at an injection rate of 98 with the default fuel energy and thermocouple efficiency. " + "Directly injecting more Nq-U Fuel can raise generation above this value."),
     SERVER_REACTOR_THERMOCOUPLE_EFFICIENCY("server.reactor.thermocouple_efficiency", "Thermocouple Efficiency",
             "The fraction of the heat dissipated from the case that is converted to Joules."),
     SERVER_REACTOR_THERMAL_CONDUCTIVITY("server.reactor.casing_thermal_conductivity", "Casing Thermal Conductivity",
@@ -50,7 +49,7 @@ public enum GenExtraConfigTranslations implements IConfigTranslation {
     }
 
     GenExtraConfigTranslations(String path, String title, String tooltip, @Nullable String button) {
-        this.key = Util.makeDescriptionId("configuration", MekanismExtras.rl(path));
+        this.key = MekanismExtras.rl(path).toLanguageKey("configuration");
         this.title = title;
         this.tooltip = tooltip;
         this.button = button;
@@ -67,7 +66,7 @@ public enum GenExtraConfigTranslations implements IConfigTranslation {
     }
 
     @Override
-    public @NotNull String getTranslationKey() {
+    public String getTranslationKey() {
         return key;
     }
 

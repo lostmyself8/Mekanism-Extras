@@ -8,7 +8,6 @@ import mekanism.api.functions.ConstantPredicates;
 import mekanism.common.block.attribute.AttributeEnergy;
 import mekanism.common.capabilities.energy.MachineEnergyContainer;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Predicate;
@@ -20,7 +19,7 @@ public class ExtraAdvancedFactoryEnergyContainer extends MachineEnergyContainer<
         return new ExtraAdvancedFactoryEnergyContainer(electricBlock.getStorage(), electricBlock.getUsage(), notExternal, ConstantPredicates.alwaysTrue(), tile, listener);
     }
 
-    private ExtraAdvancedFactoryEnergyContainer(long maxEnergy, long energyPerTick, Predicate<@NotNull AutomationType> canExtract, Predicate<@NotNull AutomationType> canInsert, TileEntityExtraAdvancedFactoryBase<?, ?> tile, @Nullable IContentsListener listener) {
+    private ExtraAdvancedFactoryEnergyContainer(long maxEnergy, long energyPerTick, Predicate<AutomationType> canExtract, Predicate<AutomationType> canInsert, TileEntityExtraAdvancedFactoryBase<?, ?> tile, @Nullable IContentsListener listener) {
         super(maxEnergy, energyPerTick, canExtract, canInsert, tile, listener);
     }
 

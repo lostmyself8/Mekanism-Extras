@@ -1,0 +1,16 @@
+{
+  "type": "mekanism:ore",
+  "ore_type": {
+    "type": "naquadah",
+    "index": 1
+  },
+  "targets": [
+    {
+      "state": "mekanism_extras:end_naquadah_ore",
+      "target": {
+        "predicate_type": "minecraft:block_match",
+        "block": "minecraft:end_stone"
+      }
+    }
+  ]
+}

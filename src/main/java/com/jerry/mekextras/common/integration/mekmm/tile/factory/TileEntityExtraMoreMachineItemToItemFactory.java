@@ -20,15 +20,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.List;
 import java.util.Set;
 
 public abstract class TileEntityExtraMoreMachineItemToItemFactory<RECIPE extends MekanismRecipe<?>> extends TileEntityExtraMoreMachineFactory<RECIPE> {
 
-    protected IInputHandler<@NotNull ItemStack>[] inputHandlers;
-    protected IOutputHandler<@NotNull ItemStack>[] outputHandlers;
+    protected IInputHandler<ItemStack>[] inputHandlers;
+    protected IOutputHandler<ItemStack>[] outputHandlers;
 
     protected TileEntityExtraMoreMachineItemToItemFactory(Holder<Block> blockProvider, BlockPos pos, BlockState state, List<RecipeError> errorTypes, Set<RecipeError> globalErrorTypes) {
         super(blockProvider, pos, state, errorTypes, globalErrorTypes);

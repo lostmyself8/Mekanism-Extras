@@ -1,6 +1,5 @@
 {
-  "render_type": "minecraft:cutout",
-  "parent": "mekanism:block/induction/cell/base",
+  "parent": "mekanism:block/template/cube_all_led_glow",
   "textures": {
     "particle": "mekanism_extras:block/absolute_induction_cell",
     "all": "mekanism_extras:block/absolute_induction_cell",

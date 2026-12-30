@@ -1,7 +1,7 @@
 package com.jerry.mekextras.common.integration.mekaf.tile.factory.base;
 
-import com.jerry.mekextras.api.ExtraUpgrade;
 import com.jerry.mekextras.api.mixin.IMixinMachineEnergyContainer;
+import com.jerry.mekextras.api.upgrade.ExtraUpgradeIds;
 import com.jerry.mekextras.common.block.attribute.ExtraAttribute;
 import com.jerry.mekextras.common.integration.mekaf.capabilities.energy.ExtraAdvancedFactoryEnergyContainer;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
@@ -48,14 +48,13 @@ import mekanism.common.util.UpgradeUtils;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -67,7 +66,6 @@ import it.unimi.dsi.fastutil.ints.IntArraySet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
@@ -119,7 +117,6 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
     /**
      * This machine's factory type.
      */
-    @NotNull
     protected final TYPE type;
 
     // 为了加压工厂而更改
@@ -128,12 +125,12 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
 
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getEnergyItem", docPlaceholder = "energy slot")
     protected EnergyInventorySlot energySlot;
-    protected IInputHandler<@NotNull ChemicalStack>[] chemicalInputHandlers;
-    protected IOutputHandler<@NotNull ChemicalStack>[] chemicalOutputHandlers;
-    protected IInputHandler<@NotNull ItemStack>[] itemInputHandlers;
-    protected IOutputHandler<@NotNull ItemStack>[] itemOutputHandlers;
-    protected IInputHandler<@NotNull FluidStack>[] fluidInputHandlers;
-    protected IOutputHandler<@NotNull FluidStack>[] fluidOutputHandlers;
+    protected IInputHandler<ChemicalStack>[] chemicalInputHandlers;
+    protected IOutputHandler<ChemicalStack>[] chemicalOutputHandlers;
+    protected IInputHandler<ItemStack>[] itemInputHandlers;
+    protected IOutputHandler<ItemStack>[] itemOutputHandlers;
+    protected IInputHandler<FluidStack>[] fluidInputHandlers;
+    protected IOutputHandler<FluidStack>[] fluidOutputHandlers;
 
     protected TileEntityExtraAdvancedFactoryBase(Holder<Block> blockProvider, BlockPos pos, BlockState state, List<RecipeError> errorTypes, Set<RecipeError> globalErrorTypes, TYPE factoryType) {
         super(blockProvider, pos, state);
@@ -200,7 +197,6 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
         return builder.build();
     }
 
-    @NotNull
     @Override
     protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
         EnergyContainerHelper builder = EnergyContainerHelper.forSideWithConfig(this);
@@ -213,7 +209,6 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
         return builder.build();
     }
 
-    @NotNull
     @Override
     protected IInventorySlotHolder getInitialInventory(IContentsListener listener) {
         InventorySlotHelper builder = InventorySlotHelper.forSideWithConfig(this);
@@ -370,7 +365,7 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
 
     @ComputerMethod(methodDescription = "Total number of ticks it takes currently for the recipe to complete")
     public int getTicksRequired() {
-        return upgradeComponent.isUpgradeInstalled(ExtraUpgrade.CREATIVE) ? 0 : ticksRequired;
+        return upgradeComponent.isUpgradeInstalled(ExtraUpgradeIds.CREATIVE) ? 0 : ticksRequired;
     }
 
     public int getChemicalTicksRequired() {
@@ -378,7 +373,7 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
     }
 
     @Override
-    public void loadAdditional(@NotNull CompoundTag nbt, @NotNull HolderLookup.Provider provider) {
+    public void loadAdditional(CompoundTag nbt, Provider provider) {
         super.loadAdditional(nbt, provider);
         if (nbt.contains(SerializationConstants.PROGRESS, Tag.TAG_INT_ARRAY)) {
             int[] savedProgress = nbt.getIntArray(SerializationConstants.PROGRESS);
@@ -392,31 +387,31 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags, @NotNull HolderLookup.Provider provider) {
+    public void saveAdditional(CompoundTag nbtTags, Provider provider) {
         super.saveAdditional(nbtTags, provider);
         nbtTags.putIntArray(SerializationConstants.PROGRESS, Arrays.copyOf(progress, progress.length));
     }
 
     @Override
-    public void writeSustainedData(HolderLookup.Provider provider, CompoundTag data) {
+    public void writeSustainedData(Provider provider, CompoundTag data) {
         super.writeSustainedData(provider, data);
         data.putBoolean(SerializationConstants.SORTING, isSorting());
     }
 
     @Override
-    public void readSustainedData(HolderLookup.Provider provider, @NotNull CompoundTag data) {
+    public void readSustainedData(Provider provider, CompoundTag data) {
         super.readSustainedData(provider, data);
         NBTUtils.setBooleanIfPresent(data, SerializationConstants.SORTING, value -> sorting = value);
     }
 
     @Override
-    protected void collectImplicitComponents(@NotNull DataComponentMap.Builder builder) {
+    protected void collectImplicitComponents(Builder builder) {
         super.collectImplicitComponents(builder);
         builder.set(MekanismDataComponents.SORTING, isSorting());
     }
 
     @Override
-    protected void applyImplicitComponents(@NotNull BlockEntity.DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
         sorting = input.getOrDefault(MekanismDataComponents.SORTING, sorting);
     }
@@ -428,16 +423,15 @@ public abstract class TileEntityExtraAdvancedFactoryBase<RECIPE extends Mekanism
             int baseTicks = getBaseTicksRequired();
             ticksRequired = MekanismUtils.getTicks(this, baseTicks);
             operationsPerTick = MekanismUtils.getOperationsPerTick(this, baseTicks, upgradeMaxOperations);
-        } else if (upgrade == ExtraUpgrade.STACK) {
+        } else if (upgrade == ExtraUpgradeIds.STACK) {
             // 实际上一直是整数所以强制转化为int也不会损失什么
-            upgradeMaxOperations = (int) Math.pow(2, upgradeComponent.getUpgrades(ExtraUpgrade.STACK));
+            upgradeMaxOperations = (int) Math.pow(2, upgradeComponent.getUpgrades(ExtraUpgradeIds.STACK));
             operationsPerTick = MekanismUtils.getOperationsPerTick(this, getBaseTicksRequired(), upgradeMaxOperations);
         }
     }
 
-    @NotNull
     @Override
-    public List<Component> getInfo(@NotNull Upgrade upgrade) {
+    public List<Component> getInfo(Upgrade upgrade) {
         List<Component> ret = UpgradeUtils.getMultScaledInfo(this, upgrade);
         return ExtraUpgradeUtils.getExpScaledInfo(ret, this, upgrade);
     }

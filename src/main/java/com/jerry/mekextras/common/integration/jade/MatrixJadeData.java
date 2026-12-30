@@ -3,16 +3,18 @@ package com.jerry.mekextras.common.integration.jade;
 import com.jerry.mekextras.MekanismExtras;
 import com.jerry.mekextras.common.content.matrix.MatrixEnergy;
 import com.jerry.mekextras.common.content.matrix.ReinforcedMatrixMultiblockData;
+import com.jerry.mekextras.common.lib.multiblock.ExtraMultiblocks;
 
 import mekanism.common.lib.multiblock.IMultiblock;
 import mekanism.common.lib.multiblock.IStructuralMultiblock;
 import mekanism.common.lib.multiblock.MultiblockData;
+import mekanism.common.lib.multiblock.MultiblockManager;
 import mekanism.common.lib.multiblock.Structure;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 import com.mojang.logging.LogUtils;
@@ -29,11 +31,11 @@ public enum MatrixJadeData implements IServerDataProvider<BlockAccessor> {
     INSTANCE;
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final ResourceLocation UID = MekanismExtras.rl("matrix_energy");
+    private static final Identifier UID = MekanismExtras.rl("matrix_energy");
     private static final String KEY = UID.toString();
 
     @Override
-    public ResourceLocation getUid() {
+    public Identifier getUid() {
         return UID;
     }
 
@@ -46,11 +48,11 @@ public enum MatrixJadeData implements IServerDataProvider<BlockAccessor> {
         MultiblockData multiblock = null;
         if (tile instanceof IStructuralMultiblock structural) {
             // Structural glass can have entries for several managers. Only inspect the reinforced matrix.
-            Structure structure = structural.getStructureMap().get(MekanismExtras.matrixManager);
+            Structure structure = structural.getStructureMap().get(MultiblockManager.get(structural.getLevel(), ExtraMultiblocks.REINFORCED_MATRIX));
             if (structure != null && structure.isValid()) {
                 multiblock = structure.getMultiblockData();
             }
-        } else if (tile instanceof IMultiblock<?> casing && casing.getManager() == MekanismExtras.matrixManager) {
+        } else if (tile instanceof IMultiblock<?> casing && casing.getMultiblockType() == ExtraMultiblocks.REINFORCED_MATRIX) {
             multiblock = casing.getMultiblock();
         }
         if (multiblock instanceof ReinforcedMatrixMultiblockData matrix && matrix.isFormed()) {

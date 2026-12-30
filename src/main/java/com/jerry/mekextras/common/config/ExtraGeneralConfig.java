@@ -4,9 +4,10 @@ import mekanism.common.config.BaseMekanismConfig;
 import mekanism.common.config.MekanismConfigTranslations;
 import mekanism.common.config.value.CachedIntValue;
 
-import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.config.ModConfig.Type;
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.common.ModConfigSpec.Builder;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 public class ExtraGeneralConfig extends BaseMekanismConfig {
 
@@ -15,11 +16,11 @@ public class ExtraGeneralConfig extends BaseMekanismConfig {
     public final CachedIntValue pumpHeavyWaterAmount;
 
     ExtraGeneralConfig() {
-        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        Builder builder = new Builder();
 
         MekanismConfigTranslations.GENERAL_PUMP.applyToBuilder(builder).push("pump");
         pumpHeavyWaterAmount = CachedIntValue.wrap(this, ExtraConfigTranslations.GENERAL_ADVANCED_PUMP_HEAVY_WATER.applyToBuilder(builder)
-                .defineInRange("heavyWaterAmount", FluidType.BUCKET_VOLUME / 10, 1, FluidType.BUCKET_VOLUME));
+                .defineInRange("heavyWaterAmount", FluidInstance.BUCKET_VOLUME / 10, 1, FluidInstance.BUCKET_VOLUME));
         builder.pop();
 
         configSpec = builder.build();
@@ -41,7 +42,7 @@ public class ExtraGeneralConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ModConfig.Type getConfigType() {
-        return ModConfig.Type.SERVER;
+    public Type getConfigType() {
+        return Type.SYNCED;
     }
 }

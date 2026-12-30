@@ -6,16 +6,23 @@ import com.jerry.genextras.common.tile.naquadah.TileEntityNaquadahReactorControl
 import mekanism.common.MekanismLang;
 import mekanism.common.content.blocktype.BlockType;
 import mekanism.common.lib.math.voxel.VoxelCuboid;
+import mekanism.common.lib.math.voxel.VoxelCuboid.CuboidSide;
+import mekanism.common.lib.math.voxel.VoxelCuboid.WallRelative;
 import mekanism.common.lib.multiblock.CuboidStructureValidator;
 import mekanism.common.lib.multiblock.FormationProtocol;
-import mekanism.common.lib.multiblock.Structure;
+import mekanism.common.lib.multiblock.FormationProtocol.CasingType;
+import mekanism.common.lib.multiblock.FormationProtocol.FormationResult;
+import mekanism.common.lib.multiblock.FormationProtocol.StructureRequirement;
+import mekanism.common.lib.multiblock.Structure.Axis;
 import mekanism.common.lib.multiblock.StructureHelper;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.EnumSet;
+import java.util.Objects;
 
 public class NaquadahReactorValidator extends CuboidStructureValidator<NaquadahReactorMultiblockData> {
 
@@ -33,50 +40,50 @@ public class NaquadahReactorValidator extends CuboidStructureValidator<NaquadahR
     };
 
     @Override
-    protected FormationProtocol.StructureRequirement getStructureRequirement(BlockPos pos) {
-        VoxelCuboid.WallRelative relative = cuboid.getWallRelative(pos);
+    protected StructureRequirement getStructureRequirement(BlockPos pos, VoxelCuboid cuboid) {
+        WallRelative relative = cuboid.getWallRelative(pos);
         if (relative.isWall()) {
-            Structure.Axis axis = Structure.Axis.get(cuboid.getSide(pos));
-            Structure.Axis h = axis.horizontal(), v = axis.vertical();
+            Direction side = Objects.requireNonNull(cuboid.getSide(pos), "Side should not be null when part of a wall");
+            Axis axis = Axis.get(side);
+            Axis h = axis.horizontal(), v = axis.vertical();
             // Note: This ends up becoming immutable by doing this but that is fine and doesn't really matter
             pos = pos.subtract(cuboid.getMinPos());
-            return FormationProtocol.StructureRequirement.REQUIREMENTS[ALLOWED_GRID[h.getCoord(pos)][v.getCoord(pos)]];
+            return StructureRequirement.VALUES.get(ALLOWED_GRID[h.getCoord(pos)][v.getCoord(pos)]);
         }
-        return super.getStructureRequirement(pos);
+        return super.getStructureRequirement(pos, cuboid);
     }
 
     @Override
-    protected FormationProtocol.FormationResult validateFrame(FormationProtocol<NaquadahReactorMultiblockData> ctx, BlockPos pos, BlockState state, FormationProtocol.CasingType type, boolean needsFrame) {
+    protected FormationResult validateFrame(FormationProtocol<NaquadahReactorMultiblockData> ctx, BlockPos pos, BlockState state, CasingType type, boolean needsFrame, VoxelCuboid cuboid) {
         boolean isControllerPos = pos.getY() == cuboid.getMaxPos().getY() && pos.getX() == cuboid.getMinPos().getX() + 4 && pos.getZ() == cuboid.getMinPos().getZ() + 4;
-        boolean controller = structure.getTile(pos) instanceof TileEntityNaquadahReactorController;
+        boolean controller = structure().getTile(pos) instanceof TileEntityNaquadahReactorController;
         if (isControllerPos && !controller) {
-            return FormationProtocol.FormationResult.fail(MekanismLang.MULTIBLOCK_INVALID_NO_CONTROLLER);
+            return FormationResult.fail(MekanismLang.MULTIBLOCK_INVALID_NO_CONTROLLER);
         } else if (!isControllerPos && controller) {
             // When the controller is potentially outside the multiblock we need to make sure to not allow ignoring the
             // failure
             // as otherwise we may allow duplicate controllers
-            return FormationProtocol.FormationResult.fail(MekanismLang.MULTIBLOCK_INVALID_CONTROLLER_CONFLICT, pos, true);
+            return FormationResult.fail(MekanismLang.MULTIBLOCK_INVALID_CONTROLLER_CONFLICT, pos, true);
         }
-        return super.validateFrame(ctx, pos, state, type, needsFrame);
+        return super.validateFrame(ctx, pos, state, type, needsFrame, cuboid);
     }
 
     @Override
-    protected FormationProtocol.CasingType getCasingType(BlockState state) {
+    protected CasingType getCasingType(BlockState state) {
         Block block = state.getBlock();
         if (BlockType.is(block, GenExtraBlockTypes.NAQUADAH_REACTOR_CASING)) {
-            return FormationProtocol.CasingType.FRAME;
+            return CasingType.FRAME;
         } else if (BlockType.is(block, GenExtraBlockTypes.NAQUADAH_REACTOR_PORT)) {
-            return FormationProtocol.CasingType.VALVE;
+            return CasingType.VALVE;
         } else if (BlockType.is(block, GenExtraBlockTypes.NAQUADAH_REACTOR_CONTROLLER,
                 GenExtraBlockTypes.NAQUADAH_REACTOR_LOGIC_ADAPTER, GenExtraBlockTypes.LEAD_COATED_LASER_FOCUS_MATRIX)) {
-                    return FormationProtocol.CasingType.OTHER;
+                    return CasingType.OTHER;
                 }
-        return FormationProtocol.CasingType.INVALID;
+        return CasingType.INVALID;
     }
 
     @Override
     public boolean precheck() {
-        cuboid = StructureHelper.fetchCuboid(structure, BOUNDS, BOUNDS, EnumSet.allOf(VoxelCuboid.CuboidSide.class), 120);
-        return cuboid != null;
+        return precheck(StructureHelper.fetchCuboid(structure(), BOUNDS, BOUNDS, EnumSet.allOf(CuboidSide.class), 120));
     }
 }

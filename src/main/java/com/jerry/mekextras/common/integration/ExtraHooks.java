@@ -1,9 +1,10 @@
 package com.jerry.mekextras.common.integration;
 
 import com.jerry.genextras.common.config.GeneratorsExtraConfig;
+import com.jerry.genextras.common.content.GenExtraMultiblocks;
 import com.jerry.genextras.common.registries.*;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.InterModComms;
 import net.neoforged.fml.ModContainer;
@@ -24,8 +25,8 @@ public class ExtraHooks {
             InterModComms.sendTo(modid, method, toSend);
         }
 
-        public ResourceLocation rl(String path) {
-            return ResourceLocation.fromNamespaceAndPath(modid, path);
+        public Identifier rl(String path) {
+            return Identifier.fromNamespaceAndPath(modid, path);
         }
 
         public void assertLoaded() {
@@ -53,13 +54,13 @@ public class ExtraHooks {
             // 加载配置
             GeneratorsExtraConfig.registerConfigs(modContainer);
             // 注册mod资源
+            GenExtraDataComponents.register(modEventBus);
             GenExtraItems.GEN_EXTRA_ITEMS.register(modEventBus);
             GenExtraBlocks.GEN_EXTRA_BLOCKS.register(modEventBus);
             GenExtraFluids.GEN_EXTRA_FLUIDS.register(modEventBus);
-            GenExtraDataComponents.GEN_EXTRA_DATA_COMPONENTS.register(modEventBus);
             GenExtraContainerTypes.GEN_EXTRA_CONTAINER_TYPE.register(modEventBus);
             GenExtraTileEntityTypes.GEN_EXTRA_TILE_ENTITY_TYPES.register(modEventBus);
-            GenExtraChemicals.EXTRA_GEN_CHEMICALS.register(modEventBus);
+            GenExtraMultiblocks.register(modEventBus);
         }
     }
 }

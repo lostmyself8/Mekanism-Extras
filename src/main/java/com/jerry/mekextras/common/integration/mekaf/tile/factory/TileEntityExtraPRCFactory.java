@@ -16,6 +16,7 @@ import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.math.MathUtils;
 import mekanism.api.radiation.IRadiationManager;
 import mekanism.api.recipes.PressurizedReactionRecipe;
+import mekanism.api.recipes.PressurizedReactionRecipe.PressurizedReactionRecipeOutput;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.cache.PressurizedReactionCachedRecipe;
@@ -53,7 +54,7 @@ import mekanism.common.util.MekanismUtils;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -63,12 +64,12 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryType;
 import com.jerry.mekaf.common.upgrade.PRCUpgradeData;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.ToIntBiFunction;
 
@@ -106,9 +107,9 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     public IChemicalTank outputChemicalTank;
 
     private long recipeEnergyRequired = 0;
-    private final IInputHandler<@NotNull FluidStack> fluidInputHandler;
-    private final IInputHandler<@NotNull ChemicalStack> chemicalInputHandler;
-    protected IOutputHandler<PressurizedReactionRecipe.@NotNull PressurizedReactionRecipeOutput>[] reactionOutputHandlers;
+    private final IInputHandler<FluidStack> fluidInputHandler;
+    private final IInputHandler<ChemicalStack> chemicalInputHandler;
+    protected IOutputHandler<PressurizedReactionRecipeOutput>[] reactionOutputHandlers;
 
     protected final List<IInventorySlot> inputItemSlots;
     protected final List<IInventorySlot> outputItemSlots;
@@ -231,7 +232,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<?, PressurizedReactionRecipe, ItemFluidChemical<PressurizedReactionRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<?, PressurizedReactionRecipe, ItemFluidChemical<PressurizedReactionRecipe>> getRecipeType() {
         return MekanismRecipeType.REACTION;
     }
 
@@ -246,7 +247,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     }
 
     @Override
-    public @NotNull CachedRecipe<PressurizedReactionRecipe> createNewCachedRecipe(@NotNull PressurizedReactionRecipe recipe, int cacheIndex) {
+    public CachedRecipe<PressurizedReactionRecipe> createNewCachedRecipe(PressurizedReactionRecipe recipe, int cacheIndex) {
         return new PressurizedReactionCachedRecipe(recipe, recheckAllRecipeErrors[cacheIndex], itemInputHandlers[cacheIndex], fluidInputHandler, chemicalInputHandler, reactionOutputHandlers[cacheIndex])
                 .setErrorsChanged(errors -> errorTracker.onErrorsChanged(errors, cacheIndex))
                 .setCanHolderFunction(this::canFunction)
@@ -258,12 +259,12 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
                 .setBaselineMaxOperations(this::getOperationsPerTick);
     }
 
-    public boolean inputProducesOutput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @NotNull IChemicalTank outputTank, boolean updateCache) {
+    public boolean inputProducesOutput(int process, ItemStack fallbackInput, IInventorySlot outputSlot, IChemicalTank outputTank, boolean updateCache) {
         return outputSlot.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, outputTank, updateCache) != null;
     }
 
     @Contract("null, _ -> false")
-    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<PressurizedReactionRecipe> cached, @NotNull ItemStack stack) {
+    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<PressurizedReactionRecipe> cached, ItemStack stack) {
         if (cached != null) {
             PressurizedReactionRecipe cachedRecipe = cached.getRecipe();
             return cachedRecipe.getInputSolid().testType(stack) &&
@@ -274,7 +275,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     }
 
     @Nullable
-    protected PressurizedReactionRecipe getRecipeForInput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @NotNull IChemicalTank outputTank, boolean updateCache) {
+    protected PressurizedReactionRecipe getRecipeForInput(int process, ItemStack fallbackInput, IInventorySlot outputSlot, IChemicalTank outputTank, boolean updateCache) {
         if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<PressurizedReactionRecipe> cached = getCachedRecipe(process);
@@ -298,7 +299,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     }
 
     @Nullable
-    protected PressurizedReactionRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, IInventorySlot outputSlot, @NotNull IChemicalTank inputTank) {
+    protected PressurizedReactionRecipe findRecipe(int process, ItemStack fallbackInput, IInventorySlot outputSlot, IChemicalTank inputTank) {
         return getRecipeType().getInputCache().findFirstRecipe(level, fallbackInput, inputFluidTank.getFluid(), inputChemicalTank.getStack());
     }
 
@@ -306,17 +307,17 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
         return MathUtils.clampToInt(recipe.getInputSolid().getNeededAmount(inputStack));
     }
 
-    public boolean isItemValidForSlot(@NotNull ItemStack stack) {
+    public boolean isItemValidForSlot(ItemStack stack) {
         return containsRecipeBAC(stack, inputFluidTank.getFluid(), inputChemicalTank.getStack()) || containsRecipeCAB(stack, inputFluidTank.getFluid(), inputChemicalTank.getStack());
     }
 
     // 判断输入物品是否符合配方
-    public boolean isValidInputItem(@NotNull ItemStack stack) {
+    public boolean isValidInputItem(ItemStack stack) {
         return containsRecipeA(stack);
     }
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(Provider provider, IUpgradeData upgradeData) {
         if (upgradeData instanceof PRCUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
@@ -343,7 +344,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     }
 
     @Override
-    public @Nullable IUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+    public @Nullable IUpgradeData getUpgradeData(Provider provider) {
         return new PRCUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, energySlot,
                 inputChemicalTank, inputFluidTank, inputItemSlots, outputItemSlots, outputChemicalTank, isSorting(), getComponents());
     }
@@ -407,7 +408,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
             // If all input slots are empty, just exit
             return;
         }
-        for (Map.Entry<ItemStack, PRCRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<ItemStack, PRCRecipeProcessInfo> entry : processes.entrySet()) {
             PRCRecipeProcessInfo recipeProcessInfo = entry.getValue();
             if (recipeProcessInfo.lazyMinPerSlot == null) {
                 recipeProcessInfo.item = entry.getKey();
@@ -441,7 +442,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     }
 
     protected void addEmptySlotsAsTargets(Map<ItemStack, PRCRecipeProcessInfo> processes, List<PRCProcessInfo> emptyProcesses) {
-        for (Map.Entry<ItemStack, PRCRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<ItemStack, PRCRecipeProcessInfo> entry : processes.entrySet()) {
             PRCRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int minPerSlot = recipeProcessInfo.getMinPerSlot(this);
             int maxSlots = recipeProcessInfo.totalCount / minPerSlot;
@@ -484,7 +485,7 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
     }
 
     protected void distributeItems(Map<ItemStack, PRCRecipeProcessInfo> processes) {
-        for (Map.Entry<ItemStack, PRCRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<ItemStack, PRCRecipeProcessInfo> entry : processes.entrySet()) {
             PRCRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int processCount = recipeProcessInfo.processes.size();
             if (processCount == 1) {
@@ -585,8 +586,8 @@ public class TileEntityExtraPRCFactory extends TileEntityExtraAdvancedFactoryBas
         }
     }
 
-    public record PRCProcessInfo(int process, @NotNull ExtraAdvancedFactoryInputInventorySlot inputSlot,
-                                 @NotNull IInventorySlot outputSlot) {}
+    public record PRCProcessInfo(int process, ExtraAdvancedFactoryInputInventorySlot inputSlot,
+                                 IInventorySlot outputSlot) {}
 
     protected static class PRCRecipeProcessInfo {
 

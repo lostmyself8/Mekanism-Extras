@@ -1,3 +1,29 @@
 {
-  "parent": "mekanism_extras:block/transmitter/large/logistical_transporter/cosmic"
+  "parent": "mekanism_extras:block/transmitter/large/logistical_transporter/cosmic",
+  "visibility": {
+    "downNONE": true,
+    "downNORMAL": false,
+    "downPULL": false,
+    "downPUSH": false,
+    "eastNONE": true,
+    "eastNORMAL": false,
+    "eastPULL": false,
+    "eastPUSH": false,
+    "northNONE": true,
+    "northNORMAL": false,
+    "northPULL": false,
+    "northPUSH": false,
+    "southNONE": true,
+    "southNORMAL": false,
+    "southPULL": false,
+    "southPUSH": false,
+    "upNONE": true,
+    "upNORMAL": false,
+    "upPULL": false,
+    "upPUSH": false,
+    "westNONE": true,
+    "westNORMAL": false,
+    "westPULL": false,
+    "westPUSH": false
+  }
 }

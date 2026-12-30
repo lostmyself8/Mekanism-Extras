@@ -1,17 +1,13 @@
 package com.jerry.mekextras.common.content.matrix;
 
-import mekanism.api.annotations.NothingNullByDefault;
-
-import java.math.BigDecimal;
 import java.math.BigInteger;
 
 /**
- * Exact energy aggregated across all cells. Each Mekanism container holds a signed long of whole joules,
+ * Exact energy aggregated across all cells. Each Mekanism container holds a signed long of whole FE,
  * but the matrix can hold more than one full container.
  *
- * @param units the non-negative energy in joules
+ * @param units the non-negative energy in FE
  */
-@NothingNullByDefault
 public record MatrixEnergy(BigInteger units) implements Comparable<MatrixEnergy> {
 
     public static final MatrixEnergy ZERO = new MatrixEnergy(BigInteger.ZERO);
@@ -55,10 +51,6 @@ public record MatrixEnergy(BigInteger units) implements Comparable<MatrixEnergy>
      */
     public long low() {
         return units.longValue();
-    }
-
-    public BigDecimal joules() {
-        return new BigDecimal(units);
     }
 
     /**

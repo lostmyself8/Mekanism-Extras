@@ -3,17 +3,19 @@ package com.jerry.mekextras.common.tile.multiblock;
 import com.jerry.mekextras.common.registries.ExtraBlocks;
 
 import mekanism.api.IContentsListener;
+import mekanism.api.energy.IEnergyContainer;
 import mekanism.api.text.EnumColor;
 import mekanism.common.MekanismLang;
-import mekanism.common.attachments.containers.ContainerType;
-import mekanism.common.capabilities.holder.energy.IEnergyContainerHolder;
-import mekanism.common.capabilities.holder.energy.ProxiedEnergyContainerHolder;
+import mekanism.common.capabilities.Capabilities;
+import mekanism.common.capabilities.holder.single.ISingleContainerHolder;
+import mekanism.common.capabilities.holder.single.ProxiedSingleContainerHolder;
+import mekanism.common.component.containers.type.ContainerType;
+import mekanism.common.component.containers.type.IContainerType;
 import mekanism.common.integration.computer.BoundMethodHolder;
 import mekanism.common.integration.computer.MethodData;
 import mekanism.common.integration.computer.MethodRestriction;
 import mekanism.common.integration.computer.annotation.ComputerMethod;
-import mekanism.common.integration.energy.BlockEnergyCapabilityCache;
-import mekanism.common.lib.multiblock.MultiblockData.EnergyOutputTarget;
+import mekanism.common.lib.multiblock.MultiblockData.CapabilityOutputTarget;
 import mekanism.common.util.text.BooleanStateDisplay.InputOutput;
 
 import net.minecraft.core.BlockPos;
@@ -21,10 +23,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.EnumMap;
@@ -36,22 +40,21 @@ public class TileEntityReinforcedInductionPort extends TileEntityReinforcedInduc
 
     private static final Set<String> MATRIX_ENERGY_METHODS = Set.of("getEnergy", "getMaxEnergy", "getEnergyNeeded", "getEnergyFilledPercentage");
 
-    private final Map<Direction, BlockEnergyCapabilityCache> energyCapabilityCaches = new EnumMap<>(Direction.class);
+    private final Map<Direction, BlockCapabilityCache<EnergyHandler, @Nullable Direction>> energyCapabilityCaches = new EnumMap<>(Direction.class);
 
     public TileEntityReinforcedInductionPort(BlockPos pos, BlockState state) {
         super(ExtraBlocks.REINFORCED_INDUCTION_PORT, pos, state);
         delaySupplier = NO_DELAY;
     }
 
-    @NotNull
     @Override
-    protected IEnergyContainerHolder getInitialEnergyContainers(IContentsListener listener) {
+    protected ISingleContainerHolder<IEnergyContainer> getInitialEnergyContainer(IContentsListener listener) {
         // Don't allow inserting if we are on output mode, or extracting if we are on input mode
-        return ProxiedEnergyContainerHolder.create(side -> !getActive(), side -> getActive(), side -> getMultiblock().getEnergyContainers(side));
+        return ProxiedSingleContainerHolder.energy(_ -> !getActive(), _ -> getActive(), _ -> getMultiblock().getEnergyContainer());
     }
 
     @Override
-    public boolean persists(ContainerType<?, ?, ?> type) {
+    public boolean persists(IContainerType<?, ?> type) {
         // Do not handle energy when it comes to syncing it/saving this tile to disk
         if (type == ContainerType.ENERGY) {
             return false;
@@ -59,23 +62,21 @@ public class TileEntityReinforcedInductionPort extends TileEntityReinforcedInduc
         return super.persists(type);
     }
 
-    public void addEnergyTargetCapability(List<EnergyOutputTarget> outputTargets, Direction side) {
-        BlockEnergyCapabilityCache cache = energyCapabilityCaches.get(side);
+    public void addEnergyTargetCapability(ServerLevel level, List<CapabilityOutputTarget<EnergyHandler>> outputTargets, Direction side) {
+        BlockCapabilityCache<EnergyHandler, @Nullable Direction> cache = energyCapabilityCaches.get(side);
         if (cache == null) {
-            cache = BlockEnergyCapabilityCache.create((ServerLevel) level, worldPosition.relative(side), side.getOpposite());
+            cache = Capabilities.ENERGY.createCache(level, worldPosition.relative(side), side.getOpposite());
             energyCapabilityCaches.put(side, cache);
         }
-        outputTargets.add(new EnergyOutputTarget(cache, this::getActive));
+        outputTargets.add(new CapabilityOutputTarget<>(cache, this::getActive));
     }
 
     @Override
-    public InteractionResult onSneakRightClick(Player player) {
-        if (!isRemote()) {
-            boolean oldMode = getActive();
-            setActive(!oldMode);
-            player.displayClientMessage(MekanismLang.INDUCTION_PORT_MODE.translateColored(EnumColor.GRAY, InputOutput.of(oldMode, true)), true);
-        }
-        return InteractionResult.SUCCESS;
+    public InteractionResult onSneakRightClick(Level level, Player player) {
+        boolean oldMode = getActive();
+        setActive(!oldMode);
+        player.sendOverlayMessage(MekanismLang.INDUCTION_PORT_MODE.translateColored(EnumColor.GRAY, InputOutput.of(oldMode, true)));
+        return InteractionResult.SUCCESS_SERVER;
     }
 
     @Override

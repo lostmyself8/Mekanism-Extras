@@ -1,12 +1,15 @@
 {
   "type": "mekanism:dissolution",
+  "category": "efficiency",
   "chemical_input": {
     "amount": 1,
-    "chemical": "mekanism:sulfuric_acid"
+    "ingredient": "mekanism:sulfuric_acid"
   },
+  "experience": 0.3,
+  "group": "mekanism_extras:dirty_naquadah",
   "item_input": {
     "count": 3,
-    "tag": "c:raw_materials/naquadah"
+    "ingredient": "#c:raw_materials/naquadah"
   },
   "output": {
     "amount": 2000,

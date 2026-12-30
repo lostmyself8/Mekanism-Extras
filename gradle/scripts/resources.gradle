@@ -1,5 +1,5 @@
 String getConfig(String key) {
-    return project.properties.get(key)
+    return project.property(key)
 }
 
 def mod_id = getConfig("mod_id")
@@ -30,16 +30,14 @@ tasks.matching { it.name.startsWith('prepare') }.configureEach {
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
-    var neoVersion = libs.versions.neoForge.get()
-    neoVersion = neoVersion.substring(0, neoVersion.lastIndexOf('.'))
     var replaceProperties = [
             version             : version_toml,
             mod_id              : mod_id,
-            minecraft_version   : "[1.21, 1.21.1]",
+            minecraft_version   : "[${libs.versions.minecraft.get()},${libs.versions.minecraftUpperBound.get()})",
             loader_version      : libs.versions.loader.get(),
-            neo_version         : neoVersion,
+            neo_version         : libs.versions.neoForge.get(),
             jei_version         : forge.versions.jei.get(),
-            emi_version         : forge.versions.emi.get(),
+//            emi_version         : forge.versions.emi.get(),
             jade_version        : forge.versions.jade.get(),
             mod_license         : mod_license,
             mod_name            : mod_name,

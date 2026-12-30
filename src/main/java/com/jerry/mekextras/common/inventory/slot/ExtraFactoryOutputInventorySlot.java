@@ -1,38 +1,79 @@
 package com.jerry.mekextras.common.inventory.slot;
 
-import com.jerry.mekextras.common.tile.factory.TileEntityExtraFactory;
+import com.jerry.mekextras.common.tier.ExtraFactoryTier;
 
 import mekanism.api.IContentsListener;
-import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.functions.ConstantPredicates;
+import mekanism.api.resource.LargeResourceStack;
 import mekanism.common.inventory.container.slot.ContainerSlotType;
+import mekanism.common.inventory.container.slot.InventoryContainerResultSlot;
+import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.recipe.lookup.monitor.RecipeCacheLookupMonitor;
 
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot.Section;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
-@NothingNullByDefault
+import java.util.function.Consumer;
+
 public class ExtraFactoryOutputInventorySlot extends BasicInventorySlot {
 
-    private final TileEntityExtraFactory<?> factory;
+    private final ExtraFactoryTier tier;
 
-    public static ExtraFactoryOutputInventorySlot at(TileEntityExtraFactory<?> factory, @Nullable IContentsListener listener, int x, int y) {
-        return new ExtraFactoryOutputInventorySlot(factory, listener, x, y);
+    public static ExtraFactoryOutputInventorySlot at(ExtraFactoryTier tier, @Nullable IContentsListener listener, int x, int y, @Nullable Section section) {
+        return new ExtraFactoryOutputInventorySlot(tier, listener, x, y, section);
     }
 
-    private ExtraFactoryOutputInventorySlot(TileEntityExtraFactory<?> factory, @Nullable IContentsListener listener, int x, int y) {
-        super(ConstantPredicates.alwaysTrueBi(), ConstantPredicates.internalOnly(), ConstantPredicates.alwaysTrue(), listener, x, y);
+    @Nullable
+    private Consumer<ServerPlayer> onTakeCheck;
+    @Nullable
+    private Runnable onDecrease;
+
+    private ExtraFactoryOutputInventorySlot(ExtraFactoryTier tier, @Nullable IContentsListener listener,
+                                            int x, int y, @Nullable Section section) {
+        super(ConstantPredicates.alwaysTrueBi(), ConstantPredicates.internalOnly(), ConstantPredicates.alwaysTrue(), null, null, listener, x, y, section);
+        this.tier = tier;
         setSlotType(ContainerSlotType.OUTPUT);
-        this.factory = factory;
+    }
+
+    public ExtraFactoryOutputInventorySlot setOnTakeCheck(RecipeCacheLookupMonitor<?> lookupMonitor) {
+        return setOnTakeCheck(lookupMonitor::awardUsedRecipesAndPopExperience, lookupMonitor::outputDecreased);
+    }
+
+    public ExtraFactoryOutputInventorySlot setOnTakeCheck(Consumer<ServerPlayer> onTakeCheck, Runnable onDecrease) {
+        this.onTakeCheck = onTakeCheck;
+        this.onDecrease = onDecrease;
+        return this;
+    }
+
+    @Nullable
+    @Override
+    public InventoryContainerSlot createContainerSlot(Player player) {
+        if (isRecipeCraftingSlot()) {
+            return new InventoryContainerResultSlot(this, getGuiX(), getGuiY(), getSlotType(), getSlotOverlay(), getWarningAdder(), player, onTakeCheck);
+        }
+        assert onTakeCheck == null;
+        return super.createContainerSlot(player);
     }
 
     @Override
-    public int getLimit(ItemStack stack) {
-        try {
-            return Math.multiplyExact(super.getLimit(stack), 8 << factory.tier.ordinal());
-        } catch (ArithmeticException ignored) {
-            return Integer.MAX_VALUE;
+    protected void onContentsChanged(LargeResourceStack<ItemResource> originalState) {
+        super.onContentsChanged(originalState);
+        if (!originalState.isEmpty() && onDecrease != null) {
+            ItemResource newType = resource();
+            if (!originalState.matches(newType) || amountAsLong() < originalState.amount()) {
+                // Amount went down
+                onDecrease.run();
+            }
         }
+    }
+
+    @Override
+    public long capacityAsLong(ItemResource resource) {
+        return super.capacityAsLong(resource) * (8L << tier.ordinal());
     }
 }

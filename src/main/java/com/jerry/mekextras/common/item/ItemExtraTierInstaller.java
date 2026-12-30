@@ -5,13 +5,13 @@ import com.jerry.mekextras.api.tier.AdvancedTier;
 import com.jerry.mekextras.common.block.attribute.ExtraAttribute;
 import com.jerry.mekextras.common.block.attribute.ExtraAttributeUpgradeable;
 
-import mekanism.api.MekanismAPITags;
+import mekanism.api.MekanismAPITags.Blocks;
 import mekanism.api.security.IBlockSecurityUtils;
-import mekanism.api.text.TextComponentUtil;
 import mekanism.common.advancements.MekanismCriteriaTriggers;
 import mekanism.common.block.BlockBounding;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.block.attribute.AttributeHasBounding;
+import mekanism.common.lib.transaction.TransactionHelper;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.interfaces.ITierUpgradable;
@@ -20,20 +20,17 @@ import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.util.WorldUtils;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -42,10 +39,9 @@ public class ItemExtraTierInstaller extends Item {
 
     @Nullable
     private final AdvancedTier fromTier;
-    @NotNull
     private final AdvancedTier toTier;
 
-    public ItemExtraTierInstaller(@Nullable AdvancedTier fromTier, @NotNull AdvancedTier toTier, Properties properties) {
+    public ItemExtraTierInstaller(@Nullable AdvancedTier fromTier, AdvancedTier toTier, Properties properties) {
         super(properties);
         this.fromTier = fromTier;
         this.toTier = toTier;
@@ -56,18 +52,10 @@ public class ItemExtraTierInstaller extends Item {
         return fromTier;
     }
 
-    @NotNull
     public AdvancedTier getToTier() {
         return toTier;
     }
 
-    @NotNull
-    @Override
-    public Component getName(@NotNull ItemStack stack) {
-        return TextComponentUtil.build(toTier.getColor(), super.getName(stack));
-    }
-
-    @NotNull
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
@@ -85,12 +73,12 @@ public class ItemExtraTierInstaller extends Item {
                 state = world.getBlockState(mainPos);
             }
         }
-        if (!IBlockSecurityUtils.INSTANCE.canAccessOrDisplayError(player, world, pos) || state.is(MekanismAPITags.Blocks.BLACKLIST_INSTALLER_UPGRADEABLE)) {
+        if (!IBlockSecurityUtils.INSTANCE.canAccessOrDisplayError(player, world, pos) || state.is(Blocks.BLACKLIST_INSTALLER_UPGRADEABLE)) {
             return InteractionResult.FAIL;
         } else if (world.isClientSide()) {
             return InteractionResult.PASS;
         }
-        Holder<Block> block = state.getBlockHolder();
+        Block block = state.getBlock();
         ExtraAttributeUpgradeable upgradeableBlock = Attribute.get(block, ExtraAttributeUpgradeable.class);
         if (upgradeableBlock != null) {
             AdvancedTier advancedTier = ExtraAttribute.getAdvancedTier(block);
@@ -107,7 +95,7 @@ public class ItemExtraTierInstaller extends Item {
                     IUpgradeData upgradeData = tierUpgradable.getUpgradeData(world.registryAccess());
                     if (upgradeData == null) {
                         if (tierUpgradable.canBeUpgraded()) {
-                            MekanismExtras.LOGGER.warn("Got no upgrade data for block {} at position: {} in {} but it said it would be able to provide some.", block, pos, world.dimension().location());
+                            MekanismExtras.LOGGER.warn("Got no upgrade data for block {} at position: {} in {} but it said it would be able to provide some.", block, pos, world.dimension().identifier());
                             return InteractionResult.FAIL;
                         }
                     } else {
@@ -136,7 +124,7 @@ public class ItemExtraTierInstaller extends Item {
                         // Update the block
                         if (!world.setBlockAndUpdate(pos, upgradeState)) {
                             // Something went wrong, bail rather than trying to
-                            MekanismExtras.LOGGER.warn("Error upgrading block at position: {} in {}.", pos, world.dimension().location());
+                            MekanismExtras.LOGGER.warn("Error upgrading block at position: {} in {}.", pos, world.dimension().identifier());
                             return InteractionResult.FAIL;
                         }
                         // Place any bounding blocks the new state may have
@@ -145,14 +133,17 @@ public class ItemExtraTierInstaller extends Item {
                         }
                         TileEntityMekanism upgradedTile = WorldUtils.getTileEntity(TileEntityMekanism.class, world, pos);
                         if (upgradedTile == null) {
-                            MekanismExtras.LOGGER.warn("Error upgrading block at position: {} in {}. Expected a mekanism block as the result.", pos, world.dimension().location());
+                            MekanismExtras.LOGGER.warn("Error upgrading block at position: {} in {}. Expected a mekanism block as the result.", pos, world.dimension().identifier());
                             return InteractionResult.FAIL;
                         }
                         // TODO: Make it so it doesn't have to be a TileEntityMekanism in order to do these things?
                         if (tile instanceof ITileDirectional directional && directional.isDirectional()) {
                             upgradedTile.setFacing(directional.getDirection(), false);
                         }
-                        upgradedTile.parseUpgradeData(world.registryAccess(), upgradeData);
+                        try (Transaction transaction = TransactionHelper.openTransactionSafe()) {
+                            upgradedTile.parseUpgradeData(upgradeData, world.registryAccess(), transaction);
+                            transaction.commit();
+                        }
                         upgradedTile.resyncMasterToBounding();
                         upgradedTile.sendUpdatePacket();
                         upgradedTile.setChanged();
@@ -161,11 +152,9 @@ public class ItemExtraTierInstaller extends Item {
                         // but mark it just to be safe, and in case there are any bounding blocks so that they notify
                         // the level their caps might have changed
                         upgradedTile.invalidateCapabilitiesFull();
-                        if (!player.isCreative()) {
-                            context.getItemInHand().shrink(1);
-                        }
+                        context.getItemInHand().consume(1, player);
                         if (player instanceof ServerPlayer serverPlayer) {
-                            // 似乎可以直接使用null
+                            // Extras tiers match the generic installer advancement only.
                             MekanismCriteriaTriggers.USE_TIER_INSTALLER.value().trigger(serverPlayer, null);
                         }
                         return InteractionResult.CONSUME;

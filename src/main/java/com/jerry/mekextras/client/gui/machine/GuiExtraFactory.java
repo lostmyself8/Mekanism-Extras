@@ -7,42 +7,34 @@ import com.jerry.mekextras.common.tile.factory.TileEntityExtraSawingFactory;
 
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.client.gui.GuiConfigurableTile;
-import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.bar.GuiChemicalBar;
+import mekanism.client.gui.element.bar.GuiTankBar;
 import mekanism.client.gui.element.bar.GuiVerticalPowerBar;
+import mekanism.client.gui.element.button.MekanismButton;
 import mekanism.client.gui.element.progress.GuiProgress;
 import mekanism.client.gui.element.progress.ProgressType;
 import mekanism.client.gui.element.tab.GuiEnergyTab;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
-import mekanism.common.tile.interfaces.IHasDumpButton;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class GuiExtraFactory extends GuiConfigurableTile<TileEntityExtraFactory<?>, MekanismTileContainer<TileEntityExtraFactory<?>>> {
 
     @Nullable
-    private GuiDumpButton<?> dumpButton;
+    private MekanismButton dumpButton;
 
     public GuiExtraFactory(MekanismTileContainer<TileEntityExtraFactory<?>> container, Inventory inv, Component title) {
-        super(container, inv, title);
-        if (tile.hasSecondaryResourceBar()) {
-            imageHeight += 11;
-            inventoryLabelY = 85;
-        } else if (tile instanceof TileEntityExtraSawingFactory) {
-            imageHeight += 21;
-            inventoryLabelY = 95;
-        } else {
-            inventoryLabelY = 75;
-        }
+        TileEntityExtraFactory<?> tile = container.getTileEntity();
         int index = tile.tier.ordinal();
-        imageWidth += (36 * (index + 2)) + (2 * index);
-        inventoryLabelX = (22 * (index + 2)) - (3 * index);
+        int extraHeight = tile.hasSecondaryResourceBar() ? 11 : tile instanceof TileEntityExtraSawingFactory ? 21 : 0;
+        super(container, inv, title, DEFAULT_IMAGE_WIDTH + 72 + 38 * index, DEFAULT_IMAGE_HEIGHT + extraHeight);
+        inventoryLabelY = tile.hasSecondaryResourceBar() ? 85 : tile instanceof TileEntityExtraSawingFactory ? 95 : 75;
+        inventoryLabelX = 44 + 19 * index;
         titleLabelY = 4;
         dynamicSlots = true;
     }
@@ -51,17 +43,16 @@ public class GuiExtraFactory extends GuiConfigurableTile<TileEntityExtraFactory<
     protected void addGuiElements() {
         super.addGuiElements();
         addRenderableWidget(new ExtraGuiSortingTab(this, tile));
-        addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), imageWidth - 12, 16, tile instanceof TileEntityExtraSawingFactory ? 73 : 52))
+        addRenderableWidget(new GuiVerticalPowerBar(this, tile.energyContainer(), imageWidth - 12, 16, tile instanceof TileEntityExtraSawingFactory ? 73 : 52))
                 .warning(WarningType.NOT_ENOUGH_ENERGY, tile.getWarningCheck(RecipeError.NOT_ENOUGH_ENERGY, 0));
-        addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
+        addRenderableWidget(new GuiEnergyTab(this, tile.energyContainer(), tile::getLastUsage));
         if (tile.hasSecondaryResourceBar()) {
             if (tile instanceof TileEntityExtraItemStackChemicalToItemStackFactory factory) {
                 int index = tile.tier.ordinal();
-                addRenderableWidget(new GuiChemicalBar(this, GuiChemicalBar.getProvider(factory.getChemicalTank(), tile.getChemicalTanks(null)), 7, 76,
+                addRenderableWidget(new GuiChemicalBar(this, GuiTankBar.getProvider(factory.getChemicalTank(), tile.getChemicalTanks()), 7, 76,
                         210 + 38 * index, 4, true))
                         .warning(WarningType.NO_MATCHING_RECIPE, tile.getWarningCheck(RecipeError.NOT_ENOUGH_SECONDARY_INPUT, 0));
-                dumpButton = addRenderableWidget(new GuiDumpButton<>(this, (TileEntityExtraFactory<?> & IHasDumpButton) tile,
-                        220 + 38 * index, 76));
+                dumpButton = addRenderableWidget(dumpButton(220 + 38 * index, 76));
             }
         }
 
@@ -77,10 +68,9 @@ public class GuiExtraFactory extends GuiConfigurableTile<TileEntityExtraFactory<
     }
 
     @Override
-    protected void drawForegroundText(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics) {
         renderTitleText(guiGraphics);
-        renderInventoryText(guiGraphics, dumpButton == null ? getXSize() : dumpButton.getRelativeX());
-        super.drawForegroundText(guiGraphics, mouseX, mouseY);
+        renderInventoryText(guiGraphics, dumpButton == null ? getImageWidth() : dumpButton.getRelativeX());
     }
 
     // 或许之后会用到它

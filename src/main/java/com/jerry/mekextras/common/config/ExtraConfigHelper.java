@@ -8,6 +8,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.IConfigSpec;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.fml.event.config.ModConfigEvent.Unloading;
 import net.neoforged.fml.loading.FMLPaths;
 
 import java.nio.file.Path;
@@ -35,7 +36,7 @@ public class ExtraConfigHelper {
         if (config.getModId().equals(modid)) {
             IMekanismConfig mekanismConfig = knownConfigs.get(config.getSpec());
             if (mekanismConfig != null) {
-                mekanismConfig.clearCache(event instanceof ModConfigEvent.Unloading);
+                mekanismConfig.clearCache(event instanceof Unloading);
             }
         }
     }

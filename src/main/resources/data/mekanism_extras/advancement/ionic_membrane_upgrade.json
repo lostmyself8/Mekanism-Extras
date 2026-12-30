@@ -5,7 +5,10 @@
       "conditions": {
         "items": [
           {
-            "items": "mekanism_extras:upgrade_ionic_membrane"
+            "items": "mekanism:upgrade",
+            "components": {
+              "mekanism:upgrade_type": "mekanism_extras:ionic_membrane"
+            }
           }
         ]
       },
@@ -17,8 +20,10 @@
       "translate": "advancements.mekanism_extras.ionic_membrane_upgrade.description"
     },
     "icon": {
-      "count": 1,
-      "id": "mekanism_extras:upgrade_ionic_membrane"
+      "id": "mekanism:upgrade",
+      "components": {
+        "mekanism:upgrade_type": "mekanism_extras:ionic_membrane"
+      }
     },
     "title": {
       "translate": "advancements.mekanism_extras.ionic_membrane_upgrade.title"

@@ -1,0 +1,32 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.jerry.mekextras.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "MixinBinInventorySlot",
+    "MixinBlockEnergyCube",
+    "MixinBufferedResourceTransmitter",
+    "MixinFactory",
+    "MixinFluidTankInteractions",
+    "MixinLogisticalTransporterBase",
+    "MixinMachineEnergyContainer",
+    "MixinMekanismBlockTypes",
+    "MixinMekanismBlocks",
+    "MixinThermodynamicConductor",
+    "MixinTileComponentEjector",
+    "MixinTileEntityDigitalMiner",
+    "MixinTransporterPathfinder",
+    "MixinTurbineChemicalTank",
+    "MixinTurbineMultiblockData",
+    "MixinUniversalCable",
+    "resource.ore.MixinOreType"
+  ],
+  "client": [
+    "client.MixinRenderLogisticalTransporter"
+  ],
+  "injectors": {
+    "defaultRequire": 1,
+    "maxShiftBy": 5
+  }
+}

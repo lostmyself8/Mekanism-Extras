@@ -1,8 +1,9 @@
 {
   "type": "mekanism:oxidizing",
+  "experience": 0.1,
   "input": {
     "count": 1,
-    "tag": "mekanism_extras:enriched/shining"
+    "ingredient": "#mekanism_extras:enriched/shining"
   },
   "output": {
     "amount": 40,

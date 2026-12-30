@@ -1,8 +1,11 @@
 {
   "type": "mekanism:enriching",
+  "category": "efficiency",
+  "experience": 0.3,
+  "group": "mekanism_extras:dust_naquadah",
   "input": {
     "count": 1,
-    "tag": "c:storage_blocks/raw_naquadah"
+    "ingredient": "#c:storage_blocks/raw_naquadah"
   },
   "output": {
     "count": 12,

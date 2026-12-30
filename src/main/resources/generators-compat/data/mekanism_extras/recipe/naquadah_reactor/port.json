@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "#c:circuits/cosmic",
+    "F": "mekanism_extras:naquadah_reactor_casing"
+  },
+  "pattern": [
+    " F ",
+    "FCF",
+    " F "
+  ],
+  "result": {
+    "count": 4,
+    "id": "mekanism_extras:naquadah_reactor_port"
+  }
+}

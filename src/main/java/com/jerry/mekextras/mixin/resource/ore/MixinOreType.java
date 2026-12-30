@@ -1,6 +1,6 @@
 package com.jerry.mekextras.mixin.resource.ore;
 
-import com.jerry.mekextras.common.resource.ExtraResource;
+import com.jerry.mekextras.common.resource.ExtrasResource;
 import com.jerry.mekextras.common.resource.ore.ExtraOreType;
 
 import mekanism.common.resource.IResource;
@@ -9,71 +9,29 @@ import mekanism.common.resource.ore.OreAnchor;
 import mekanism.common.resource.ore.OreType;
 import mekanism.common.world.height.HeightShape;
 
-import net.minecraft.util.StringRepresentable;
-
-import com.mojang.serialization.Codec;
-import org.spongepowered.asm.mixin.*;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 
 @Mixin(value = OreType.class, remap = false)
-public class MixinOreType {
-
-    @Shadow
-    @Final
-    @Mutable
-    private static OreType[] $VALUES;
-
-    @Mutable
-    @Shadow
-    public static Codec<OreType> CODEC;
-
-    public MixinOreType() {}
+public abstract class MixinOreType {
 
     @Invoker("<init>")
-    public static OreType oreType$initInvoker(String internalName, int internalId, IResource resource, BaseOreConfig... configs) {
+    private static OreType mekextras$create(String name, int ordinal, IResource resource, float smeltingXp, BaseOreConfig... configs) {
         throw new AssertionError();
     }
 
-    @Invoker("<init>")
-    public static OreType oreType$initInvoker(String internalName, int internalId, IResource resource, int exp, BaseOreConfig... configs) {
-        throw new AssertionError();
-    }
-
-    @Invoker("<init>")
-    public static OreType oreType$initInvoker(String internalName, int internalId, IResource resource, int minExp, int maxExp, BaseOreConfig... configs) {
-        throw new AssertionError();
-    }
-
-    @Inject(method = "<clinit>", at = @At("TAIL"))
-    private static void oreTypeClinit(CallbackInfo ci) {
-        ExtraOreType.NAQUADAH = mekextras$addVariant("NAQUADAH", ExtraResource.NAQUADAH,
+    // Insert the new value before Mekanism derives both VALUES and CODEC from the enum array.
+    @ModifyExpressionValue(method = "<clinit>", at = @At(value = "INVOKE", target = "Lmekanism/common/resource/ore/OreType;$values()[Lmekanism/common/resource/ore/OreType;"))
+    private static OreType[] mekextras$appendNaquadah(OreType[] ores) {
+        OreType[] expanded = Arrays.copyOf(ores, ores.length + 1);
+        ExtraOreType.NAQUADAH = mekextras$create("NAQUADAH", ores.length, ExtrasResource.NAQUADAH, 0.6F,
                 new BaseOreConfig("small", 8, 0, 4, HeightShape.TRAPEZOID, OreAnchor.absolute(-62), OreAnchor.absolute(-59)),
                 new BaseOreConfig("middle", 24, 0, 6, HeightShape.TRAPEZOID, OreAnchor.absolute(10), OreAnchor.absolute(30)));
-
-        // 重新初始化静态参数，这非常重要
-        mekextras$reinitializeByIdMap();
-    }
-
-    @Unique
-    private static OreType mekextras$addVariant(String internalName, IResource resource, BaseOreConfig... configs) {
-        ArrayList<OreType> variants = new ArrayList<>(Arrays.asList($VALUES));
-        OreType upgrade = oreType$initInvoker(internalName,
-                variants.getLast().ordinal() + 1,
-                resource,
-                configs);
-        variants.add(upgrade);
-        MixinOreType.$VALUES = variants.toArray(new OreType[0]);
-        return upgrade;
-    }
-
-    @Unique
-    private static void mekextras$reinitializeByIdMap() {
-        CODEC = StringRepresentable.fromEnum(OreType::values);
+        expanded[ores.length] = ExtraOreType.NAQUADAH;
+        return expanded;
     }
 }

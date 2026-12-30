@@ -1,6 +1,5 @@
 package com.jerry.mekextras.api.recipes.cache;
 
-import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.functions.ConstantPredicates;
 import mekanism.api.recipes.SawmillRecipe.ChanceOutput;
@@ -13,7 +12,6 @@ import mekanism.api.recipes.outputs.IOutputHandler;
 import net.minecraft.world.item.ItemStack;
 
 import com.jerry.mekmm.api.recipes.PlantingRecipe;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -21,12 +19,11 @@ import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
 import java.util.function.Predicate;
 
-@NothingNullByDefault
 public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> implements SavedChemicalUsage {
 
     protected final Predicate<ChanceOutput> outputEmptyCheck;
-    protected final IOutputHandler<@NotNull ChanceOutput> outputHandler;
-    protected final IInputHandler<@NotNull ItemStack> itemInputHandler;
+    protected final IOutputHandler<ChanceOutput> outputHandler;
+    protected final IInputHandler<ItemStack> itemInputHandler;
     protected final ILongInputHandler<ChemicalStack> chemicalInputHandler;
     protected final ChemicalUsageMultiplier chemicalUsage;
     protected final LongConsumer chemicalUsedSoFarChanged;
@@ -52,9 +49,9 @@ public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> 
      * @param chemicalUsedSoFarChanged Called when the number chemical usage so far changes.
      * @param outputHandler            Output handler.
      */
-    public StackablePlantingCachedRecipe(PlantingRecipe recipe, BooleanSupplier recheckAllErrors, IInputHandler<@NotNull ItemStack> itemInputHandler,
+    public StackablePlantingCachedRecipe(PlantingRecipe recipe, BooleanSupplier recheckAllErrors, IInputHandler<ItemStack> itemInputHandler,
                                          ILongInputHandler<ChemicalStack> chemicalInputHandler, ChemicalUsageMultiplier chemicalUsage, LongConsumer chemicalUsedSoFarChanged,
-                                         IOutputHandler<@NotNull ChanceOutput> outputHandler, Predicate<ChanceOutput> outputEmptyCheck) {
+                                         IOutputHandler<ChanceOutput> outputHandler, Predicate<ChanceOutput> outputEmptyCheck) {
         super(recipe, recheckAllErrors);
         this.itemInputHandler = Objects.requireNonNull(itemInputHandler, "Item input handler cannot be null.");
         this.chemicalInputHandler = Objects.requireNonNull(chemicalInputHandler, "Chemical input handler cannot be null.");
@@ -170,8 +167,8 @@ public class StackablePlantingCachedRecipe extends CachedRecipe<PlantingRecipe> 
         }
     }
 
-    public static StackablePlantingCachedRecipe planting(PlantingRecipe recipe, BooleanSupplier recheckAllErrors, IInputHandler<@NotNull ItemStack> itemInputHandler,
-                                                         ILongInputHandler<@NotNull ChemicalStack> chemicalInputHandler, ChemicalUsageMultiplier chemicalUsage,
+    public static StackablePlantingCachedRecipe planting(PlantingRecipe recipe, BooleanSupplier recheckAllErrors, IInputHandler<ItemStack> itemInputHandler,
+                                                         ILongInputHandler<ChemicalStack> chemicalInputHandler, ChemicalUsageMultiplier chemicalUsage,
                                                          LongConsumer chemicalUsedSoFarChanged, IOutputHandler<ChanceOutput> outputHandler) {
         return new StackablePlantingCachedRecipe(recipe, recheckAllErrors, itemInputHandler, chemicalInputHandler, chemicalUsage,
                 chemicalUsedSoFarChanged, outputHandler, ConstantPredicates.alwaysFalse());

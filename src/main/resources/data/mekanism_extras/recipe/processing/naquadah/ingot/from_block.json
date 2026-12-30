@@ -1,9 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
+  "group": "mekanism_extras:ingot_naquadah",
   "ingredients": [
-    {
-      "tag": "c:storage_blocks/naquadah"
-    }
+    "#c:storage_blocks/naquadah"
   ],
   "result": {
     "count": 9,

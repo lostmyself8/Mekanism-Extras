@@ -2,15 +2,16 @@
   "type": "mekanism:dissolution",
   "chemical_input": {
     "amount": 6,
-    "chemical": "mekanism:hydrofluoric_acid"
+    "ingredient": "mekanism:hydrofluoric_acid"
   },
+  "experience": 0.65,
   "item_input": {
     "count": 1,
-    "tag": "c:ingots/naquadah"
+    "ingredient": "#c:ingots/naquadah"
   },
   "output": {
     "amount": 100,
     "id": "mekanism_extras:naquadah_hexafluoride"
   },
-  "per_tick_usage":true
+  "per_tick_usage": true
 }

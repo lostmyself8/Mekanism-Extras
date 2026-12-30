@@ -2,11 +2,12 @@
   "type": "mekanism:metallurgic_infusing",
   "chemical_input": {
     "amount": 1400,
-    "tag": "mekanism_extras:spectrum"
+    "ingredient": "#mekanism_extras:spectrum"
   },
+  "experience": 0.4,
   "item_input": {
     "count": 1,
-    "tag": "c:circuits/cosmic"
+    "ingredient": "#c:circuits/cosmic"
   },
   "output": {
     "count": 1,

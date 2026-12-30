@@ -1,0 +1,8 @@
+{
+  "values": [
+    "#mekanism:upgrade_support/simple_machine",
+    "mekanism:muffling",
+    "mekanism_extras:stack",
+    "mekanism_extras:creative"
+  ]
+}

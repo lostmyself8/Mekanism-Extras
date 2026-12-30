@@ -1,12 +1,15 @@
 {
   "type": "mekanism:injecting",
+  "category": "efficiency",
   "chemical_input": {
     "amount": 1,
-    "chemical": "mekanism:hydrogen_chloride"
+    "ingredient": "mekanism:hydrogen_chloride"
   },
+  "experience": 0.3,
+  "group": "mekanism_extras:shard_naquadah",
   "item_input": {
     "count": 1,
-    "tag": "c:ores/naquadah"
+    "ingredient": "#c:ores/naquadah"
   },
   "output": {
     "count": 4,

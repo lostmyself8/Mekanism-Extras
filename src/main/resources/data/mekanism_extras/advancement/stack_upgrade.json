@@ -5,7 +5,10 @@
       "conditions": {
         "items": [
           {
-            "items": "mekanism_extras:upgrade_stack"
+            "items": "mekanism:upgrade",
+            "components": {
+              "mekanism:upgrade_type": "mekanism_extras:stack"
+            }
           }
         ]
       },
@@ -17,8 +20,10 @@
       "translate": "advancements.mekanism_extras.stack_upgrade.description"
     },
     "icon": {
-      "count": 1,
-      "id": "mekanism_extras:upgrade_stack"
+      "id": "mekanism:upgrade",
+      "components": {
+        "mekanism:upgrade_type": "mekanism_extras:stack"
+      }
     },
     "title": {
       "translate": "advancements.mekanism_extras.stack_upgrade.title"

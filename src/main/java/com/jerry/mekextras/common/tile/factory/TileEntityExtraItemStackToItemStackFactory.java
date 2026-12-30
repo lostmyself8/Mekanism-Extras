@@ -1,40 +1,41 @@
 package com.jerry.mekextras.common.tile.factory;
 
 import mekanism.api.inventory.IInventorySlot;
-import mekanism.api.math.MathUtils;
 import mekanism.api.recipes.ItemStackToItemStackRecipe;
+import mekanism.api.recipes.book.MekanismBookCategory;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.cache.OneInputCachedRecipe;
-import mekanism.client.recipe_viewer.type.IRecipeViewerRecipeType;
+import mekanism.client.recipe_viewer.type.RVRecipeTypeWrapper;
 import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
-import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.recipe.lookup.ISingleRecipeLookupHandler.ItemRecipeLookupHandler;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.SingleItem;
 import mekanism.common.upgrade.MachineUpgradeData;
-import mekanism.common.util.InventoryUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.util.context.ContextMap;
+import net.minecraft.world.item.crafting.Recipe.BookInfo;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.TriPredicate;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Set;
 
 // Smelting, enriching, crushing
-public class TileEntityExtraItemStackToItemStackFactory extends TileEntityExtraItemToItemFactory<ItemStackToItemStackRecipe> implements
-                                                        ItemRecipeLookupHandler<ItemStackToItemStackRecipe> {
+public class TileEntityExtraItemStackToItemStackFactory<BOOK_CATEGORY extends MekanismBookCategory, BOOK_INFO extends BookInfo<BOOK_CATEGORY>>
+                                                       extends TileEntityExtraItemToItemFactory<BOOK_CATEGORY, BOOK_INFO, ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>>
+                                                       implements ItemRecipeLookupHandler<ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>> {
 
-    private static final TriPredicate<ItemStackToItemStackRecipe, ItemStack, ItemStack> OUTPUT_CHECK = (recipe, input, output) -> InventoryUtils.areItemsStackable(recipe.getOutput(input), output);
+    private static final TriPredicate<ItemStackToItemStackRecipe<?, ?>, ItemResource, ItemResource> CAN_OUTPUT_STACK = (recipe, input, outputContents) -> outputContents.isEmpty() || outputContents.matches(recipe.getOutput(input));
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
             RecipeError.NOT_ENOUGH_INPUT,
@@ -47,77 +48,62 @@ public class TileEntityExtraItemStackToItemStackFactory extends TileEntityExtraI
     }
 
     @Override
-    public boolean isItemValidForSlot(@NotNull ItemStack stack) {
+    public boolean isItemValidForSlot(ItemResource itemType) {
         // contains recipe in general already validated by isValidInputItem
         return true;
     }
 
     @Override
-    public boolean isValidInputItem(@NotNull ItemStack stack) {
-        return containsRecipe(stack);
+    public boolean isValidInputItem(ItemResource itemType) {
+        return containsRecipe(itemType);
     }
 
     @Override
-    protected int getNeededInput(ItemStackToItemStackRecipe recipe, ItemStack inputStack) {
-        return MathUtils.clampToInt(recipe.getInput().getNeededAmount(inputStack));
+    protected int getNeededInput(ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO> recipe, ItemResource inputType) {
+        return recipe.getInput().getNeededAmount(inputType);
     }
 
     @Override
-    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<ItemStackToItemStackRecipe> cached, @NotNull ItemStack stack) {
-        return cached != null && cached.getRecipe().getInput().testType(stack);
+    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>> cached, ItemResource itemType) {
+        return cached != null && cached.getRecipe().getInput().testType(itemType);
+    }
+
+    @Nullable
+    @Override
+    protected RecipeHolder<ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>> findRecipe(ItemResource fallbackInput, IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot) {
+        return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, outputSlot.resource(), CAN_OUTPUT_STACK);
     }
 
     @Override
-    protected ItemStackToItemStackRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot,
-                                                    @Nullable IInventorySlot secondaryOutputSlot) {
-        return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, outputSlot.getStack(), OUTPUT_CHECK);
-    }
-
-    @NotNull
-    @Override
-    public IMekanismRecipeTypeProvider<SingleRecipeInput, ItemStackToItemStackRecipe, SingleItem<ItemStackToItemStackRecipe>> getRecipeType() {
-        return switch (type) {
-            case ENRICHING -> MekanismRecipeType.ENRICHING;
-            case CRUSHING -> MekanismRecipeType.CRUSHING;
-            // TODO: Make it so that it throws an error if it is not one of the three types
-            default -> MekanismRecipeType.SMELTING;
-        };
+    public IMekanismRecipeTypeProvider<SingleRecipeInput, BOOK_CATEGORY, BOOK_INFO, ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>, SingleItem<ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>>> getRecipeType() {
+        return recipeViewerType().vanillaProvider();
     }
 
     @Override
-    public IRecipeViewerRecipeType<ItemStackToItemStackRecipe> recipeViewerType() {
-        return switch (type) {
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    public RVRecipeTypeWrapper<SingleRecipeInput, BOOK_CATEGORY, BOOK_INFO, ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>, SingleItem<ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>>> recipeViewerType() {
+        return (RVRecipeTypeWrapper) switch (type) {
             case ENRICHING -> RecipeViewerRecipeType.ENRICHING;
             case CRUSHING -> RecipeViewerRecipeType.CRUSHING;
-            // TODO: Make it so that it throws an error if it is not one of the three types
-            default -> RecipeViewerRecipeType.SMELTING;
+
+            case SMELTING -> RecipeViewerRecipeType.SMELTING;
+            default -> throw new IllegalStateException("Unexpected item factory type: " + type);
         };
     }
 
     @Nullable
     @Override
-    public ItemStackToItemStackRecipe getRecipe(int cacheIndex) {
+    public RecipeHolder<ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>> getRecipe(int cacheIndex) {
         return findFirstRecipe(inputHandlers[cacheIndex]);
     }
 
-    // TODO:如果能加升级了，记得把所有createNewCachedRecipe中的switch改了
-    @NotNull
     @Override
-    public CachedRecipe<ItemStackToItemStackRecipe> createNewCachedRecipe(@NotNull ItemStackToItemStackRecipe recipe, int cacheIndex) {
-        return OneInputCachedRecipe.itemToItem(recipe, recheckAllRecipeErrors[cacheIndex], inputHandlers[cacheIndex], outputHandlers[cacheIndex])
-                .setErrorsChanged(errors -> errorTracker.onErrorsChanged(errors, cacheIndex))
-                .setCanHolderFunction(this::canFunction)
-                .setActive(active -> setActiveState(active, cacheIndex))
-                .setEnergyRequirements(energyContainer::getEnergyPerTick, energyContainer)
-                .setRequiredTicks(this::getTicksRequired)
-                .setOnFinish(this::markForSave)
-                .setBaselineMaxOperations(this::getOperationsPerTick)
-                .setOperatingTicksChanged(operatingTicks -> progress[cacheIndex] = operatingTicks);
+    public CachedRecipe<ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO>> createNewCachedRecipe(ItemStackToItemStackRecipe<BOOK_CATEGORY, BOOK_INFO> recipe, int cacheIndex, ContextMap recipeContext) {
+        return setCommonSettings(new OneInputCachedRecipe<>(recipe, recheckAllRecipeErrors[cacheIndex], inputHandlers[cacheIndex], outputHandlers[cacheIndex]), cacheIndex);
     }
 
-    @NotNull
     @Override
-    public MachineUpgradeData getUpgradeData(HolderLookup.Provider provider) {
-        return new MachineUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, energySlot, inputSlots, outputSlots, isSorting(), getComponents());
+    public MachineUpgradeData getUpgradeData(Provider provider) {
+        return new MachineUpgradeData(provider, redstone, getControlType(), energyContainer, energySlot, recipeCacheLookupMonitors, inputSlots, outputSlots, isSorting(), getComponents(), problemPath());
     }
 }

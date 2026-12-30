@@ -30,7 +30,7 @@ import mekanism.common.util.MekanismUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,12 +38,12 @@ import net.neoforged.neoforge.common.util.ItemStackMap;
 
 import com.jerry.mekaf.common.content.blocktype.IAdvancedFactoryType;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.ToIntBiFunction;
 
@@ -96,15 +96,15 @@ public abstract class TileEntityExtraItemToItemAdvancedFactory<RECIPE extends Me
         }
     }
 
-    public boolean inputProducesOutput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, boolean updateCache) {
+    public boolean inputProducesOutput(int process, ItemStack fallbackInput, IInventorySlot outputSlot, boolean updateCache) {
         return outputSlot.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, updateCache) != null;
     }
 
     @Contract("null, _ -> false")
-    protected abstract boolean isCachedRecipeValid(@Nullable CachedRecipe<RECIPE> cached, @NotNull ItemStack stack);
+    protected abstract boolean isCachedRecipeValid(@Nullable CachedRecipe<RECIPE> cached, ItemStack stack);
 
     @Nullable
-    protected RECIPE getRecipeForInput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, boolean updateCache) {
+    protected RECIPE getRecipeForInput(int process, ItemStack fallbackInput, IInventorySlot outputSlot, boolean updateCache) {
         if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<RECIPE> cached = getCachedRecipe(process);
@@ -128,19 +128,19 @@ public abstract class TileEntityExtraItemToItemAdvancedFactory<RECIPE extends Me
     }
 
     @Nullable
-    protected abstract RECIPE findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot);
+    protected abstract RECIPE findRecipe(int process, ItemStack fallbackInput, IInventorySlot outputSlot);
 
-    public abstract boolean isItemValidForSlot(@NotNull ItemStack stack);
+    public abstract boolean isItemValidForSlot(ItemStack stack);
 
     /**
      * Like isItemValidForSlot makes no assumptions about current stored types
      */
-    public abstract boolean isValidInputItem(@NotNull ItemStack stack);
+    public abstract boolean isValidInputItem(ItemStack stack);
 
     protected abstract int getNeededInput(RECIPE recipe, ItemStack inputStack);
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(Provider provider, IUpgradeData upgradeData) {
         if (upgradeData instanceof MachineUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
@@ -209,7 +209,7 @@ public abstract class TileEntityExtraItemToItemAdvancedFactory<RECIPE extends Me
             // If all input slots are empty, just exit
             return;
         }
-        for (Map.Entry<ItemStack, IIRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
+        for (Entry<ItemStack, IIRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
             IIRecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
             if (recipeProcessInfo.lazyMinPerSlot == null) {
                 recipeProcessInfo.item = entry.getKey();
@@ -243,7 +243,7 @@ public abstract class TileEntityExtraItemToItemAdvancedFactory<RECIPE extends Me
     }
 
     private void addEmptySlotsAsTargets(Map<ItemStack, IIRecipeProcessInfo<RECIPE>> processes, List<IIProcessInfo> emptyProcesses) {
-        for (Map.Entry<ItemStack, IIRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
+        for (Entry<ItemStack, IIRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
             IIRecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
             int minPerSlot = recipeProcessInfo.getMinPerSlot(this);
             int maxSlots = recipeProcessInfo.totalCount / minPerSlot;
@@ -286,7 +286,7 @@ public abstract class TileEntityExtraItemToItemAdvancedFactory<RECIPE extends Me
     }
 
     private void distributeItems(Map<ItemStack, IIRecipeProcessInfo<RECIPE>> processes) {
-        for (Map.Entry<ItemStack, IIRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
+        for (Entry<ItemStack, IIRecipeProcessInfo<RECIPE>> entry : processes.entrySet()) {
             IIRecipeProcessInfo<RECIPE> recipeProcessInfo = entry.getValue();
             int processCount = recipeProcessInfo.processes.size();
             if (processCount == 1) {
@@ -387,8 +387,8 @@ public abstract class TileEntityExtraItemToItemAdvancedFactory<RECIPE extends Me
         }
     }
 
-    public record IIProcessInfo(int process, @NotNull ExtraAdvancedFactoryInputInventorySlot inputSlot,
-                                @NotNull IInventorySlot outputSlot) {}
+    public record IIProcessInfo(int process, ExtraAdvancedFactoryInputInventorySlot inputSlot,
+                                IInventorySlot outputSlot) {}
 
     protected static class IIRecipeProcessInfo<RECIPE extends MekanismRecipe<?>> {
 

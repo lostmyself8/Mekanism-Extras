@@ -5,7 +5,6 @@ import com.jerry.mekextras.client.recipe_viewer.emi.ExtraEmiWorkstations;
 import com.jerry.mekextras.client.recipe_viewer.emi.ExtraEmiWorkstationsImpl;
 import com.jerry.mekextras.common.registries.ExtraBlocks;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.client.recipe_viewer.emi.MekanismEmi;
 import mekanism.common.block.attribute.Attribute;
@@ -40,7 +39,7 @@ public abstract class MixinMekanismEmi implements EmiPlugin {
             if (item instanceof BlockItem blockItem) {
                 AttributeFactoryType factoryType = Attribute.get(blockItem.getBlock(), AttributeFactoryType.class);
                 if (factoryType != null) {
-                    for (ExtraFactoryTier tier : ExtraEnumUtils.EXTRA_FACTORY_TIERS) {
+                    for (ExtraFactoryTier tier : ExtraFactoryTier.VALUES) {
                         registry.addWorkstation(category, EmiStack.of(ExtraBlocks.getExtraFactory(tier, factoryType.getFactoryType())));
                     }
                 }

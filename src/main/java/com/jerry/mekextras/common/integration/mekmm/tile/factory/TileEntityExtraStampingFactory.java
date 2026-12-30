@@ -23,7 +23,7 @@ import mekanism.common.util.InventoryUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.level.block.Block;
@@ -34,7 +34,6 @@ import com.jerry.mekmm.api.recipes.cache.StamperCachedRecipe;
 import com.jerry.mekmm.client.recipe_viewer.MoreMachineRecipeViewerRecipeType;
 import com.jerry.mekmm.common.recipe.MoreMachineRecipeType;
 import com.jerry.mekmm.common.upgrade.StamperUpgradeData;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -53,7 +52,7 @@ public class TileEntityExtraStampingFactory extends TileEntityExtraMoreMachineIt
             RecipeError.NOT_ENOUGH_ENERGY,
             RecipeError.NOT_ENOUGH_SECONDARY_INPUT);
 
-    private final IInputHandler<@NotNull ItemStack> extraInputHandler;
+    private final IInputHandler<ItemStack> extraInputHandler;
 
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getSecondaryInput", docPlaceholder = "secondary input slot")
     InputInventorySlot extraSlot;
@@ -77,12 +76,12 @@ public class TileEntityExtraStampingFactory extends TileEntityExtraMoreMachineIt
     }
 
     @Override
-    public boolean isItemValidForSlot(@NotNull ItemStack stack) {
+    public boolean isItemValidForSlot(ItemStack stack) {
         return containsRecipeAB(stack, extraSlot.getStack());
     }
 
     @Override
-    public boolean isValidInputItem(@NotNull ItemStack stack) {
+    public boolean isValidInputItem(ItemStack stack) {
         return containsRecipeA(stack);
     }
 
@@ -92,7 +91,7 @@ public class TileEntityExtraStampingFactory extends TileEntityExtraMoreMachineIt
     }
 
     @Override
-    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<StamperRecipe> cached, @NotNull ItemStack stack) {
+    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<StamperRecipe> cached, ItemStack stack) {
         if (cached != null) {
             StamperRecipe cachedRecipe = cached.getRecipe();
             return cachedRecipe.getInput().testType(stack) && (extraSlot.isEmpty() || cachedRecipe.getMold().testType(extraSlot.getStack()));
@@ -101,12 +100,11 @@ public class TileEntityExtraStampingFactory extends TileEntityExtraMoreMachineIt
     }
 
     @Override
-    protected StamperRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot) {
+    protected StamperRecipe findRecipe(int process, ItemStack fallbackInput, IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot) {
         // TODO: Give it something that is not empty when we don't have a stored secondary stack for getting the output?
         return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, extraSlot.getStack(), outputSlot.getStack(), OUTPUT_CHECK);
     }
 
-    @NotNull
     @Override
     public IMekanismRecipeTypeProvider<RecipeInput, StamperRecipe, DoubleItem<StamperRecipe>> getRecipeType() {
         return MoreMachineRecipeType.STAMPING;
@@ -123,9 +121,8 @@ public class TileEntityExtraStampingFactory extends TileEntityExtraMoreMachineIt
         return findFirstRecipe(inputHandlers[cacheIndex], extraInputHandler);
     }
 
-    @NotNull
     @Override
-    public CachedRecipe<StamperRecipe> createNewCachedRecipe(@NotNull StamperRecipe recipe, int cacheIndex) {
+    public CachedRecipe<StamperRecipe> createNewCachedRecipe(StamperRecipe recipe, int cacheIndex) {
         return StamperCachedRecipe.createCache(recipe, recheckAllRecipeErrors[cacheIndex], inputHandlers[cacheIndex], extraInputHandler, outputHandlers[cacheIndex])
                 .setErrorsChanged(errors -> errorTracker.onErrorsChanged(errors, cacheIndex))
                 .setCanHolderFunction(this::canFunction)
@@ -138,7 +135,7 @@ public class TileEntityExtraStampingFactory extends TileEntityExtraMoreMachineIt
     }
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(Provider provider, IUpgradeData upgradeData) {
         if (upgradeData instanceof StamperUpgradeData data) {
             // Generic factory upgrade data handling
             super.parseUpgradeData(provider, upgradeData);
@@ -149,9 +146,8 @@ public class TileEntityExtraStampingFactory extends TileEntityExtraMoreMachineIt
         }
     }
 
-    @NotNull
     @Override
-    public StamperUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+    public StamperUpgradeData getUpgradeData(Provider provider) {
         return new StamperUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, energySlot, extraSlot, inputSlots, outputSlots, isSorting(), getComponents());
     }
 }

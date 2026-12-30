@@ -1,11 +1,17 @@
 {
   "type": "mekanism:crystallizing",
+  "category": "efficiency",
+  "experience": 0.3,
   "input": {
     "amount": 200,
-    "chemical": "mekanism_extras:clean_naquadah"
+    "ingredient": "mekanism_extras:clean_naquadah"
   },
   "output": {
     "count": 1,
     "id": "mekanism_extras:crystal_naquadah"
+  },
+  "typeDisplay": {
+    "type": "minecraft:tag",
+    "tag": "#c:ores/naquadah"
   }
 }

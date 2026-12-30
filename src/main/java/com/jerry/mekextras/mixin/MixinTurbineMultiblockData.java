@@ -4,21 +4,21 @@ import com.jerry.genextras.common.registries.GenExtraChemicals;
 import com.jerry.genextras.common.registries.GenExtraFluids;
 
 import mekanism.api.chemical.IChemicalTank;
-import mekanism.api.math.MathUtils;
-import mekanism.generators.common.config.MekanismGeneratorsConfig;
 import mekanism.generators.common.content.turbine.TurbineMultiblockData;
 
-import net.minecraft.tags.FluidTags;
-import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidInstance;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
-import com.llamalad7.mixinextras.sugar.Local;
-import org.jetbrains.annotations.NotNull;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.function.Predicate;
 
@@ -29,20 +29,25 @@ public abstract class MixinTurbineMultiblockData {
     @Shadow
     public IChemicalTank chemicalTank;
 
-    @Shadow
-    public int condensers;
-
-    @ModifyArg(method = "<init>", at = @At(value = "INVOKE", target = "Lmekanism/common/capabilities/fluid/VariableCapacityFluidTank;output(Lmekanism/common/lib/multiblock/MultiblockData;Ljava/util/function/IntSupplier;Ljava/util/function/Predicate;Lmekanism/api/IContentsListener;)Lmekanism/common/capabilities/fluid/VariableCapacityFluidTank;"), index = 2)
-    private Predicate<@NotNull FluidStack> mekextras$allowPoloniumContainingSolution(Predicate<@NotNull FluidStack> validator) {
-        return fluid -> fluid.is(FluidTags.WATER) || fluid.is(GenExtraFluids.POLONIUM_CONTAINING_SOLUTION.get());
+    @ModifyArg(method = "<init>", at = @At(value = "INVOKE", target = "Lmekanism/common/capabilities/fluid/VariableCapacityFluidTank;output(Lmekanism/common/lib/multiblock/MultiblockData;Ljava/util/function/LongSupplier;Ljava/util/function/Predicate;Lmekanism/api/IContentsListener;)Lmekanism/common/capabilities/fluid/VariableCapacityFluidTank;"), index = 2)
+    private static Predicate<FluidResource> mekextras$allowPoloniumSolution(Predicate<FluidResource> validator) {
+        return validator.or(resource -> resource.is(GenExtraFluids.POLONIUM_CONTAINING_SOLUTION.get()));
     }
 
-    @ModifyArg(method = "tick", at = @At(value = "INVOKE", target = "Lmekanism/api/fluid/IExtendedFluidTank;insert(Lnet/neoforged/neoforge/fluids/FluidStack;Lmekanism/api/Action;Lmekanism/api/AutomationType;)Lnet/neoforged/neoforge/fluids/FluidStack;"), index = 0)
-    private FluidStack mekextras$createCondensate(@NotNull FluidStack original, @Local(name = "rate") double rate) {
-        int amount = Math.min(MathUtils.clampToInt(rate), condensers * MekanismGeneratorsConfig.generators.condenserRate.get());
-        if (chemicalTank.getStack().getChemical() == GenExtraChemicals.POLONIUM_CONTAINING_STEAM.get()) {
-            return new FluidStack(GenExtraFluids.POLONIUM_CONTAINING_SOLUTION.get(), amount / 1_000);
-        }
-        return new FluidStack(Fluids.WATER, amount);
+    // Capture the type before extraction, including the tick that drains the last steam.
+    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lmekanism/api/chemical/IChemicalTank;extract(Lnet/neoforged/neoforge/transfer/resource/Resource;ILnet/neoforged/neoforge/transfer/transaction/TransactionContext;Lmekanism/api/AutomationType;)I"))
+    private void mekextras$captureSteam(CallbackInfoReturnable<Boolean> cir, @Share("polonium") LocalBooleanRef polonium) {
+        polonium.set(chemicalTank.resource().is(GenExtraChemicals.POLONIUM_CONTAINING_STEAM));
+    }
+
+    // Change the amount before the transaction compares requested and inserted quantities.
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Ljava/lang/Math;min(II)I"))
+    private int mekextras$condensateAmount(int amount, @Share("polonium") LocalBooleanRef polonium) {
+        return polonium.get() ? amount / FluidInstance.BUCKET_VOLUME : amount;
+    }
+
+    @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/transfer/fluid/FluidResource;of(Lnet/minecraft/world/level/material/Fluid;)Lnet/neoforged/neoforge/transfer/fluid/FluidResource;"))
+    private FluidResource mekextras$condensateType(FluidResource water, @Share("polonium") LocalBooleanRef polonium) {
+        return polonium.get() ? FluidResource.of(GenExtraFluids.POLONIUM_CONTAINING_SOLUTION.get()) : water;
     }
 }

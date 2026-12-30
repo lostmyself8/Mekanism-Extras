@@ -2,11 +2,12 @@
   "type": "mekanism:metallurgic_infusing",
   "chemical_input": {
     "amount": 40,
-    "tag": "mekanism_extras:radiance"
+    "ingredient": "#mekanism_extras:radiance"
   },
+  "experience": 0.4,
   "item_input": {
     "count": 1,
-    "tag": "mekanism:alloys/atomic"
+    "ingredient": "#mekanism:alloys/atomic"
   },
   "output": {
     "count": 1,

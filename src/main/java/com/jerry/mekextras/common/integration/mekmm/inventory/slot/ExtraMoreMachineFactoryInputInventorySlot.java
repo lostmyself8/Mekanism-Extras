@@ -8,7 +8,6 @@ import mekanism.common.inventory.slot.InputInventorySlot;
 
 import net.minecraft.world.item.ItemStack;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -37,7 +36,7 @@ public class ExtraMoreMachineFactoryInputInventorySlot extends InputInventorySlo
     }
 
     @Override
-    public int getLimit(@NotNull ItemStack stack) {
+    public int getLimit(ItemStack stack) {
         try {
             return Math.multiplyExact(super.getLimit(stack), 8 << factory.tier.ordinal());
         } catch (ArithmeticException ignored) {

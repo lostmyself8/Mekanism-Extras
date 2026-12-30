@@ -5,11 +5,8 @@ import com.jerry.mekextras.common.util.ExtraUnitDisplayUtils;
 
 import mekanism.api.text.IHasTextComponent;
 import mekanism.common.MekanismLang;
-import mekanism.common.util.UnitDisplayUtils.EnergyUnit;
 
 import net.minecraft.network.chat.Component;
-
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Function;
 
@@ -35,15 +32,15 @@ public final class ExtraEnergyDisplay implements IHasTextComponent {
     }
 
     @Override
-    public @NotNull Component getTextComponent() {
-        return format(EnergyUnit.getConfigured(), false);
+    public Component getTextComponent() {
+        return format(false);
     }
 
     /**
-     * Formats the converted value with an SI prefix or, when exact, as a full decimal.
+     * Formats the FE value with an SI prefix or, when exact, as a full decimal.
      */
-    public Component format(EnergyUnit unit, boolean exact) {
-        Function<MatrixEnergy, Component> formatter = ExtraUnitDisplayUtils.energyFormatter(unit, exact);
+    public Component format(boolean exact) {
+        Function<MatrixEnergy, Component> formatter = ExtraUnitDisplayUtils.energyFormatter(exact);
         Component value = formatter.apply(energy);
         return capacity.isZero() ? value : MekanismLang.GENERIC_FRACTION.translate(value, formatter.apply(capacity));
     }

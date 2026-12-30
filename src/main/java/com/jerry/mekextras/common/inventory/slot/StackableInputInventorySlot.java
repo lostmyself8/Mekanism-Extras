@@ -3,47 +3,33 @@ package com.jerry.mekextras.common.inventory.slot;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
 
 import mekanism.api.IContentsListener;
-import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.functions.ConstantPredicates;
-import mekanism.common.inventory.container.slot.ContainerSlotType;
 import mekanism.common.inventory.slot.InputInventorySlot;
 
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.Slot.Section;
+import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.function.Predicate;
 
-@NothingNullByDefault
 public class StackableInputInventorySlot extends InputInventorySlot {
 
     private final ExtraFactoryTier tier;
 
-    public static StackableInputInventorySlot at(ExtraFactoryTier tier, Predicate<@NotNull ItemStack> isItemValid, @Nullable IContentsListener listener, int x, int y) {
-        return at(tier, ConstantPredicates.alwaysTrue(), isItemValid, listener, x, y);
+    public static StackableInputInventorySlot at(ExtraFactoryTier tier, Predicate<ItemResource> validator, @Nullable IContentsListener listener,
+                                                 int x, int y, Section section) {
+        return new StackableInputInventorySlot(tier, validator, listener, x, y, section);
     }
 
-    public static StackableInputInventorySlot at(ExtraFactoryTier tier, Predicate<@NotNull ItemStack> insertPredicate, Predicate<@NotNull ItemStack> isItemValid, @Nullable IContentsListener listener,
-                                                 int x, int y) {
-        Objects.requireNonNull(insertPredicate, "Insertion check cannot be null");
-        Objects.requireNonNull(isItemValid, "Item validity check cannot be null");
-        return new StackableInputInventorySlot(tier, insertPredicate, isItemValid, listener, x, y);
-    }
-
-    protected StackableInputInventorySlot(ExtraFactoryTier tier, Predicate<@NotNull ItemStack> insertPredicate, Predicate<@NotNull ItemStack> isItemValid, @Nullable IContentsListener listener, int x, int y) {
-        super(insertPredicate, isItemValid, listener, x, y);
+    private StackableInputInventorySlot(ExtraFactoryTier tier, Predicate<ItemResource> validator, @Nullable IContentsListener listener, int x, int y, Section section) {
+        super(Item.ABSOLUTE_MAX_STACK_SIZE, ConstantPredicates.alwaysTrueBi(), validator, null, null, listener, x, y, section);
         this.tier = tier;
-        setSlotType(ContainerSlotType.EXTRA);
     }
 
     @Override
-    public int getLimit(ItemStack stack) {
-        try {
-            return Math.multiplyExact(super.getLimit(stack), 8 << tier.ordinal());
-        } catch (ArithmeticException ignored) {
-            return Integer.MAX_VALUE;
-        }
+    public long capacityAsLong(ItemResource resource) {
+        return super.capacityAsLong(resource) * (8L << tier.ordinal());
     }
 }

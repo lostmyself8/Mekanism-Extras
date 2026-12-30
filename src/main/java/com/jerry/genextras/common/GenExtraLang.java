@@ -2,12 +2,8 @@ package com.jerry.genextras.common;
 
 import com.jerry.mekextras.MekanismExtras;
 
-import mekanism.api.annotations.NothingNullByDefault;
 import mekanism.api.text.ILangEntry;
 
-import net.minecraft.Util;
-
-@NothingNullByDefault
 public enum GenExtraLang implements ILangEntry {
 
     NAQUADAH_REACTOR("reactor", "naquadah_reactor"),
@@ -23,7 +19,7 @@ public enum GenExtraLang implements ILangEntry {
     private final String key;
 
     GenExtraLang(String type, String path) {
-        this(Util.makeDescriptionId(type, MekanismExtras.rl(path)));
+        this(MekanismExtras.rl(path).toLanguageKey(type));
     }
 
     GenExtraLang(String key) {

@@ -2,9 +2,8 @@
   "type": "minecraft:blasting",
   "cookingtime": 100,
   "experience": 0.3,
-  "ingredient": {
-    "tag": "c:dusts/naquadah"
-  },
+  "group": "mekanism_extras:ingot_naquadah",
+  "ingredient": "#c:dusts/naquadah",
   "result": {
     "count": 1,
     "id": "mekanism_extras:ingot_naquadah"

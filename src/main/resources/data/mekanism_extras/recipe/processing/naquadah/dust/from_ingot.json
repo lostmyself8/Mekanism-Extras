@@ -1,8 +1,10 @@
 {
   "type": "mekanism:crushing",
+  "experience": 0.15,
+  "group": "mekanism_extras:dust_naquadah",
   "input": {
     "count": 1,
-    "tag": "c:ingots/naquadah"
+    "ingredient": "#c:ingots/naquadah"
   },
   "output": {
     "count": 1,

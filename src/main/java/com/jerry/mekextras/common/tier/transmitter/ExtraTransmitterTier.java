@@ -1,59 +1,30 @@
 package com.jerry.mekextras.common.tier.transmitter;
 
 import com.jerry.mekextras.api.tier.AdvancedTier;
+import com.jerry.mekextras.api.tier.IAdvancedTier;
 
-import mekanism.common.tier.CableTier;
-import mekanism.common.tier.ConductorTier;
-import mekanism.common.tier.PipeTier;
-import mekanism.common.tier.TransporterTier;
-import mekanism.common.tier.TubeTier;
+import mekanism.api.tier.ITier;
 
-public final class ExtraTransmitterTier {
+/// Derives the Extras upgrade level and name from the transmitter's Mekanism tier.
+public record ExtraTransmitterTier(ITier tier) implements IAdvancedTier {
 
-    private ExtraTransmitterTier() {}
-
-    public static AdvancedTier getAdvancedTier(CableTier tier) {
-        return switch (tier) {
+    public static AdvancedTier getAdvancedTier(ITier tier) {
+        return switch (tier.getBaseTier()) {
             case BASIC -> AdvancedTier.ABSOLUTE;
             case ADVANCED -> AdvancedTier.SUPREME;
             case ELITE -> AdvancedTier.COSMIC;
             case ULTIMATE -> AdvancedTier.INFINITE;
+            case CREATIVE -> throw new IllegalArgumentException("Creative transmitters have no Extras tier");
         };
     }
 
-    public static AdvancedTier getAdvancedTier(PipeTier tier) {
-        return switch (tier) {
-            case BASIC -> AdvancedTier.ABSOLUTE;
-            case ADVANCED -> AdvancedTier.SUPREME;
-            case ELITE -> AdvancedTier.COSMIC;
-            case ULTIMATE -> AdvancedTier.INFINITE;
-        };
+    @Override
+    public AdvancedTier getAdvanceTier() {
+        return getAdvancedTier(tier);
     }
 
-    public static AdvancedTier getAdvancedTier(TubeTier tier) {
-        return switch (tier) {
-            case BASIC -> AdvancedTier.ABSOLUTE;
-            case ADVANCED -> AdvancedTier.SUPREME;
-            case ELITE -> AdvancedTier.COSMIC;
-            case ULTIMATE -> AdvancedTier.INFINITE;
-        };
-    }
-
-    public static AdvancedTier getAdvancedTier(TransporterTier tier) {
-        return switch (tier) {
-            case BASIC -> AdvancedTier.ABSOLUTE;
-            case ADVANCED -> AdvancedTier.SUPREME;
-            case ELITE -> AdvancedTier.COSMIC;
-            case ULTIMATE -> AdvancedTier.INFINITE;
-        };
-    }
-
-    public static AdvancedTier getAdvancedTier(ConductorTier tier) {
-        return switch (tier) {
-            case BASIC -> AdvancedTier.ABSOLUTE;
-            case ADVANCED -> AdvancedTier.SUPREME;
-            case ELITE -> AdvancedTier.COSMIC;
-            case ULTIMATE -> AdvancedTier.INFINITE;
-        };
+    @Override
+    public String getSerializedName() {
+        return getAdvanceTier().getSerializedName();
     }
 }

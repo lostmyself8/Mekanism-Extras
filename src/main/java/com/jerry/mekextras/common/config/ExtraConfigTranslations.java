@@ -7,9 +7,6 @@ import com.jerry.mekextras.common.tier.*;
 import mekanism.common.config.IConfigTranslation;
 import mekanism.common.config.TranslationPreset;
 
-import net.minecraft.Util;
-
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
@@ -97,13 +94,12 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
     }
 
     ExtraConfigTranslations(String path, String title, String tooltip, @Nullable String button) {
-        this.key = Util.makeDescriptionId("configuration", MekanismExtras.rl(path));
+        this.key = MekanismExtras.rl(path).toLanguageKey("configuration");
         this.title = title;
         this.tooltip = tooltip;
         this.button = button;
     }
 
-    @NotNull
     @Override
     public String getTranslationKey() {
         return key;
@@ -137,7 +133,6 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
             return Stream.of(first, second, third).filter(Objects::nonNull).toArray(IConfigTranslation[]::new);
         }
 
-        @NotNull
         @Override
         public IConfigTranslation first() {
             if (first == null) {
@@ -146,7 +141,6 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
             return first;
         }
 
-        @NotNull
         @Override
         public IConfigTranslation second() {
             if (second == null) {
@@ -155,7 +149,6 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
             return second;
         }
 
-        @NotNull
         @Override
         public IConfigTranslation third() {
             if (third == null) {
@@ -165,7 +158,7 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
         }
 
         private static String getKey(String type, String tier, String path) {
-            return Util.makeDescriptionId("configuration", MekanismExtras.rl("tier." + type + "." + tier + "." + path));
+            return MekanismExtras.rl("tier." + type + "." + tier + "." + path).toLanguageKey("configuration");
         }
 
         public static AdvancedTierTranslations create(IAdvancedTier tier, String type, @Nullable UnaryOperator<String> storageTooltip, @Nullable UnaryOperator<String> outputTooltip) {
@@ -182,30 +175,30 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
                     null);
         }
 
-        public static AdvancedTierTranslations create(ECTier tier) {
+        public static AdvancedTierTranslations create(ExtraEnergyCubeTier tier) {
             return create(tier, "energy_cube", name -> "Maximum number of Joules " + name + " energy cubes can store.",
                     name -> "Output rate in Joules of " + name + " energy cubes.");
         }
 
-        public static AdvancedTierTranslations create(FTTier tier) {
+        public static AdvancedTierTranslations create(ExtraFluidTankTier tier) {
             return create(tier, "fluid_tank", name -> "Storage size of " + name + " fluid tanks in mB.",
                     name -> "Output rate of " + name + " fluid tanks in mB.");
         }
 
-        public static AdvancedTierTranslations create(CTTier tier) {
+        public static AdvancedTierTranslations create(ExtraChemicalTankTier tier) {
             return create(tier, "chemical_tank", name -> "Storage size of " + name + " chemical tanks in mB.",
                     name -> "Output rate of " + name + " chemical tanks in mB.");
         }
 
-        public static AdvancedTierTranslations create(BTier tier) {
+        public static AdvancedTierTranslations create(ExtraBinTier tier) {
             return create(tier, "bin", name -> "The number of items " + name + " bins can store.", null);
         }
 
-        public static AdvancedTierTranslations create(ICTier tier) {
+        public static AdvancedTierTranslations create(ExtraInductionCellTier tier) {
             return create(tier, "induction.cell", name -> "Maximum number of Joules " + name + " induction cells can store.", null);
         }
 
-        public static AdvancedTierTranslations create(IPTier tier) {
+        public static AdvancedTierTranslations create(ExtraInductionProviderTier tier) {
             return create(tier, "induction.provider", null, name -> "Maximum number of Joules " + name + " induction providers can output or accept.");
         }
 
@@ -220,7 +213,7 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
                     null);
         }
 
-        public static AdvancedTierTranslations create(RWBTier tier) {
+        public static AdvancedTierTranslations create(RadioactiveWasteBarrelTier tier) {
             String type = "radioactive.barrel";
             String tierName = tier.getAdvanceTier().getSimpleName();
             String key = tierName.toLowerCase(Locale.ROOT);

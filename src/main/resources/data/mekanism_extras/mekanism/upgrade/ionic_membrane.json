@@ -1,0 +1,10 @@
+{
+  "color": "white",
+  "description": {
+    "translate": "upgrade.mekanism_extras.ionic_membrane.description"
+  },
+  "display_name": {
+    "translate": "upgrade.mekanism_extras.ionic_membrane"
+  },
+  "max": 1
+}

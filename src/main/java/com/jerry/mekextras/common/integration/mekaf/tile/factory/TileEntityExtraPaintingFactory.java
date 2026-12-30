@@ -42,7 +42,7 @@ import mekanism.common.util.InventoryUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
@@ -50,7 +50,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryType;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
@@ -80,7 +79,7 @@ public class TileEntityExtraPaintingFactory extends TileEntityExtraItemToItemAdv
 
     private final long[] usedSoFar;
 
-    private final ILongInputHandler<@NotNull ChemicalStack> chemicalInputHandler;
+    private final ILongInputHandler<ChemicalStack> chemicalInputHandler;
 
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getInputChemicalItem", docPlaceholder = "chemical slot")
     ChemicalInventorySlot chemicalInputSlot;
@@ -120,7 +119,7 @@ public class TileEntityExtraPaintingFactory extends TileEntityExtraItemToItemAdv
     }
 
     @Override
-    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<ItemStackChemicalToItemStackRecipe> cached, @NotNull ItemStack stack) {
+    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<ItemStackChemicalToItemStackRecipe> cached, ItemStack stack) {
         if (cached != null) {
             ItemStackChemicalToItemStackRecipe cachedRecipe = cached.getRecipe();
             return cachedRecipe.getItemInput().testType(stack) && (chemicalTank.isEmpty() || cachedRecipe.getChemicalInput().testType(chemicalTank.getTypeHolder()));
@@ -129,17 +128,17 @@ public class TileEntityExtraPaintingFactory extends TileEntityExtraItemToItemAdv
     }
 
     @Override
-    protected @Nullable ItemStackChemicalToItemStackRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot) {
+    protected @Nullable ItemStackChemicalToItemStackRecipe findRecipe(int process, ItemStack fallbackInput, IInventorySlot outputSlot) {
         return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, chemicalTank.getStack(), outputSlot.getStack(), OUTPUT_CHECK);
     }
 
     @Override
-    public boolean isItemValidForSlot(@NotNull ItemStack stack) {
+    public boolean isItemValidForSlot(ItemStack stack) {
         return containsRecipeBA(stack, chemicalTank.getStack());
     }
 
     @Override
-    public boolean isValidInputItem(@NotNull ItemStack stack) {
+    public boolean isValidInputItem(ItemStack stack) {
         return containsRecipeA(stack);
     }
 
@@ -157,7 +156,6 @@ public class TileEntityExtraPaintingFactory extends TileEntityExtraItemToItemAdv
         return true;
     }
 
-    @NotNull
     @Override
     public IMekanismRecipeTypeProvider<SingleItemChemicalRecipeInput, ItemStackChemicalToItemStackRecipe, ItemChemical<ItemStackChemicalToItemStackRecipe>> getRecipeType() {
         return MekanismRecipeType.PAINTING;
@@ -175,7 +173,7 @@ public class TileEntityExtraPaintingFactory extends TileEntityExtraItemToItemAdv
     }
 
     @Override
-    public @NotNull CachedRecipe<ItemStackChemicalToItemStackRecipe> createNewCachedRecipe(@NotNull ItemStackChemicalToItemStackRecipe recipe, int cacheIndex) {
+    public CachedRecipe<ItemStackChemicalToItemStackRecipe> createNewCachedRecipe(ItemStackChemicalToItemStackRecipe recipe, int cacheIndex) {
         CachedRecipe<ItemStackChemicalToItemStackRecipe> cachedRecipe;
         if (recipe.perTickUsage()) {
             // Painting uses one recipe dose per operation each tick. Mekanism already multiplies it by the actual
@@ -197,7 +195,7 @@ public class TileEntityExtraPaintingFactory extends TileEntityExtraItemToItemAdv
     }
 
     @Override
-    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider provider) {
+    public CompoundTag getUpdateTag(Provider provider) {
         return super.getUpdateTag(provider);
     }
 
@@ -207,7 +205,7 @@ public class TileEntityExtraPaintingFactory extends TileEntityExtraItemToItemAdv
     }
 
     @Override
-    public void loadAdditional(@NotNull CompoundTag nbt, @NotNull HolderLookup.Provider provider) {
+    public void loadAdditional(CompoundTag nbt, Provider provider) {
         super.loadAdditional(nbt, provider);
         if (nbt.contains(SerializationConstants.USED_SO_FAR, Tag.TAG_LONG_ARRAY)) {
             long[] savedUsed = nbt.getLongArray(SerializationConstants.USED_SO_FAR);
@@ -223,13 +221,13 @@ public class TileEntityExtraPaintingFactory extends TileEntityExtraItemToItemAdv
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags, @NotNull HolderLookup.Provider provider) {
+    public void saveAdditional(CompoundTag nbtTags, Provider provider) {
         super.saveAdditional(nbtTags, provider);
         nbtTags.putLongArray(SerializationConstants.USED_SO_FAR, Arrays.copyOf(usedSoFar, usedSoFar.length));
     }
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(Provider provider, IUpgradeData upgradeData) {
         if (upgradeData instanceof AdvancedMachineUpgradeData data) {
             super.parseUpgradeData(provider, upgradeData);
             chemicalTank.deserializeNBT(provider, data.stored.serializeNBT(provider));
@@ -240,9 +238,8 @@ public class TileEntityExtraPaintingFactory extends TileEntityExtraItemToItemAdv
         }
     }
 
-    @NotNull
     @Override
-    public AdvancedMachineUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+    public AdvancedMachineUpgradeData getUpgradeData(Provider provider) {
         return new AdvancedMachineUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, usedSoFar, chemicalTank, chemicalInputSlot, energySlot,
                 inputItemSlots, outputItemSlots, isSorting(), getComponents());
     }

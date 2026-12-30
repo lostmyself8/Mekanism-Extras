@@ -1,0 +1,7 @@
+{
+  "values": [
+    "#mekanism_extras:transmitters/energy",
+    "#mekanism_extras:transmitters/chemical",
+    "#mekanism_extras:transmitters/fluid"
+  ]
+}

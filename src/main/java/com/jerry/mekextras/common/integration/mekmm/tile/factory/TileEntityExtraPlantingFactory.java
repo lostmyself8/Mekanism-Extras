@@ -36,7 +36,7 @@ import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
 import mekanism.common.recipe.lookup.IDoubleRecipeLookupHandler.ItemChemicalRecipeLookupHandler;
 import mekanism.common.recipe.lookup.IRecipeLookupHandler.ConstantUsageRecipeLookupHandler;
-import mekanism.common.recipe.lookup.cache.DoubleInputRecipeCache;
+import mekanism.common.recipe.lookup.cache.DoubleInputRecipeCache.CheckRecipeType;
 import mekanism.common.recipe.lookup.cache.InputRecipeCache.ItemChemical;
 import mekanism.common.recipe.lookup.monitor.FactoryRecipeCacheLookupMonitor;
 import mekanism.common.tile.interfaces.IBoundingBlock;
@@ -48,7 +48,7 @@ import mekanism.common.util.StatUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
@@ -62,7 +62,6 @@ import com.jerry.mekmm.common.recipe.MoreMachineRecipeType;
 import com.jerry.mekmm.common.tile.machine.TileEntityPlantingStation;
 import com.jerry.mekmm.common.upgrade.PlantingUpgradeData;
 import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
@@ -72,7 +71,7 @@ import java.util.Set;
 public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFactory<PlantingRecipe> implements IBoundingBlock, IHasDumpButton, ConstantUsageRecipeLookupHandler,
                                             ItemChemicalRecipeLookupHandler<PlantingRecipe> {
 
-    protected static final DoubleInputRecipeCache.CheckRecipeType<ItemStack, ChemicalStack, PlantingRecipe, PackedStack> OUTPUT_CHECK = (recipe, itemStack, chemicalStack, output) -> {
+    protected static final CheckRecipeType<ItemStack, ChemicalStack, PlantingRecipe, PackedStack> OUTPUT_CHECK = (recipe, itemStack, chemicalStack, output) -> {
         ChanceOutput chanceOutput = recipe.getOutput(itemStack, chemicalStack);
         ItemStack firstStack = output.firstStack;
         ItemStack secondaryStack = output.secondaryStack;
@@ -97,8 +96,8 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
             RecipeError.NOT_ENOUGH_ENERGY,
             RecipeError.NOT_ENOUGH_SECONDARY_INPUT);
 
-    private IInputHandler<@NotNull ItemStack>[] inputHandlers;
-    private final ILongInputHandler<@NotNull ChemicalStack> chemicalInputHandler;
+    private IInputHandler<ItemStack>[] inputHandlers;
+    private final ILongInputHandler<ChemicalStack> chemicalInputHandler;
     private IOutputHandler<ChanceOutput>[] outputHandlers;
 
     ChemicalInventorySlot chemicalSlot;
@@ -175,7 +174,7 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<?, PlantingRecipe, ItemChemical<PlantingRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<?, PlantingRecipe, ItemChemical<PlantingRecipe>> getRecipeType() {
         return MoreMachineRecipeType.PLANTING_STATION;
     }
 
@@ -190,7 +189,7 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
     }
 
     @Override
-    public @NotNull CachedRecipe<PlantingRecipe> createNewCachedRecipe(@NotNull PlantingRecipe recipe, int cacheIndex) {
+    public CachedRecipe<PlantingRecipe> createNewCachedRecipe(PlantingRecipe recipe, int cacheIndex) {
         CachedRecipe<PlantingRecipe> cachedRecipe;
         if (recipe.perTickUsage()) {
             cachedRecipe = StackablePlantingCachedRecipe.planting(recipe, recheckAllRecipeErrors[cacheIndex], inputHandlers[cacheIndex], chemicalInputHandler,
@@ -211,7 +210,7 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
     }
 
     @Override
-    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<PlantingRecipe> cached, @NotNull ItemStack stack) {
+    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<PlantingRecipe> cached, ItemStack stack) {
         if (cached != null) {
             PlantingRecipe cachedRecipe = cached.getRecipe();
             return cachedRecipe.getItemInput().testType(stack) && (chemicalTank.isEmpty() || cachedRecipe.getChemicalInput().testType(chemicalTank.getTypeHolder()));
@@ -220,7 +219,7 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
     }
 
     @Override
-    protected @Nullable PlantingRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot) {
+    protected @Nullable PlantingRecipe findRecipe(int process, ItemStack fallbackInput, IInventorySlot outputSlot, @Nullable IInventorySlot secondaryOutputSlot) {
         ItemStack extra = secondaryOutputSlot == null ? ItemStack.EMPTY : secondaryOutputSlot.getStack();
         return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, chemicalTank.getStack(), new PackedStack(outputSlot.getStack(), extra), OUTPUT_CHECK);
     }
@@ -236,12 +235,12 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
     }
 
     @Override
-    public boolean isItemValidForSlot(@NotNull ItemStack stack) {
+    public boolean isItemValidForSlot(ItemStack stack) {
         return containsRecipeAB(stack, chemicalTank.getStack());
     }
 
     @Override
-    public boolean isValidInputItem(@NotNull ItemStack stack) {
+    public boolean isValidInputItem(ItemStack stack) {
         return containsRecipeA(stack);
     }
 
@@ -251,7 +250,7 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
     }
 
     @Override
-    public void loadAdditional(@NotNull CompoundTag nbt, @NotNull HolderLookup.Provider provider) {
+    public void loadAdditional(CompoundTag nbt, Provider provider) {
         super.loadAdditional(nbt, provider);
         if (nbt.contains(SerializationConstants.USED_SO_FAR, Tag.TAG_LONG_ARRAY)) {
             long[] savedUsed = nbt.getLongArray(SerializationConstants.USED_SO_FAR);
@@ -267,7 +266,7 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
     }
 
     @Override
-    public void saveAdditional(@NotNull CompoundTag nbtTags, @NotNull HolderLookup.Provider provider) {
+    public void saveAdditional(CompoundTag nbtTags, Provider provider) {
         super.saveAdditional(nbtTags, provider);
         nbtTags.putLongArray(SerializationConstants.USED_SO_FAR, Arrays.copyOf(usedSoFar, usedSoFar.length));
     }
@@ -290,7 +289,7 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
     }
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(Provider provider, IUpgradeData upgradeData) {
         if (upgradeData instanceof PlantingUpgradeData data) {
             // Generic factory upgrade data handling
             super.parseUpgradeData(provider, upgradeData);
@@ -303,9 +302,8 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
         }
     }
 
-    @NotNull
     @Override
-    public PlantingUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+    public PlantingUpgradeData getUpgradeData(Provider provider) {
         return new PlantingUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress, usedSoFar, chemicalTank, energySlot, chemicalSlot,
                 inputSlots, outputSlots, isSorting(), getComponents());
     }

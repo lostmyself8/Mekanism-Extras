@@ -3,8 +3,9 @@ package com.jerry.mekextras.common.config;
 import mekanism.common.config.BaseMekanismConfig;
 import mekanism.common.config.value.CachedLongValue;
 
-import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.config.ModConfig.Type;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec.Builder;
 
 public class ExtraStorageConfig extends BaseMekanismConfig {
 
@@ -13,7 +14,7 @@ public class ExtraStorageConfig extends BaseMekanismConfig {
     public final CachedLongValue advanceElectricPump;
 
     public ExtraStorageConfig() {
-        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        Builder builder = new Builder();
 
         advanceElectricPump = CachedLongValue.definedMin(this, builder, ExtraConfigTranslations.ENERGY_STORAGE_ADVANCED_PUMP, "advancedElectricPump",
                 400_000L, 1);
@@ -37,7 +38,7 @@ public class ExtraStorageConfig extends BaseMekanismConfig {
     }
 
     @Override
-    public ModConfig.Type getConfigType() {
-        return ModConfig.Type.SERVER;
+    public Type getConfigType() {
+        return Type.SYNCED;
     }
 }

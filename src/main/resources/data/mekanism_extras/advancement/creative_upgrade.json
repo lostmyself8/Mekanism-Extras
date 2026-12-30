@@ -5,7 +5,10 @@
       "conditions": {
         "items": [
           {
-            "items": "mekanism_extras:upgrade_creative"
+            "items": "mekanism:upgrade",
+            "components": {
+              "mekanism:upgrade_type": "mekanism_extras:creative"
+            }
           }
         ]
       },
@@ -18,8 +21,10 @@
     },
     "frame": "challenge",
     "icon": {
-      "count": 1,
-      "id": "mekanism_extras:upgrade_creative"
+      "id": "mekanism:upgrade",
+      "components": {
+        "mekanism:upgrade_type": "mekanism_extras:creative"
+      }
     },
     "title": {
       "translate": "advancements.mekanism_extras.creative_upgrade.title"

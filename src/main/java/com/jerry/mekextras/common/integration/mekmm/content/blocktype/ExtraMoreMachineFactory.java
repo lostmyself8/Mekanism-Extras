@@ -9,7 +9,6 @@ import com.jerry.mekextras.common.integration.mekmm.registries.ExtraMoreMachineB
 import com.jerry.mekextras.common.integration.mekmm.registries.ExtraMoreMachineContainerTypes;
 import com.jerry.mekextras.common.integration.mekmm.tile.factory.TileEntityExtraMoreMachineFactory;
 import com.jerry.mekextras.common.tier.ExtraFactoryTier;
-import com.jerry.mekextras.common.util.ExtraEnumUtils;
 
 import mekanism.api.math.MathUtils;
 import mekanism.common.MekanismLang;
@@ -24,7 +23,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import com.jerry.mekmm.common.block.attribute.MoreMachineAttributeFactoryType;
 import com.jerry.mekmm.common.content.blocktype.MoreMachineBlockShapes;
 import com.jerry.mekmm.common.content.blocktype.MoreMachineFactoryType;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Supplier;
 
@@ -39,8 +37,8 @@ public class ExtraMoreMachineFactory<TILE extends TileEntityExtraMoreMachineFact
         setMachineData(tier);
         add(new AttributeGui(containerRegistrar, null), new ExtraAttributeTier<>(tier));
 
-        if (tier.ordinal() < ExtraEnumUtils.EXTRA_FACTORY_TIERS.length - 1) {
-            add(new ExtraAttributeUpgradeable(() -> ExtraMoreMachineBlocks.getExtraMoreMachineFactory(ExtraEnumUtils.EXTRA_FACTORY_TIERS[tier.ordinal() + 1], origMachine.getMoreMachineFactoryType())));
+        if (tier.ordinal() < ExtraFactoryTier.VALUES.size() - 1) {
+            add(new ExtraAttributeUpgradeable(() -> ExtraMoreMachineBlocks.getExtraMoreMachineFactory(ExtraFactoryTier.VALUES.get(tier.ordinal() + 1), origMachine.getMoreMachineFactoryType())));
         }
     }
 
@@ -80,7 +78,7 @@ public class ExtraMoreMachineFactory<TILE extends TileEntityExtraMoreMachineFact
             return builder;
         }
 
-        private static <TILE extends TileEntityExtraMoreMachineFactory<?>> @NotNull ExtraMoreMachineFactoryBuilder<ExtraMoreMachineFactory<TILE>, TILE, ?> getExtraMoreMachineFactoryTILEMoreMachineFactoryBuilder(Supplier<TileEntityTypeRegistryObject<TILE>> tileEntityRegistrar, MoreMachineFactoryType type, ExtraFactoryTier tier) {
+        private static <TILE extends TileEntityExtraMoreMachineFactory<?>> ExtraMoreMachineFactoryBuilder<ExtraMoreMachineFactory<TILE>, TILE, ?> getExtraMoreMachineFactoryTILEMoreMachineFactoryBuilder(Supplier<TileEntityTypeRegistryObject<TILE>> tileEntityRegistrar, MoreMachineFactoryType type, ExtraFactoryTier tier) {
             ExtraMoreMachineFactoryBuilder<ExtraMoreMachineFactory<TILE>, TILE, ?> builder = new ExtraMoreMachineFactoryBuilder<>(new ExtraMoreMachineFactory<>(tileEntityRegistrar,
                     () -> ExtraMoreMachineContainerTypes.MORE_MACHINE_FACTORY,
                     getBaseMachine(type),

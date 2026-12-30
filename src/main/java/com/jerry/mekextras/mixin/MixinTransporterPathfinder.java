@@ -4,6 +4,7 @@ import mekanism.common.content.network.InventoryNetwork;
 import mekanism.common.content.transporter.TransporterPathfinder.Pathfinder;
 
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -26,7 +27,7 @@ public abstract class MixinTransporterPathfinder {
     private boolean mekextras$hasSubUnitCost;
 
     @Inject(method = "find", at = @At("HEAD"))
-    private void mekextras$checkForSubUnitCost(Long2ObjectMap<ChunkAccess> chunkMap, CallbackInfoReturnable<Boolean> cir) {
+    private void mekextras$checkForSubUnitCost(Long2ObjectMap<ChunkAccess> chunkMap, TransactionContext transaction, CallbackInfoReturnable<Boolean> cir) {
         mekextras$hasSubUnitCost = network.getTransmitters().stream().anyMatch(transmitter -> transmitter.getCost() < 1);
     }
 

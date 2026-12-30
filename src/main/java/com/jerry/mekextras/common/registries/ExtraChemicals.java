@@ -1,41 +1,32 @@
 package com.jerry.mekextras.common.registries;
 
 import com.jerry.mekextras.MekanismExtras;
-import com.jerry.mekextras.common.ExtraChemicalConstants;
 
+import mekanism.api.MekanismRegistries.Keys;
 import mekanism.api.chemical.Chemical;
-import mekanism.common.registration.impl.ChemicalDeferredRegister;
-import mekanism.common.registration.impl.DeferredChemical;
-import mekanism.common.registration.impl.SlurryRegistryObject;
+import mekanism.api.chemical.CleanDirtySlurryId;
 
-import net.neoforged.bus.api.IEventBus;
+import net.minecraft.resources.ResourceKey;
 
-public class ExtraChemicals {
+/// Chemical definitions are supplied by the datapack and resolved against each level's registry.
+public final class ExtraChemicals {
+
+    public static final ResourceKey<Chemical> MOLTEN_THERMONUCLEAR = key("molten_thermonuclear");
+    public static final ResourceKey<Chemical> NAQUADAH_HEXAFLUORIDE = key("naquadah_hexafluoride");
+    public static final ResourceKey<Chemical> FLUORINATED_NAQUADAH_URANIUM_FUEL = key("fluorinated_naquadah_uranium_fuel");
+    public static final ResourceKey<Chemical> NAQUADAH_URANIUM_FUEL = key("naquadah_uranium_fuel");
+    public static final ResourceKey<Chemical> RICH_NAQUADAH_FUEL = key("rich_naquadah_fuel");
+    public static final ResourceKey<Chemical> RICH_URANIUM_FUEL = key("rich_uranium_fuel");
+    public static final ResourceKey<Chemical> RADIANCE = key("radiance");
+    public static final ResourceKey<Chemical> THERMONUCLEAR = key("thermonuclear");
+    public static final ResourceKey<Chemical> SHINING = key("shining");
+    public static final ResourceKey<Chemical> SPECTRUM = key("spectrum");
+    public static final ResourceKey<Chemical> LEAD = key("lead");
+    public static final CleanDirtySlurryId DIRTY_AND_CLEAN_SLURRIES_NAQUADAH = new CleanDirtySlurryId(key("clean_naquadah"), key("dirty_naquadah"));
 
     private ExtraChemicals() {}
 
-    public static final ChemicalDeferredRegister EXTRA_CHEMICALS = new ChemicalDeferredRegister(MekanismExtras.MOD_ID);
-
-    // Gas
-    public static final DeferredChemical<Chemical> MOLTEN_THERMONUCLEAR = EXTRA_CHEMICALS.register(ExtraChemicalConstants.MOLTEN_THERMONUCLEAR);
-    public static final DeferredChemical<Chemical> NAQUADAH_HEXAFLUORIDE = EXTRA_CHEMICALS.register(ExtraChemicalConstants.NAQUADAH_HEXAFLUORIDE);
-    public static final DeferredChemical<Chemical> FLUORINATED_NAQUADAH_URANIUM_FUEL = EXTRA_CHEMICALS.register(ExtraChemicalConstants.FLUORINATED_NAQUADAH_URANIUM_FUEL);
-    public static final DeferredChemical<Chemical> NAQUADAH_URANIUM_FUEL = EXTRA_CHEMICALS.register(ExtraChemicalConstants.NAQUADAH_URANIUM_FUEL);
-    public static final DeferredChemical<Chemical> RICH_NAQUADAH_FUEL = EXTRA_CHEMICALS.register(ExtraChemicalConstants.RICH_NAQUADAH_FUEL);
-    public static final DeferredChemical<Chemical> RICH_URANIUM_FUEL = EXTRA_CHEMICALS.register(ExtraChemicalConstants.RICH_URANIUM_FUEL);
-
-    // Infuse Type
-    public static final DeferredChemical<Chemical> RADIANCE = EXTRA_CHEMICALS.registerInfuse("radiance", 0xC4C604);
-    public static final DeferredChemical<Chemical> THERMONUCLEAR = EXTRA_CHEMICALS.registerInfuse("thermonuclear", 0x810C0C);
-    public static final DeferredChemical<Chemical> SHINING = EXTRA_CHEMICALS.register("shining", MekanismExtras.rl("infuse_type/shining"), 0xFAD1FE);
-    public static final DeferredChemical<Chemical> SPECTRUM = EXTRA_CHEMICALS.register("spectrum", MekanismExtras.rl("infuse_type/spectrum"), 0xBF3314);
-    public static final DeferredChemical<Chemical> LEAD = EXTRA_CHEMICALS.registerInfuse("lead", 0x627370);
-
-    // Slurry
-    // 如果之后有更多矿物可以使用批量添加
-    public static final SlurryRegistryObject<Chemical, Chemical> DIRTY_AND_CLEAN_SLURRIES_NAQUADAH = EXTRA_CHEMICALS.registerSlurry("naquadah", builder -> builder.tint(0x051602));
-
-    public static void register(IEventBus eventBus) {
-        EXTRA_CHEMICALS.register(eventBus);
+    private static ResourceKey<Chemical> key(String name) {
+        return ResourceKey.create(Keys.CHEMICAL, MekanismExtras.rl(name));
     }
 }

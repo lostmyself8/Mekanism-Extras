@@ -1,0 +1,7 @@
+{
+  "values": [
+    "#mekanism_extras:transmitters/buffered",
+    "#mekanism_extras:transmitters/heat",
+    "#mekanism_extras:transmitters/items"
+  ]
+}

@@ -6,7 +6,8 @@ import mekanism.common.integration.computer.ComputerMethodFactory;
 import mekanism.common.integration.computer.MethodData;
 import mekanism.common.integration.computer.annotation.MethodFactory;
 
-@MethodFactory(target = TileEntityReinforcedInductionPort.class)
+@MethodFactory(
+               target = TileEntityReinforcedInductionPort.class)
 public class TileEntityReinforcedInductionPort$ComputerHandler extends ComputerMethodFactory<TileEntityReinforcedInductionPort> {
 
     private final String[] NAMES_output = new String[] { "output" };

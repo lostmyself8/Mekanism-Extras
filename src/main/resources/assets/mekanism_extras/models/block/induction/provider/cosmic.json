@@ -1,6 +1,5 @@
 {
-  "render_type": "minecraft:cutout",
-  "parent": "mekanism:block/induction/provider/base",
+  "parent": "mekanism:block/template/cube_all_led_glow",
   "textures": {
     "particle": "mekanism_extras:block/cosmic_induction_provider",
     "all": "mekanism_extras:block/cosmic_induction_provider",

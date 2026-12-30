@@ -2,11 +2,12 @@
   "type": "mekanism:metallurgic_infusing",
   "chemical_input": {
     "amount": 200,
-    "tag": "mekanism_extras:spectrum"
+    "ingredient": "#mekanism_extras:spectrum"
   },
+  "experience": 0.4,
   "item_input": {
     "count": 1,
-    "tag": "mekanism_extras:alloys/shining"
+    "ingredient": "#mekanism_extras:alloys/shining"
   },
   "output": {
     "count": 1,

@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "mekanism_extras:item/cosmic_fluid_tank",
+    "model": {
+      "type": "mekanism:fluid_tank"
+    }
+  }
+}

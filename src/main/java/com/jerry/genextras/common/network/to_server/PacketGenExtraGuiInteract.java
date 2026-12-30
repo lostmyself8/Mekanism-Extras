@@ -2,24 +2,24 @@ package com.jerry.genextras.common.network.to_server;
 
 import com.jerry.genextras.common.tile.naquadah.TileEntityNaquadahReactorCasing;
 import com.jerry.genextras.common.tile.naquadah.TileEntityNaquadahReactorLogicAdapter;
+import com.jerry.genextras.common.tile.naquadah.TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic;
 
 import mekanism.api.functions.TriConsumer;
 import mekanism.common.network.IMekanismPacket;
+import mekanism.common.network.PacketUtils;
 import mekanism.common.tile.base.TileEntityMekanism;
-import mekanism.common.util.WorldUtils;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ByIdMap;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import io.netty.buffer.ByteBuf;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.IntFunction;
 
@@ -28,7 +28,7 @@ import java.util.function.IntFunction;
  */
 public record PacketGenExtraGuiInteract(GenExtraGuiInteraction interaction, BlockPos tilePosition, double extra) implements IMekanismPacket {
 
-    public static final Type<PacketGenExtraGuiInteract> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("generator_extras", "gui_interact"));
+    public static final Type<PacketGenExtraGuiInteract> TYPE = new Type<>(Identifier.fromNamespaceAndPath("generator_extras", "gui_interact"));
     public static final StreamCodec<ByteBuf, PacketGenExtraGuiInteract> STREAM_CODEC = StreamCodec.composite(
             GenExtraGuiInteraction.STREAM_CODEC, PacketGenExtraGuiInteract::interaction,
             BlockPos.STREAM_CODEC, PacketGenExtraGuiInteract::tilePosition,
@@ -47,35 +47,33 @@ public record PacketGenExtraGuiInteract(GenExtraGuiInteraction interaction, Bloc
         this(interaction, tilePosition, 0);
     }
 
-    @NotNull
     @Override
-    public CustomPacketPayload.Type<PacketGenExtraGuiInteract> type() {
+    public Type<PacketGenExtraGuiInteract> type() {
         return TYPE;
     }
 
     @Override
     public void handle(IPayloadContext context) {
         Player player = context.player();
-        TileEntityMekanism tile = WorldUtils.getTileEntity(TileEntityMekanism.class, player.level(), tilePosition);
-        if (tile != null) {
+        if (PacketUtils.blockEntity(context, tilePosition) instanceof TileEntityMekanism tile) {
             interaction.consume(tile, player, extra);
         }
     }
 
     public enum GenExtraGuiInteraction {
 
-        INJECTION_RATE((tile, player, extra) -> {
+        INJECTION_RATE((tile, _, extra) -> {
             if (tile instanceof TileEntityNaquadahReactorCasing reactorBlock) {
                 reactorBlock.setInjectionRateFromPacket((int) Math.round(extra));
             }
         }),
-        LOGIC_TYPE((tile, player, extra) -> {
+        LOGIC_TYPE((tile, _, extra) -> {
             if (tile instanceof TileEntityNaquadahReactorLogicAdapter logicAdapter) {
-                logicAdapter.setLogicTypeFromPacket(TileEntityNaquadahReactorLogicAdapter.NaquadahReactorLogic.BY_ID.apply((int) Math.round(extra)));
+                logicAdapter.setLogicTypeFromPacket(NaquadahReactorLogic.BY_ID.apply((int) Math.round(extra)));
             }
         });
 
-        public static final IntFunction<GenExtraGuiInteraction> BY_ID = ByIdMap.continuous(GenExtraGuiInteraction::ordinal, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
+        public static final IntFunction<GenExtraGuiInteraction> BY_ID = ByIdMap.continuous(GenExtraGuiInteraction::ordinal, values(), OutOfBoundsStrategy.WRAP);
         public static final StreamCodec<ByteBuf, GenExtraGuiInteraction> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, GenExtraGuiInteraction::ordinal);
 
         private final TriConsumer<TileEntityMekanism, Player, Double> consumerForTile;

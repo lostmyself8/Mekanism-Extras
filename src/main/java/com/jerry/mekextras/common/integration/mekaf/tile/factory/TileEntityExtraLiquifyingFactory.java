@@ -52,7 +52,7 @@ import mekanism.common.util.MekanismUtils;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -62,12 +62,12 @@ import net.neoforged.neoforge.common.util.ItemStackMap;
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactoryType;
 import com.jerry.mekaf.common.upgrade.NutritionLiquifyingUpgradeData;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.ToIntBiFunction;
 
@@ -95,7 +95,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     @WrappingComputerMethod(wrapper = ComputerIInventorySlotWrapper.class, methodNames = "getFluidOutputItem", docPlaceholder = "drained fluid output slot")
     OutputInventorySlot fluidOutputSlot;
 
-    protected IOutputHandler<@NotNull FluidOptionalItemOutput>[] liquifiesOutputHandler;
+    protected IOutputHandler<FluidOptionalItemOutput>[] liquifiesOutputHandler;
 
     protected final List<IInventorySlot> inputItemSlots;
     protected final List<IInventorySlot> outputItemSlots;
@@ -186,7 +186,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     }
 
     @Override
-    public @NotNull IMekanismRecipeTypeProvider<?, BasicItemStackToFluidOptionalItemRecipe, SingleItem<BasicItemStackToFluidOptionalItemRecipe>> getRecipeType() {
+    public IMekanismRecipeTypeProvider<?, BasicItemStackToFluidOptionalItemRecipe, SingleItem<BasicItemStackToFluidOptionalItemRecipe>> getRecipeType() {
         return null;
     }
 
@@ -217,7 +217,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     }
 
     @Override
-    public @NotNull CachedRecipe<BasicItemStackToFluidOptionalItemRecipe> createNewCachedRecipe(@NotNull BasicItemStackToFluidOptionalItemRecipe recipe, int cacheIndex) {
+    public CachedRecipe<BasicItemStackToFluidOptionalItemRecipe> createNewCachedRecipe(BasicItemStackToFluidOptionalItemRecipe recipe, int cacheIndex) {
         return OneInputCachedRecipe.itemToFluidOptionalItem(recipe, recheckAllRecipeErrors[cacheIndex], itemInputHandlers[cacheIndex], liquifiesOutputHandler[cacheIndex])
                 .setErrorsChanged(errors -> errorTracker.onErrorsChanged(errors, cacheIndex))
                 .setCanHolderFunction(this::canFunction)
@@ -229,18 +229,18 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
                 .setBaselineMaxOperations(this::getOperationsPerTick);
     }
 
-    public boolean inputProducesOutput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @NotNull IExtendedFluidTank outputTank, boolean updateCache) {
+    public boolean inputProducesOutput(int process, ItemStack fallbackInput, IInventorySlot outputSlot, IExtendedFluidTank outputTank, boolean updateCache) {
         return outputSlot.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, outputTank, updateCache) != null;
     }
 
     @Contract("null, _ -> false")
-    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<BasicItemStackToFluidOptionalItemRecipe> cached, @NotNull ItemStack stack) {
+    protected boolean isCachedRecipeValid(@Nullable CachedRecipe<BasicItemStackToFluidOptionalItemRecipe> cached, ItemStack stack) {
         // 不能使用cached.getRecipe().getInput().testType(stack)，会导致卡合成
         return cached != null && isValidInputStatic(stack);
     }
 
     @Nullable
-    protected BasicItemStackToFluidOptionalItemRecipe getRecipeForInput(int process, @NotNull ItemStack fallbackInput, @NotNull IInventorySlot outputSlot, @NotNull IExtendedFluidTank outputTank, boolean updateCache) {
+    protected BasicItemStackToFluidOptionalItemRecipe getRecipeForInput(int process, ItemStack fallbackInput, IInventorySlot outputSlot, IExtendedFluidTank outputTank, boolean updateCache) {
         if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<BasicItemStackToFluidOptionalItemRecipe> cached = getCachedRecipe(process);
@@ -264,7 +264,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     }
 
     @Nullable
-    protected BasicItemStackToFluidOptionalItemRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, IInventorySlot outputSlot, @NotNull IExtendedFluidTank outputTank) {
+    protected BasicItemStackToFluidOptionalItemRecipe findRecipe(int process, ItemStack fallbackInput, IInventorySlot outputSlot, IExtendedFluidTank outputTank) {
         BasicItemStackToFluidOptionalItemRecipe recipe = getRecipe(fallbackInput);
         if (recipe == null) {
             return null;
@@ -280,12 +280,12 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
         return MathUtils.clampToInt(recipe.getInput().getNeededAmount(inputStack));
     }
 
-    public boolean isItemValidForSlot(@NotNull ItemStack stack) {
+    public boolean isItemValidForSlot(ItemStack stack) {
         return true;
     }
 
     @Override
-    public void parseUpgradeData(HolderLookup.Provider provider, @NotNull IUpgradeData upgradeData) {
+    public void parseUpgradeData(Provider provider, IUpgradeData upgradeData) {
         if (upgradeData instanceof NutritionLiquifyingUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
@@ -312,7 +312,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     }
 
     @Override
-    public @Nullable NutritionLiquifyingUpgradeData getUpgradeData(HolderLookup.Provider provider) {
+    public @Nullable NutritionLiquifyingUpgradeData getUpgradeData(Provider provider) {
         return new NutritionLiquifyingUpgradeData(provider, redstone, getControlType(), getEnergyContainer(), progress,
                 energySlot, fluidDrainSlot, fluidOutputSlot, inputItemSlots, outputItemSlots, fluidTank, isSorting(), getComponents());
     }
@@ -363,7 +363,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
             // If all input slots are empty, just exit
             return;
         }
-        for (Map.Entry<ItemStack, NLRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<ItemStack, NLRecipeProcessInfo> entry : processes.entrySet()) {
             NLRecipeProcessInfo recipeProcessInfo = entry.getValue();
             if (recipeProcessInfo.lazyMinPerSlot == null) {
                 recipeProcessInfo.item = entry.getKey();
@@ -397,7 +397,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     }
 
     private void addEmptySlotsAsTargets(Map<ItemStack, NLRecipeProcessInfo> processes, List<NLProcessInfo> emptyProcesses) {
-        for (Map.Entry<ItemStack, NLRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<ItemStack, NLRecipeProcessInfo> entry : processes.entrySet()) {
             NLRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int minPerSlot = recipeProcessInfo.getMinPerSlot(this);
             int maxSlots = recipeProcessInfo.totalCount / minPerSlot;
@@ -440,7 +440,7 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
     }
 
     private void distributeItems(Map<ItemStack, NLRecipeProcessInfo> processes) {
-        for (Map.Entry<ItemStack, NLRecipeProcessInfo> entry : processes.entrySet()) {
+        for (Entry<ItemStack, NLRecipeProcessInfo> entry : processes.entrySet()) {
             NLRecipeProcessInfo recipeProcessInfo = entry.getValue();
             int processCount = recipeProcessInfo.processes.size();
             if (processCount == 1) {
@@ -541,8 +541,8 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraAdvancedFac
         }
     }
 
-    public record NLProcessInfo(int process, @NotNull ExtraAdvancedFactoryInputInventorySlot inputSlot,
-                                @NotNull IInventorySlot outputSlot) {}
+    public record NLProcessInfo(int process, ExtraAdvancedFactoryInputInventorySlot inputSlot,
+                                IInventorySlot outputSlot) {}
 
     protected static class NLRecipeProcessInfo {
 

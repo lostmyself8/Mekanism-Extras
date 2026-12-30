@@ -5,39 +5,49 @@ import mekanism.api.SupportsColorMap;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.ByIdMap;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ByIdMap.OutOfBoundsStrategy;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.material.MapColor;
 
+import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
-import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Unmodifiable;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.function.IntFunction;
 
-public enum AdvancedTier implements IAdvancedTier, StringRepresentable, SupportsColorMap {
+public enum AdvancedTier implements StringRepresentable, SupportsColorMap {
 
-    ABSOLUTE("Absolute", new int[] { 237, 238, 70 }, MapColor.COLOR_LIGHT_GREEN),
-    SUPREME("Supreme", new int[] { 166, 0, 2 }, MapColor.TERRACOTTA_PINK),
-    COSMIC("Cosmic", new int[] { 231, 212, 255 }, MapColor.SNOW),
-    INFINITE("Infinite", new int[] { 0, 217, 58 }, MapColor.EMERALD);
+    ABSOLUTE("Absolute", 0xEDEE46, MapColor.COLOR_LIGHT_GREEN),
+    SUPREME("Supreme", 0xA60002, MapColor.TERRACOTTA_PINK),
+    COSMIC("Cosmic", 0xE7D4FF, MapColor.SNOW),
+    INFINITE("Infinite", 0x00D93A, MapColor.EMERALD);
 
-    public static final IntFunction<AdvancedTier> BY_ID = ByIdMap.continuous(AdvancedTier::ordinal, values(), ByIdMap.OutOfBoundsStrategy.WRAP);
+    @Unmodifiable
+    public static final List<AdvancedTier> VALUES = List.of(values());
+    public static final IntFunction<AdvancedTier> BY_ID = ByIdMap.continuous(AdvancedTier::ordinal, values(), OutOfBoundsStrategy.ZERO);
     public static final StreamCodec<ByteBuf, AdvancedTier> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, AdvancedTier::ordinal);
+    public static final Codec<AdvancedTier> CODEC = StringRepresentable.fromEnum(AdvancedTier::values);
 
+    private final String serializedName;
     private final String name;
-    @Getter
     private final MapColor mapColor;
     private TextColor textColor;
     private int[] rgbCode;
     private int argb;
 
-    AdvancedTier(String name, int[] rgbCode, MapColor mapColor) {
+    AdvancedTier(String name, int rgb, MapColor mapColor) {
+        serializedName = name().toLowerCase(Locale.ROOT);
         this.name = name;
         this.mapColor = mapColor;
-        setColorFromAtlas(rgbCode);
+        setColorFromAtlas(new int[] { ARGB.red(rgb), ARGB.green(rgb), ARGB.blue(rgb) });
+    }
+
+    public MapColor getMapColor() {
+        return mapColor;
     }
 
     public String getSimpleName() {
@@ -45,12 +55,12 @@ public enum AdvancedTier implements IAdvancedTier, StringRepresentable, Supports
     }
 
     public String getLowerName() {
-        return getSimpleName().toLowerCase(Locale.ROOT);
+        return serializedName;
     }
 
     @Override
-    public AdvancedTier getAdvanceTier() {
-        return this;
+    public String getSerializedName() {
+        return serializedName;
     }
 
     @Override
@@ -66,17 +76,12 @@ public enum AdvancedTier implements IAdvancedTier, StringRepresentable, Supports
     @Override
     public void setColorFromAtlas(int[] color) {
         rgbCode = color;
-        argb = FastColor.ARGB32.color(rgbCode[0], rgbCode[1], rgbCode[2]);
+        argb = ARGB.color(rgbCode[0], rgbCode[1], rgbCode[2]);
         textColor = TextColor.fromRgb(argb);
     }
 
-    public TextColor getColor() {
-        return textColor;
-    }
-
-    @NotNull
     @Override
-    public String getSerializedName() {
-        return name().toLowerCase(Locale.ROOT);
+    public TextColor getTextColor() {
+        return textColor;
     }
 }

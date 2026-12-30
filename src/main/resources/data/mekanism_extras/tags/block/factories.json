@@ -1,0 +1,13 @@
+{
+  "values": [
+    "#mekanism_extras:factories/smelting",
+    "#mekanism_extras:factories/enriching",
+    "#mekanism_extras:factories/crushing",
+    "#mekanism_extras:factories/compressing",
+    "#mekanism_extras:factories/combining",
+    "#mekanism_extras:factories/purifying",
+    "#mekanism_extras:factories/injecting",
+    "#mekanism_extras:factories/infusing",
+    "#mekanism_extras:factories/sawing"
+  ]
+}

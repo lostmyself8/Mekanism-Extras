@@ -8,7 +8,7 @@ import mekanism.common.recipe.upgrade.MekanismShapedRecipe;
 import mekanism.common.recipe.upgrade.RecipeUpgradeData;
 import mekanism.common.recipe.upgrade.RecipeUpgradeType;
 
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.ShapedRecipe;
@@ -32,7 +32,7 @@ public abstract class MixinMekanismShapedRecipe extends WrappedShapedRecipe {
     @WrapOperation(method = "assemble(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/world/item/ItemStack;",
                    at = @At(value = "INVOKE", target = "Lmekanism/common/recipe/upgrade/RecipeUpgradeData;getUpgradeData(Lmekanism/common/recipe/upgrade/RecipeUpgradeType;Lnet/minecraft/world/item/ItemStack;)Lmekanism/common/recipe/upgrade/RecipeUpgradeData;"))
     private @Nullable RecipeUpgradeData<?> mekextras$factoryTanks(RecipeUpgradeType type, ItemStack stack, Operation<RecipeUpgradeData<?>> original,
-                                                                  CraftingInput inv, HolderLookup.Provider provider) {
+                                                                  CraftingInput inv, Provider provider) {
         if (type == RecipeUpgradeType.CHEMICAL && MekanismExtras.hooks.mekmm.isLoaded()) {
             RecipeUpgradeData<?> transfer = FactoryChemicalUpgrade.forRecipe(inv, stack, getResultItem(provider));
             if (transfer != null) {
