@@ -45,23 +45,14 @@ dependencies {
         case 'top':
             localRuntime(forge.top)
             break
-        case 'wthit-api':
-            // Exercise the WTHIT API in GameTest without loading a WTHIT platform mod.
-            def wthit = configurations.detachedConfiguration(forge.wthit.get())
-            wthit.transitive = false
-            def apiJar = tasks.register('wthitGameTestApiJar', Zip) {
-                archiveFileName.set('wthit-api-test.jar')
-                destinationDirectory.set(layout.buildDirectory.dir('test-only/wthit'))
-                from(zipTree(providers.provider { wthit.singleFile }))
-                include 'mcp/mobius/waila/api/**/*.class'
-            }
-            testRuntimeOnly(files(apiJar))
-            neoForge.runs.getByName('gameTestServer').systemProperty('mekanism_extras.testWthitApi', 'true')
-            break
+        // Enable when forge.wthit points to a NeoForge build.
+//        case 'wthit':
+//            localRuntime(forge.wthit)
+//            break
         case 'none':
             break
         default:
-            throw new GradleException("Expected -Pwaila=jade, top, wthit-api or none, got '${waila}'")
+            throw new GradleException("Expected -Pwaila=jade, top or none, got '${waila}'")
     }
 
     // Standard runtime mods //
