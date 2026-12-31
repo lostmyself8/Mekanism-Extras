@@ -8,7 +8,14 @@ tasks.register('slimJar', Jar) {
 
 // Add sources jar to components.java
 java {
+    // Publish the original Java sources with their Lombok annotations.
     withSourcesJar()
+}
+
+// FreeFair's Javadoc task uses delombok, which reads whole directories.
+def delombokSources = tasks.register('prepareDelombokSources', Sync) {
+    from sourceSets.main.java
+    into layout.buildDirectory.dir('tmp/delombokSources')
 }
 
 base {
@@ -16,6 +23,12 @@ base {
 }
 
 afterEvaluate {
+    // FreeFair adds the unfiltered source directories during project evaluation.
+    tasks.named('delombok') {
+        dependsOn delombokSources
+        input.setFrom(delombokSources)
+    }
+
     tasks.withType(JvmJar).configureEach {
         destinationDirectory = file('build/libs/')
         manifest.attributes([

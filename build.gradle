@@ -6,7 +6,7 @@ plugins {
     alias libs.plugins.modDevGradle
     alias libs.plugins.spotless
     // Only the disabled MekMM and Evolved Mekanism integrations still use Lombok.
-    // alias libs.plugins.lombok
+    alias libs.plugins.lombok
 }
 
 group = maven_group
@@ -92,6 +92,6 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs << "-Xlint:-removal"
 }
 
-// lombok {
-//     version = "1.18.46"
-// }
+lombok {
+    version = "1.18.46"
+}
