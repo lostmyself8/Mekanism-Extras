@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Updates Mekanism's decoded bar before its body provider applies the user's visibility settings.
  */
-@SuppressWarnings("unused")//在json中被使用
+@SuppressWarnings("unused")// 在json中被使用
 public final class MatrixWTHITClientPlugin implements IWailaClientPlugin {
 
     @Override
