@@ -4,6 +4,7 @@ import com.jerry.mekextras.api.tier.AdvancedTier;
 
 import mekanism.common.MekanismLang;
 import mekanism.common.config.value.CachedIntValue;
+import mekanism.common.config.value.CachedLongValue;
 
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.network.chat.Component;
@@ -40,18 +41,18 @@ public enum ExtraFluidTankTier implements IAdvancedStorageTier, TooltipProvider 
     public static final Codec<ExtraFluidTankTier> CODEC = StringRepresentable.fromEnum(ExtraFluidTankTier::values);
 
     private final String serializedName;
-    private final int advanceStorage;
-    private final int advanceOutput;
+    private final long baseCapacity;
+    private final int baseTransferRate;
     private final AdvancedTier advancedTier;
     @Nullable
-    private CachedIntValue storageReference;
+    private CachedLongValue capacityReference;
     @Nullable
-    private CachedIntValue outputReference;
+    private CachedIntValue transferRateReference;
 
-    ExtraFluidTankTier(AdvancedTier tier, int storage, int output) {
+    ExtraFluidTankTier(AdvancedTier tier, long capacity, int transferRate) {
         serializedName = name().toLowerCase(Locale.ROOT);
-        advanceStorage = storage;
-        advanceOutput = output;
+        baseCapacity = capacity;
+        baseTransferRate = transferRate;
         advancedTier = tier;
     }
 
@@ -67,20 +68,20 @@ public enum ExtraFluidTankTier implements IAdvancedStorageTier, TooltipProvider 
 
     @Override
     public long getCapacity() {
-        return storageReference == null ? getAdvanceStorage() : storageReference.getOrDefault();
+        return capacityReference == null ? getBaseCapacity() : capacityReference.getOrDefault();
     }
 
     @Override
     public int getTransferRate() {
-        return outputReference == null ? getAdvanceOutput() : outputReference.getOrDefault();
+        return transferRateReference == null ? getBaseTransferRate() : transferRateReference.getOrDefault();
     }
 
-    public int getAdvanceStorage() {
-        return advanceStorage;
+    public long getBaseCapacity() {
+        return baseCapacity;
     }
 
-    public int getAdvanceOutput() {
-        return advanceOutput;
+    public int getBaseTransferRate() {
+        return baseTransferRate;
     }
 
     @Override
@@ -88,8 +89,8 @@ public enum ExtraFluidTankTier implements IAdvancedStorageTier, TooltipProvider 
         addCapacityTooltip(builder, MekanismLang.CAPACITY_MB);
     }
 
-    public void setConfigReference(CachedIntValue storageReference, CachedIntValue outputReference) {
-        this.storageReference = storageReference;
-        this.outputReference = outputReference;
+    public void setConfigReference(CachedLongValue capacityReference, CachedIntValue transferRateReference) {
+        this.capacityReference = capacityReference;
+        this.transferRateReference = transferRateReference;
     }
 }

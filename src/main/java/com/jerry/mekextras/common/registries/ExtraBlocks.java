@@ -22,6 +22,7 @@ import com.jerry.mekextras.common.resource.BlockExtraResourceInfo;
 import com.jerry.mekextras.common.resource.ExtrasResource;
 import com.jerry.mekextras.common.resource.ore.ExtraOreType;
 import com.jerry.mekextras.common.tier.*;
+import com.jerry.mekextras.common.tier.transmitter.*;
 import com.jerry.mekextras.common.tile.*;
 import com.jerry.mekextras.common.tile.factory.TileEntityExtraFactory;
 import com.jerry.mekextras.common.tile.machine.TileEntityAdvancedElectricPump;
@@ -284,31 +285,31 @@ public class ExtraBlocks {
     private static BlockRegistryObject<BlockSmallTransmitter<TileEntityExtraUniversalCable>, BlockItem> registerUniversalCable(BlockTypeTile<TileEntityExtraUniversalCable> type) {
         return registerTieredBlock(type, "_universal_cable", properties -> new BlockSmallTransmitter<>(type, properties),
                 (block, properties) -> new BlockItem(block, properties
-                        .component(ExtraDataComponents.CABLE_TIER, Attribute.getTierNN(block, CableTier.class))));
+                        .component(ExtraDataComponents.CABLE_TIER, ExtraCableTier.from(Attribute.getTierNN(block, CableTier.class)))));
     }
 
     private static BlockRegistryObject<BlockLargeTransmitter<TileEntityExtraMechanicalPipe>, BlockItem> registerMechanicalPipe(BlockTypeTile<TileEntityExtraMechanicalPipe> type) {
         return registerTieredBlock(type, "_mechanical_pipe", properties -> new BlockLargeTransmitter<>(type, properties),
                 (block, properties) -> new BlockItem(block, properties
-                        .component(ExtraDataComponents.PIPE_TIER, Attribute.getTierNN(block, PipeTier.class))));
+                        .component(ExtraDataComponents.PIPE_TIER, ExtraPipeTier.from(Attribute.getTierNN(block, PipeTier.class)))));
     }
 
     private static BlockRegistryObject<BlockSmallTransmitter<TileEntityExtraPressurizedTube>, BlockItem> registerPressurizedTube(BlockTypeTile<TileEntityExtraPressurizedTube> type) {
         return registerTieredBlock(type, "_pressurized_tube", properties -> new BlockSmallTransmitter<>(type, properties),
                 (block, properties) -> new BlockItem(block, properties
-                        .component(ExtraDataComponents.TUBE_TIER, Attribute.getTierNN(block, TubeTier.class))));
+                        .component(ExtraDataComponents.TUBE_TIER, ExtraTubeTier.from(Attribute.getTierNN(block, TubeTier.class)))));
     }
 
     private static BlockRegistryObject<BlockLargeTransmitter<TileEntityExtraLogisticalTransporter>, BlockItem> registerLogisticalTransporter(BlockTypeTile<TileEntityExtraLogisticalTransporter> type) {
         return registerTieredBlock(type, "_logistical_transporter", properties -> new BlockLargeTransmitter<>(type, properties),
                 (block, properties) -> new BlockItem(block, properties
-                        .component(ExtraDataComponents.TRANSPORTER_TIER, Attribute.getTierNN(block, TransporterTier.class))));
+                        .component(ExtraDataComponents.TRANSPORTER_TIER, ExtraTransporterTier.from(Attribute.getTierNN(block, TransporterTier.class)))));
     }
 
     private static BlockRegistryObject<BlockSmallTransmitter<TileEntityExtraThermodynamicConductor>, BlockItem> registerThermodynamicConductor(BlockTypeTile<TileEntityExtraThermodynamicConductor> type) {
         return registerTieredBlock(type, "_thermodynamic_conductor", properties -> new BlockSmallTransmitter<>(type, properties),
                 (block, properties) -> new BlockItem(block, properties
-                        .component(ExtraDataComponents.CONDUCTOR_TIER, Attribute.getTierNN(block, ConductorTier.class))));
+                        .component(ExtraDataComponents.CONDUCTOR_TIER, ExtraConductorTier.from(Attribute.getTierNN(block, ConductorTier.class)))));
     }
 
     private static BlockRegistryObject<BlockTileModel<TileEntityExtraChemicalTank, Machine<TileEntityExtraChemicalTank>>, MekanismBlockItem> registerChemicalTank(Machine<TileEntityExtraChemicalTank> type) {

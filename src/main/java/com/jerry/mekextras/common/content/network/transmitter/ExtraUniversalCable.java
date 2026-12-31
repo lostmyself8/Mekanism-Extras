@@ -18,6 +18,6 @@ public class ExtraUniversalCable extends UniversalCable implements IExtraUpgrade
 
     @Override
     public long getCapacity() {
-        return ExtraCableTier.getCapacityAsLong(tier);
+        return ExtraCableTier.from(tier).getCapacity();
     }
 }

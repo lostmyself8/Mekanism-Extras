@@ -37,6 +37,6 @@ public class GuiExtraEnergyCube extends GuiConfigurableTile<TileEntityExtraEnerg
         super.addGuiElements();
         addRenderableWidget(new GuiEnergyGauge(tile.energyContainer(), GaugeType.WIDE, this, 55, 18));
         addRenderableWidget(new GuiEnergyTab(this, gui -> List.of(MekanismLang.MATRIX_INPUT_RATE.translate(gui.energyDisplayOf(tile.getInputRate())),
-                MekanismLang.MAX_OUTPUT.translate(gui.energyDisplayOf(tile.getAdvanceTier().getOutput())))));
+                MekanismLang.MAX_OUTPUT.translate(gui.energyDisplayOf(tile.getAdvanceTier().getTransferRate())))));
     }
 }

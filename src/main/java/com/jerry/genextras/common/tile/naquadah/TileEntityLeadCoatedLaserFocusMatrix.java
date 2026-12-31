@@ -37,7 +37,8 @@ public class TileEntityLeadCoatedLaserFocusMatrix extends TileEntityNaquadahReac
             NaquadahReactorMultiblockData multiblock = getMultiblock();
             if (multiblock.isFormed()) {
                 try (Transaction transaction = TransactionHelper.openTransactionSafe()) {
-                    multiblock.setPlasmaTemp(multiblock.getInjectionRate() * GeneratorsExtraConfig.extraGenerators.energyPerReactorFuel.get() + NaquadahReactorMultiblockData.burnTemperature(), transaction);
+                    long heat = multiblock.getInjectionRate() * GeneratorsExtraConfig.extraGenerators.energyPerReactorFuel.getAsLong();
+                    multiblock.setPlasmaTemp(heat + NaquadahReactorMultiblockData.burnTemperature(), transaction);
                     transaction.commit();
                 }
                 return InteractionResult.SUCCESS_SERVER;

@@ -43,14 +43,14 @@ public enum ExtraInductionCellTier implements IAdvancedTier, TooltipProvider {
     public static final Codec<ExtraInductionCellTier> CODEC = StringRepresentable.fromEnum(ExtraInductionCellTier::values);
 
     private final String serializedName;
-    private final long advanceMaxEnergy;
+    private final long baseMaxEnergy;
     private final AdvancedTier advancedTier;
     @Nullable
     private CachedLongValue storageReference;
 
     ExtraInductionCellTier(AdvancedTier tier, long max) {
         serializedName = name().toLowerCase(Locale.ROOT);
-        advanceMaxEnergy = max;
+        baseMaxEnergy = max;
         advancedTier = tier;
     }
 
@@ -65,11 +65,11 @@ public enum ExtraInductionCellTier implements IAdvancedTier, TooltipProvider {
     }
 
     public long getMaxEnergy() {
-        return storageReference == null ? getAdvanceMaxEnergy() : storageReference.getOrDefault();
+        return storageReference == null ? getBaseMaxEnergy() : storageReference.getOrDefault();
     }
 
-    public long getAdvanceMaxEnergy() {
-        return advanceMaxEnergy;
+    public long getBaseMaxEnergy() {
+        return baseMaxEnergy;
     }
 
     @Override

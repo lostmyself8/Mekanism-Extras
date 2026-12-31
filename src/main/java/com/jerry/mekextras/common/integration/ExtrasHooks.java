@@ -9,6 +9,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.InterModComms;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.event.config.ModConfigEvent;
 
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -53,6 +54,7 @@ public class ExtrasHooks {
         if (mekanismGenerators.isLoaded()) {
             // 加载配置
             GeneratorsExtraConfig.registerConfigs(modContainer);
+            modEventBus.addListener(ModConfigEvent.class, GeneratorsExtraConfig::onConfigLoad);
             // 注册mod资源
             GenExtraDataComponents.register(modEventBus);
             GenExtraItems.GEN_EXTRA_ITEMS.register(modEventBus);

@@ -23,7 +23,7 @@ public abstract class MixinLogisticalTransporterBase {
     @Unique
     private int mekextras$transportSpeed(int speed) {
         if ((Object) this instanceof ExtraLogisticalTransporter) {
-            speed = ExtraTransporterTier.getSpeed(tier);
+            speed = ExtraTransporterTier.from(tier).getSpeed();
             if (speed <= 0) {
                 throw new IllegalStateException("Logistical transporter speeds must be positive");
             }
@@ -44,6 +44,6 @@ public abstract class MixinLogisticalTransporterBase {
 
     @ModifyExpressionValue(method = "tryPull", at = @At(value = "INVOKE", target = "Lmekanism/common/tier/TransporterTier;getPullAmount()I"))
     private int mekextras$pullAmount(int amount) {
-        return (Object) this instanceof ExtraLogisticalTransporter ? ExtraTransporterTier.getPullAmount(tier) : amount;
+        return (Object) this instanceof ExtraLogisticalTransporter ? ExtraTransporterTier.from(tier).getPullAmount() : amount;
     }
 }

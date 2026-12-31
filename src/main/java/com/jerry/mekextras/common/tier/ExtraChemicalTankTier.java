@@ -41,18 +41,18 @@ public enum ExtraChemicalTankTier implements IAdvancedStorageTier, TooltipProvid
     public static final Codec<ExtraChemicalTankTier> CODEC = StringRepresentable.fromEnum(ExtraChemicalTankTier::values);
 
     private final String serializedName;
-    private final long advanceStorage;
-    private final long advanceOutput;
+    private final long baseCapacity;
+    private final long baseTransferRate;
     private final AdvancedTier advancedTier;
     @Nullable
-    private CachedLongValue storageReference;
+    private CachedLongValue capacityReference;
     @Nullable
-    private CachedLongValue outputReference;
+    private CachedLongValue transferRateReference;
 
-    ExtraChemicalTankTier(AdvancedTier tier, long storage, long output) {
+    ExtraChemicalTankTier(AdvancedTier tier, long capacity, long transferRate) {
         serializedName = name().toLowerCase(Locale.ROOT);
-        advanceStorage = storage;
-        advanceOutput = output;
+        baseCapacity = capacity;
+        baseTransferRate = transferRate;
         advancedTier = tier;
     }
 
@@ -68,7 +68,7 @@ public enum ExtraChemicalTankTier implements IAdvancedStorageTier, TooltipProvid
 
     @Override
     public long getCapacity() {
-        return storageReference == null ? getAdvanceStorage() : storageReference.getOrDefault();
+        return capacityReference == null ? getBaseCapacity() : capacityReference.getOrDefault();
     }
 
     @Override
@@ -76,16 +76,17 @@ public enum ExtraChemicalTankTier implements IAdvancedStorageTier, TooltipProvid
         return Ints.saturatedCast(getOutput());
     }
 
+    /// Excess dumping uses the full rate, while external transfers are limited to an int per operation.
     public long getOutput() {
-        return outputReference == null ? getAdvanceOutput() : outputReference.getOrDefault();
+        return transferRateReference == null ? getBaseTransferRate() : transferRateReference.getOrDefault();
     }
 
-    public long getAdvanceStorage() {
-        return advanceStorage;
+    public long getBaseCapacity() {
+        return baseCapacity;
     }
 
-    public long getAdvanceOutput() {
-        return advanceOutput;
+    public long getBaseTransferRate() {
+        return baseTransferRate;
     }
 
     @Override
@@ -93,8 +94,8 @@ public enum ExtraChemicalTankTier implements IAdvancedStorageTier, TooltipProvid
         addCapacityTooltip(builder, MekanismLang.CAPACITY_MB);
     }
 
-    public void setConfigReference(CachedLongValue storageReference, CachedLongValue outputReference) {
-        this.storageReference = storageReference;
-        this.outputReference = outputReference;
+    public void setConfigReference(CachedLongValue capacityReference, CachedLongValue transferRateReference) {
+        this.capacityReference = capacityReference;
+        this.transferRateReference = transferRateReference;
     }
 }

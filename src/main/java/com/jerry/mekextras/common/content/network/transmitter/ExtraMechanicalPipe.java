@@ -19,6 +19,6 @@ public class ExtraMechanicalPipe extends MechanicalPipe implements IExtraUpgrade
 
     @Override
     public long getCapacity() {
-        return ExtraPipeTier.getPipeCapacity(tier);
+        return ExtraPipeTier.from(tier).getCapacity();
     }
 }

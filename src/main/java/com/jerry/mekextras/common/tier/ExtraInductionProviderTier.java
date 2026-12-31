@@ -43,14 +43,14 @@ public enum ExtraInductionProviderTier implements IAdvancedTier, TooltipProvider
     public static final Codec<ExtraInductionProviderTier> CODEC = StringRepresentable.fromEnum(ExtraInductionProviderTier::values);
 
     private final String serializedName;
-    private final long advanceOutput;
+    private final long baseOutput;
     private final AdvancedTier advancedTier;
     @Nullable
     private CachedLongValue outputReference;
 
     ExtraInductionProviderTier(AdvancedTier tier, long out) {
         serializedName = name().toLowerCase(Locale.ROOT);
-        advanceOutput = out;
+        baseOutput = out;
         advancedTier = tier;
     }
 
@@ -65,11 +65,11 @@ public enum ExtraInductionProviderTier implements IAdvancedTier, TooltipProvider
     }
 
     public long getOutput() {
-        return outputReference == null ? getAdvanceOutput() : outputReference.getOrDefault();
+        return outputReference == null ? getBaseOutput() : outputReference.getOrDefault();
     }
 
-    public long getAdvanceOutput() {
-        return advanceOutput;
+    public long getBaseOutput() {
+        return baseOutput;
     }
 
     @Override

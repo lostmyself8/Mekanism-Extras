@@ -3,6 +3,7 @@ package com.jerry.mekextras.common.config;
 import com.jerry.mekextras.MekanismExtras;
 import com.jerry.mekextras.api.tier.IAdvancedTier;
 import com.jerry.mekextras.common.tier.*;
+import com.jerry.mekextras.common.tier.transmitter.*;
 
 import mekanism.common.config.IConfigTranslation;
 import mekanism.common.config.TranslationPreset;
@@ -21,51 +22,6 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
 
     TIER_QIO_DRIVER("tier.qio", "QIO Drivers", "Settings for configuring QIO Drivers", true),
     TIER_RADIOACTIVE_BARREL("tier.radioactive.barrel", "Radioactive Waste Barrel", "Settings for configuring Radioactive Waste Barrels", true),
-
-    ABSOLUTE_UNIVERSAL_CABLE_CAPACITY("tier.cable.absolute.capacity", "Absolute", "Internal buffer in Joules of Absolute Universal Cable."),
-    SUPREME_UNIVERSAL_CABLE_CAPACITY("tier.cable.supreme.capacity", "Supreme", "Internal buffer in Joules of Supreme Universal Cable."),
-    COSMIC_UNIVERSAL_CABLE_CAPACITY("tier.cable.cosmic.capacity", "Cosmic", "Internal buffer in Joules of Cosmic Universal Cable."),
-    INFINITE_UNIVERSAL_CABLE_CAPACITY("tier.cable.infinite.capacity", "Infinite", "Internal buffer in Joules of Infinite Universal Cable."),
-
-    ABSOLUTE_MECHANICAL_PIPE_CAPACITY("tier.pipe.absolute.capacity", "Absolute", "Capacity of Absolute Mechanical Pipe in mb."),
-    ABSOLUTE_MECHANICAL_PIPE_PULL_AMOUNT("tier.pipe.absolute.pull_amount", "Absolute", "Pump rate of Absolute Mechanical Pipe in mb."),
-    SUPREME_MECHANICAL_PIPE_CAPACITY("tier.pipe.supreme.capacity", "Supreme", "Capacity of Supreme Mechanical Pipe in mb."),
-    SUPREME_MECHANICAL_PIPE_PULL_AMOUNT("tier.pipe.supreme.pull_amount", "Supreme", "Pump rate of Supreme Mechanical Pipe in mb."),
-    COSMIC_MECHANICAL_PIPE_CAPACITY("tier.pipe.cosmic.capacity", "Cosmic", "Capacity of Cosmic Mechanical Pipe in mb."),
-    COSMIC_MECHANICAL_PIPE_PULL_AMOUNT("tier.pipe.cosmic.pull_amount", "Cosmic", "Pump rate of Cosmic Mechanical Pipe in mb."),
-    INFINITE_MECHANICAL_PIPE_CAPACITY("tier.pipe.infinite.capacity", "Infinite", "Capacity of Infinite Mechanical Pipe in mb."),
-    INFINITE_MECHANICAL_PIPE_PULL_AMOUNT("tier.pipe.infinite.pull_amount", "Infinite", "Pump rate of Infinite Mechanical Pipe in mb."),
-
-    ABSOLUTE_PRESSURIZED_TUBE_CAPACITY("tier.tube.absolute.capacity", "Absolute", "Capacity of Absolute Pressurized Tube in mb."),
-    ABSOLUTE_PRESSURIZED_TUBE_PULL_AMOUNT("tier.tube.absolute.pull_amount", "Absolute", "Pump rate of Absolute Pressurized Tube in mb."),
-    SUPREME_PRESSURIZED_TUBE_CAPACITY("tier.tube.supreme.capacity", "Supreme", "Capacity of Supreme Pressurized Tube in mb."),
-    SUPREME_PRESSURIZED_TUBE_PULL_AMOUNT("tier.tube.supreme.pull_amount", "Supreme", "Pump rate of Supreme Pressurized Tube in mb."),
-    COSMIC_PRESSURIZED_TUBE_CAPACITY("tier.tube.cosmic.capacity", "Cosmic", "Capacity of Cosmic Pressurized Tube in mb."),
-    COSMIC_PRESSURIZED_TUBE_PULL_AMOUNT("tier.tube.cosmic.pull_amount", "Cosmic", "Pump rate of Cosmic Pressurized Tube in mb."),
-    INFINITE_PRESSURIZED_TUBE_CAPACITY("tier.tube.infinite.capacity", "Infinite", "Capacity of Infinite Pressurized Tube in mb."),
-    INFINITE_PRESSURIZED_TUBE_PULL_AMOUNT("tier.tube.infinite.pull_amount", "Infinite", "Pump rate of Infinite Pressurized Tube in mb."),
-
-    ABSOLUTE_LOGISTICAL_TRANSPORTER_SPEED("tier.transporter.absolute.speed", "Absolute", "Five times the travel speed in m/s of Absolute Logistical Transporter."),
-    ABSOLUTE_LOGISTICAL_TRANSPORTER_PULL_AMOUNT("tier.transporter.absolute.pull_amount", "Absolute", "Item throughput rate of Absolute Logistical Transporter in items/half second."),
-    SUPREME_LOGISTICAL_TRANSPORTER_SPEED("tier.transporter.supreme.speed", "Supreme", "Five times the travel speed in m/s of Supreme Logistical Transporter."),
-    SUPREME_LOGISTICAL_TRANSPORTER_PULL_AMOUNT("tier.transporter.supreme.pull_amount", "Supreme", "Item throughput rate of Supreme Logistical Transporter in items/half second."),
-    COSMIC_LOGISTICAL_TRANSPORTER_SPEED("tier.transporter.cosmic.speed", "Cosmic", "Five times the travel speed in m/s of Cosmic Logistical Transporter."),
-    COSMIC_LOGISTICAL_TRANSPORTER_PULL_AMOUNT("tier.transporter.cosmic.pull_amount", "Cosmic", "Item throughput rate of Cosmic Logistical Transporter in items/half second."),
-    INFINITE_LOGISTICAL_TRANSPORTER_SPEED("tier.transporter.infinite.speed", "Infinite", "Five times the travel speed in m/s of Infinite Logistical Transporter."),
-    INFINITE_LOGISTICAL_TRANSPORTER_PULL_AMOUNT("tier.transporter.infinite.pull_amount", "Infinite", "Item throughput rate of Infinite Logistical Transporter in items/half second."),
-
-    ABSOLUTE_THERMODYNAMIC_CONDUCTOR_CONDUCTION("tier.conductor.absolute.conduction", "Absolute", "Conduction value of Absolute Thermodynamic Conductor."),
-    ABSOLUTE_THERMODYNAMIC_CONDUCTOR_CAPACITY("tier.conductor.absolute.capacity", "Absolute", "Heat capacity of Absolute Thermodynamic Conductor."),
-    ABSOLUTE_THERMODYNAMIC_CONDUCTOR_INSULATION("tier.conductor.absolute.insulation", "Absolute", "Insulation value of Absolute Thermodynamic Conductor."),
-    SUPREME_THERMODYNAMIC_CONDUCTOR_CONDUCTION("tier.conductor.supreme.conduction", "Supreme", "Conduction value of Supreme Thermodynamic Conductor."),
-    SUPREME_THERMODYNAMIC_CONDUCTOR_CAPACITY("tier.conductor.supreme.capacity", "Supreme", "Heat capacity of Supreme Thermodynamic Conductor."),
-    SUPREME_THERMODYNAMIC_CONDUCTOR_INSULATION("tier.conductor.supreme.insulation", "Supreme", "Insulation value of Supreme Thermodynamic Conductor."),
-    COSMIC_THERMODYNAMIC_CONDUCTOR_CONDUCTION("tier.conductor.cosmic.conduction", "Cosmic", "Conduction value of Cosmic Thermodynamic Conductor."),
-    COSMIC_THERMODYNAMIC_CONDUCTOR_CAPACITY("tier.conductor.cosmic.capacity", "Cosmic", "Heat capacity of Cosmic Thermodynamic Conductor."),
-    COSMIC_THERMODYNAMIC_CONDUCTOR_INSULATION("tier.conductor.cosmic.insulation", "Cosmic", "Insulation value of Cosmic Thermodynamic Conductor."),
-    INFINITE_THERMODYNAMIC_CONDUCTOR_CONDUCTION("tier.conductor.infinite.conduction", "Infinite", "Conduction value of Infinite Thermodynamic Conductor."),
-    INFINITE_THERMODYNAMIC_CONDUCTOR_CAPACITY("tier.conductor.infinite.capacity", "Infinite", "Heat capacity of Infinite Thermodynamic Conductor."),
-    INFINITE_THERMODYNAMIC_CONDUCTOR_INSULATION("tier.conductor.infinite.insulation", "Infinite", "Insulation value of Infinite Thermodynamic Conductor."),
 
     ENERGY_STORAGE_ADVANCED_PUMP(TranslationPreset.ENERGY_STORAGE, "Advanced Electric Pump"),
 
@@ -176,18 +132,18 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
         }
 
         public static AdvancedTierTranslations create(ExtraEnergyCubeTier tier) {
-            return create(tier, "energy_cube", name -> "Maximum number of Joules " + name + " energy cubes can store.",
-                    name -> "Output rate in Joules of " + name + " energy cubes.");
+            return create(tier, "energy_cube", name -> "Capacity of " + name + " energy cubes in FE.",
+                    name -> "Output rate of " + name + " energy cubes in FE/t.");
         }
 
         public static AdvancedTierTranslations create(ExtraFluidTankTier tier) {
-            return create(tier, "fluid_tank", name -> "Storage size of " + name + " fluid tanks in mB.",
-                    name -> "Output rate of " + name + " fluid tanks in mB.");
+            return create(tier, "fluid_tank", name -> "Capacity of " + name + " fluid tanks in mB.",
+                    name -> "Output rate of " + name + " fluid tanks in mB/t.");
         }
 
         public static AdvancedTierTranslations create(ExtraChemicalTankTier tier) {
-            return create(tier, "chemical_tank", name -> "Storage size of " + name + " chemical tanks in mB.",
-                    name -> "Output rate of " + name + " chemical tanks in mB.");
+            return create(tier, "chemical_tank", name -> "Capacity of " + name + " chemical tanks in mB.",
+                    name -> "Output rate of " + name + " chemical tanks in mB/t.");
         }
 
         public static AdvancedTierTranslations create(ExtraBinTier tier) {
@@ -195,11 +151,48 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
         }
 
         public static AdvancedTierTranslations create(ExtraInductionCellTier tier) {
-            return create(tier, "induction.cell", name -> "Maximum number of Joules " + name + " induction cells can store.", null);
+            return create(tier, "induction.cell", name -> "Capacity of " + name + " induction cells in FE.", null);
         }
 
         public static AdvancedTierTranslations create(ExtraInductionProviderTier tier) {
-            return create(tier, "induction.provider", null, name -> "Maximum number of Joules " + name + " induction providers can output or accept.");
+            return create(tier, "induction.provider", null, name -> "Maximum energy " + name + " induction providers can output or accept in FE/t.");
+        }
+
+        public static AdvancedTierTranslations create(ExtraCableTier tier) {
+            return create(tier, "transmitter.energy", name -> "Capacity of " + name + " universal cables in FE.", null);
+        }
+
+        public static AdvancedTierTranslations create(ExtraPipeTier tier) {
+            return create(tier, "transmitter.fluid", name -> "Capacity of " + name + " mechanical pipes in mB.",
+                    name -> "Pump rate of " + name + " mechanical pipes in mB/t.", " Pull Rate");
+        }
+
+        public static AdvancedTierTranslations create(ExtraTubeTier tier) {
+            return create(tier, "transmitter.chemical", name -> "Capacity of " + name + " pressurized tubes in mB.",
+                    name -> "Pump rate of " + name + " pressurized tubes in mB/t.", " Pull Rate");
+        }
+
+        public static AdvancedTierTranslations create(ExtraTransporterTier tier) {
+            String type = "transmitter.item";
+            String tierName = tier.getAdvanceTier().getSimpleName();
+            String key = tier.getAdvanceTier().getLowerName();
+            return new AdvancedTierTranslations(new ConfigTranslation(getKey(type, key, "pull_rate"), tierName + " Pull Rate",
+                    "Items pulled by " + tierName + " logistical transporters per half second at 20 ticks per second."),
+                    new ConfigTranslation(getKey(type, key, "speed"), tierName + " Transfer Speed",
+                            "Five times the travel speed in m/s of " + tierName + " logistical transporters at 20 ticks per second."),
+                    null);
+        }
+
+        public static AdvancedTierTranslations create(ExtraConductorTier tier) {
+            String type = "transmitter.heat";
+            String tierName = tier.getAdvanceTier().getSimpleName();
+            String key = tier.getAdvanceTier().getLowerName();
+            return new AdvancedTierTranslations(new ConfigTranslation(getKey(type, key, "inverse_conduction"), tierName + " Inverse Conduction",
+                    "Inverse conduction of " + tierName + " thermodynamic conductors."),
+                    new ConfigTranslation(getKey(type, key, "heat_capacity"), tierName + " Heat Capacity",
+                            "Heat capacity of " + tierName + " thermodynamic conductors."),
+                    new ConfigTranslation(getKey(type, key, "insulation"), tierName + " Insulation",
+                            "Insulation value of " + tierName + " thermodynamic conductors."));
         }
 
         public static AdvancedTierTranslations create(ExtraQIODriveTier tier) {
@@ -218,11 +211,11 @@ public enum ExtraConfigTranslations implements IConfigTranslation {
             String tierName = tier.getAdvanceTier().getSimpleName();
             String key = tierName.toLowerCase(Locale.ROOT);
             return new AdvancedTierTranslations(new ConfigTranslation(getKey(type, key, "storage"), tierName + " Storage",
-                    "Amount of gas (mB) that can be stored in " + tierName + " Radioactive Waste Barrel."),
+                    "Chemical capacity of " + tierName + " radioactive waste barrels in mB."),
                     new ConfigTranslation(getKey(type, key, "process_ticks"), tierName + " Process Ticks",
-                            "Number of ticks required for radioactive gas stored in " + tierName + " Radioactive Waste Barrel to decay radioactiveWasteBarrelDecayAmount mB."),
+                            "Number of ticks between decay cycles in " + tierName + " radioactive waste barrels."),
                     new ConfigTranslation(getKey(type, key, "decay_amount"), tierName + " Decay Amount",
-                            "Number of mB of gas that decay every radioactiveWasteBarrelProcessTicks ticks when stored in " + tierName + " Radioactive Waste Barrel. Set to zero to disable decay all together. (Gases in the mekanism:waste_barrel_decay_blacklist tag will not decay)."));
+                            "Amount of chemical that decays per cycle in " + tierName + " radioactive waste barrels in mB. Set to zero to disable decay. Chemicals in the mekanism:waste_barrel_decay_blacklist tag never decay."));
         }
     }
 }

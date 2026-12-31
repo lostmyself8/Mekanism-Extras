@@ -17,6 +17,6 @@ public abstract class MixinRenderLogisticalTransporter {
     // Interpolate with the same speed that moves the stack on each server and client tick.
     @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lmekanism/common/tier/TransporterTier;getSpeed()I"))
     private int mekextras$renderSpeed(int speed, @Local(argsOnly = true) TileEntityLogisticalTransporterBase tile) {
-        return tile.getTransmitter() instanceof ExtraLogisticalTransporter transporter ? ExtraTransporterTier.getSpeed(transporter.tier) : speed;
+        return tile.getTransmitter() instanceof ExtraLogisticalTransporter transporter ? ExtraTransporterTier.from(transporter.tier).getSpeed() : speed;
     }
 }

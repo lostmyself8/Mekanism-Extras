@@ -4,7 +4,7 @@ import com.jerry.mekextras.api.tier.AdvancedTier;
 
 import mekanism.api.text.EnumColor;
 import mekanism.common.MekanismLang;
-import mekanism.common.config.value.CachedIntValue;
+import mekanism.common.config.value.CachedLongValue;
 import mekanism.common.registries.MekanismDataComponents;
 import mekanism.common.util.text.TextUtils;
 
@@ -43,15 +43,15 @@ public enum ExtraBinTier implements IAdvancedStorageTier, TooltipProvider {
     public static final Codec<ExtraBinTier> CODEC = StringRepresentable.fromEnum(ExtraBinTier::values);
 
     private final String serializedName;
-    private final int advanceStorage;
+    private final long baseCapacity;
     private final AdvancedTier advancedTier;
     @Nullable
-    private CachedIntValue storageReference;
+    private CachedLongValue capacityReference;
 
-    ExtraBinTier(AdvancedTier advancedTier, int storage) {
+    ExtraBinTier(AdvancedTier advancedTier, long capacity) {
         serializedName = name().toLowerCase(Locale.ROOT);
         this.advancedTier = advancedTier;
-        this.advanceStorage = storage;
+        baseCapacity = capacity;
     }
 
     @Override
@@ -66,7 +66,7 @@ public enum ExtraBinTier implements IAdvancedStorageTier, TooltipProvider {
 
     @Override
     public long getCapacity() {
-        return storageReference == null ? getAdvanceStorage() : storageReference.getOrDefault();
+        return capacityReference == null ? getBaseCapacity() : capacityReference.getOrDefault();
     }
 
     @Override
@@ -74,8 +74,8 @@ public enum ExtraBinTier implements IAdvancedStorageTier, TooltipProvider {
         return Integer.MAX_VALUE;
     }
 
-    public int getAdvanceStorage() {
-        return advanceStorage;
+    public long getBaseCapacity() {
+        return baseCapacity;
     }
 
     @Override
@@ -91,7 +91,7 @@ public enum ExtraBinTier implements IAdvancedStorageTier, TooltipProvider {
         addCapacityTooltip(builder, MekanismLang.CAPACITY_ITEMS);
     }
 
-    public void setConfigReference(CachedIntValue storageReference) {
-        this.storageReference = storageReference;
+    public void setConfigReference(CachedLongValue capacityReference) {
+        this.capacityReference = capacityReference;
     }
 }

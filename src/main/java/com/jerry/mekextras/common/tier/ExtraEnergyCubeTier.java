@@ -4,6 +4,7 @@ import com.jerry.mekextras.api.tier.AdvancedTier;
 
 import mekanism.api.text.EnumColor;
 import mekanism.common.MekanismLang;
+import mekanism.common.config.value.CachedIntValue;
 import mekanism.common.config.value.CachedLongValue;
 import mekanism.common.util.text.EnergyDisplay;
 
@@ -18,7 +19,6 @@ import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipProvider;
 
-import com.google.common.primitives.Ints;
 import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import org.jetbrains.annotations.Unmodifiable;
@@ -43,18 +43,18 @@ public enum ExtraEnergyCubeTier implements IAdvancedStorageTier, TooltipProvider
     public static final Codec<ExtraEnergyCubeTier> CODEC = StringRepresentable.fromEnum(ExtraEnergyCubeTier::values);
 
     private final String serializedName;
-    private final long advanceMaxEnergy;
-    private final long advanceOutput;
+    private final long baseCapacity;
+    private final int baseTransferRate;
     private final AdvancedTier advancedTier;
     @Nullable
-    private CachedLongValue storageReference;
+    private CachedLongValue capacityReference;
     @Nullable
-    private CachedLongValue outputReference;
+    private CachedIntValue transferRateReference;
 
-    ExtraEnergyCubeTier(AdvancedTier tier, long max, long out) {
+    ExtraEnergyCubeTier(AdvancedTier tier, long capacity, int transferRate) {
         serializedName = name().toLowerCase(Locale.ROOT);
-        advanceMaxEnergy = max;
-        advanceOutput = out;
+        baseCapacity = capacity;
+        baseTransferRate = transferRate;
         advancedTier = tier;
     }
 
@@ -70,24 +70,20 @@ public enum ExtraEnergyCubeTier implements IAdvancedStorageTier, TooltipProvider
 
     @Override
     public long getCapacity() {
-        return storageReference == null ? getAdvanceMaxEnergy() : storageReference.getOrDefault();
+        return capacityReference == null ? getBaseCapacity() : capacityReference.getOrDefault();
     }
 
     @Override
     public int getTransferRate() {
-        return Ints.saturatedCast(getOutput());
+        return transferRateReference == null ? getBaseTransferRate() : transferRateReference.getOrDefault();
     }
 
-    public long getOutput() {
-        return outputReference == null ? getAdvanceOutput() : outputReference.getOrDefault();
+    public long getBaseCapacity() {
+        return baseCapacity;
     }
 
-    public long getAdvanceMaxEnergy() {
-        return advanceMaxEnergy;
-    }
-
-    public long getAdvanceOutput() {
-        return advanceOutput;
+    public int getBaseTransferRate() {
+        return baseTransferRate;
     }
 
     @Override
@@ -95,8 +91,8 @@ public enum ExtraEnergyCubeTier implements IAdvancedStorageTier, TooltipProvider
         builder.accept(MekanismLang.CAPACITY.translateColored(getTextColor(), EnumColor.GRAY, EnergyDisplay.of(getCapacity(), flag.hasShiftDown())));
     }
 
-    public void setConfigReference(CachedLongValue storageReference, CachedLongValue outputReference) {
-        this.storageReference = storageReference;
-        this.outputReference = outputReference;
+    public void setConfigReference(CachedLongValue capacityReference, CachedIntValue transferRateReference) {
+        this.capacityReference = capacityReference;
+        this.transferRateReference = transferRateReference;
     }
 }

@@ -169,9 +169,6 @@ public class NaquadahReactorMultiblockData extends MultiblockData {
     private boolean clientBurning;
     private double clientTemp;
 
-    private long maxWater;
-    private long maxSteam;
-
     @Nullable
     private AABB deathZone;
 
@@ -214,7 +211,7 @@ public class NaquadahReactorMultiblockData extends MultiblockData {
     }
 
     public static double burnTemperature() {
-        return 400_000_000D;
+        return GeneratorsExtraConfig.extraGenerators.reactorFuelBurnTemp.get();
     }
 
     @Override
@@ -255,11 +252,12 @@ public class NaquadahReactorMultiblockData extends MultiblockData {
 
     public void addTemperatureFromEnergyInput(long energyAdded, TransactionContext transaction) {
         if (energyAdded > 0) {
+            double joulesAdded = (double) energyAdded * GeneratorsExtraConfig.extraGenerators.reactorJoulesPerEnergy.get();
             plasmaJournal.updateSnapshots(transaction);
             if (isBurning()) {
-                plasmaJournal.temperature += (double) energyAdded / PLASMA_HEAT_CAPACITY;
+                plasmaJournal.temperature += joulesAdded / PLASMA_HEAT_CAPACITY;
             } else {
-                plasmaJournal.temperature += ((double) energyAdded / PLASMA_HEAT_CAPACITY) * 10;
+                plasmaJournal.temperature += joulesAdded / PLASMA_HEAT_CAPACITY * 10;
             }
         }
     }
@@ -403,7 +401,7 @@ public class NaquadahReactorMultiblockData extends MultiblockData {
             return 0;
         }
         plasmaJournal.updateSnapshots(transaction);
-        plasmaJournal.temperature += MathUtils.multiplyClamped(GeneratorsExtraConfig.extraGenerators.energyPerReactorFuel.get(), fuelBurned) / (double) PLASMA_HEAT_CAPACITY;
+        plasmaJournal.temperature += GeneratorsExtraConfig.extraGenerators.energyPerReactorFuel.getAsLong() * fuelBurned / (double) PLASMA_HEAT_CAPACITY;
         return fuelBurned;
     }
 
@@ -513,8 +511,6 @@ public class NaquadahReactorMultiblockData extends MultiblockData {
     public void setInjectionRate(int rate, @Nullable TransactionContext transaction) {
         if (injectionRate != rate) {
             injectionRate = rate;
-            maxWater = (long) injectionRate * GeneratorsExtraConfig.extraGenerators.reactorWaterPerInjection.get();
-            maxSteam = injectionRate * GeneratorsExtraConfig.extraGenerators.reactorSteamPerInjection.get();
             if (!isClientSide()) {
                 ContainerType.FLUID.clampContents(waterTank, transaction);
                 ContainerType.CHEMICAL.clampContents(steamTank, transaction);
@@ -524,11 +520,11 @@ public class NaquadahReactorMultiblockData extends MultiblockData {
     }
 
     private long getMaxWater() {
-        return maxWater;
+        return MathUtils.multiplyClamped(injectionRate, GeneratorsExtraConfig.extraGenerators.reactorWaterPerInjection.getOrDefault());
     }
 
     private long getMaxSteam() {
-        return maxSteam;
+        return MathUtils.multiplyClamped(injectionRate, GeneratorsExtraConfig.extraGenerators.reactorSteamPerInjection.getOrDefault());
     }
 
     @ComputerMethod(nameOverride = "isIgnited", methodDescription = "Checks if a reaction is occurring.")
@@ -563,7 +559,7 @@ public class NaquadahReactorMultiblockData extends MultiblockData {
         double k = active ? GeneratorsExtraConfig.extraGenerators.reactorWaterHeatingRatio.get() : 0;
         double caseAirConductivity = GeneratorsExtraConfig.extraGenerators.reactorCasingThermalConductivity.get();
         int injectionRate = Math.max(this.injectionRate, lastBurned);
-        return injectionRate * GeneratorsExtraConfig.extraGenerators.energyPerReactorFuel.get() / PLASMA_CASE_CONDUCTIVITY *
+        return injectionRate * GeneratorsExtraConfig.extraGenerators.energyPerReactorFuel.getAsLong() / PLASMA_CASE_CONDUCTIVITY *
                 (PLASMA_CASE_CONDUCTIVITY + k + caseAirConductivity) / (k + caseAirConductivity);
     }
 
@@ -571,7 +567,7 @@ public class NaquadahReactorMultiblockData extends MultiblockData {
     public double getMaxCasingTemperature(boolean active) {
         double k = active ? GeneratorsExtraConfig.extraGenerators.reactorWaterHeatingRatio.get() : 0;
         int injectionRate = Math.max(this.injectionRate, lastBurned);
-        return MathUtils.multiplyClamped(GeneratorsExtraConfig.extraGenerators.energyPerReactorFuel.get(), injectionRate) / (k + GeneratorsExtraConfig.extraGenerators.reactorCasingThermalConductivity.get());
+        return injectionRate * GeneratorsExtraConfig.extraGenerators.energyPerReactorFuel.getAsLong() / (k + GeneratorsExtraConfig.extraGenerators.reactorCasingThermalConductivity.get());
     }
 
     @ComputerMethod(methodDescription = "true -> water cooled, false -> air cooled")

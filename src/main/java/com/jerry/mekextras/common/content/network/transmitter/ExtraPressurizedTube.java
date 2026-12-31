@@ -19,6 +19,6 @@ public class ExtraPressurizedTube extends PressurizedTube implements IExtraUpgra
 
     @Override
     public long getCapacity() {
-        return ExtraTubeTier.getTubeCapacity(tier);
+        return ExtraTubeTier.from(tier).getCapacity();
     }
 }
