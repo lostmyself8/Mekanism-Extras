@@ -8,52 +8,31 @@ on:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ['26.4.1', '1.21.1', '1.19.2']
     env:
       GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch -C gh/workflow-sync
-          git fetch origin
-          git checkout origin/1.20.1 -- .github
-          git add .github
-          git commit --allow-empty -m "Sync Workflows"
-          git push --force --set-upstream origin gh/workflow-sync
-
-  sync-1-21:
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ matrix.target }}
+      SYNC_BRANCH: gh/workflow-sync-${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: '1.21.1'
+          ref: ${{ matrix.target }}
       - run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch -C gh/workflow-sync-1-21
+          git switch -C "$SYNC_BRANCH"
           git fetch origin
           git checkout origin/1.20.1 -- .github
-          git commit -am "Sync Workflows from 1.20.1"
-          git push --force --set-upstream origin gh/workflow-sync-1-21
-          gh pr create -B 1.21.1 -H gh/workflow-sync-1-21 --title "Sync Workflows with 1.20.1 [no-snapshot]" --body "Created by GH Workflow" --label "ignore changelog"
-
-  sync-1-19:
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: '1.19.2'
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch -C gh/workflow-sync-1-19
-          git fetch origin
-          git checkout origin/1.20.1 -- .github
-          git commit -am "Sync Workflows from 1.20.1"
-          git push --force --set-upstream origin gh/workflow-sync-1-19
-          gh pr create -B 1.19.2 -H gh/workflow-sync-1-19 --title "Sync Workflows with 1.20.1 [no-snapshot]" --body "Created by GH Workflow" --label "ignore changelog"
+          git diff --cached --quiet && exit 0
+          git commit -m "Sync Workflows from 1.20.1"
+          git push --force-with-lease --set-upstream origin "$SYNC_BRANCH"
+          open_pr=$(gh pr list -B "$TARGET" -H "$SYNC_BRANCH" --json number --jq '.[0].number // empty')
+          if [[ -z "$open_pr" ]]; then
+            gh pr create -B "$TARGET" -H "$SYNC_BRANCH" --title "Sync Workflows with 1.20.1 [no-snapshot]" --body "Created by GH Workflow" --label "ignore changelog"
+          fi
