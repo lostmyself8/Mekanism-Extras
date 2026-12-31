@@ -19,14 +19,16 @@ runs:
     - name: Set up JDK
       uses: actions/setup-java@v4
       env:
-        REF: ${{ inputs.ref || github.ref }}
+        REF: ${{ inputs.ref || github.base_ref || github.ref }}
       with:
         distribution: temurin
-        java-version: ${{ (contains(env.REF, '1.19.2') || contains(env.REF, '1.20.1')) && '17' || '21' }}
+        java-version: >-
+          ${{ endsWith(env.REF, '26.4.1') && '25' ||
+              (endsWith(env.REF, '1.20.1') || endsWith(env.REF, '1.19.2')) && '17' || '21' }}
 
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v4
       with:
         cache-write-only: ${{ inputs.update-cache }}
-        cache-read-only: ${{ github.ref != 'refs/heads/1.20.1' && github.ref != 'refs/heads/1.19.2' &&github.ref != 'refs/heads/1.21.1'}}
+        cache-read-only: ${{ !contains(fromJSON('["refs/heads/26.4.1", "refs/heads/1.21.1", "refs/heads/1.20.1", "refs/heads/1.19.2"]'), github.ref) }}
         add-job-summary: 'on-failure'

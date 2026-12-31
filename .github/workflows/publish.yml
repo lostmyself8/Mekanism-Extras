@@ -7,11 +7,11 @@ on:
         required: false
         type: boolean
       branch:
-        description: 'Branch to checkout; 1.20.1 or 1.21'
+        description: 'Minecraft branch for release metadata and version bump'
         required: true
         type: string
       tag-name:
-        description: 'Tag to upload to'
+        description: 'Tag to build from and upload to'
         required: true
         type: string
       release-body:
@@ -22,6 +22,13 @@ on:
         description: 'Body of change notes to insert into CHANGELOG.md'
         required: false
         type: string
+
+env:
+  MC_VERSION: ${{ inputs.branch }}
+  LOADER: ${{ (inputs.branch == '26.4.1' || inputs.branch == '1.21.1') && 'neoforge' || 'forge' }}
+  JAVA: ${{ inputs.branch == '26.4.1' && '25' || inputs.branch == '1.21.1' && '21' || '17' }}
+  # Keep metadata-based version detection for older releases.
+  GAME_VERSIONS: ${{ inputs.branch == '26.4.1' && inputs.branch || '' }}
 
 jobs:
   build:
@@ -36,11 +43,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.tag-name }}
       - name: Setup Build
         uses: ./.github/actions/build_setup
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.tag-name }}
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
       - name: Get Version
@@ -93,11 +100,6 @@ jobs:
         with:
           name: build-artifacts-${{ inputs.branch }}
       - name: Publish Mod
-        env:
-          MC_VERSION: ${{ inputs.branch }}
-          LOADER: ${{ inputs.branch == '1.21.1' && 'neoforge' || 'forge' }}
-          JAVA: ${{ inputs.branch == '1.21.1' && '21' || '17' }}
-          VERSION_TYPE: 'release'
         uses: Kir-Antipov/mc-publish@v3.3.0
         with:
           modrinth-id: HUZkxNTQ
@@ -107,7 +109,8 @@ jobs:
             ./!(mekanism_extras-${{ env.MC_VERSION }}-${{ needs.build.outputs.ver }}.jar)
           name: 'MekanismExtras ${{ env.MC_VERSION }}-${{ needs.build.outputs.ver }}'
           version: '${{ env.MC_VERSION }}-${{ needs.build.outputs.ver }}'
-          version-type: ${{ env.VERSION_TYPE }}
+          version-type: release
+          game-versions: ${{ env.GAME_VERSIONS }}
           changelog: ${{ inputs.release-body }}
           loaders: ${{ env.LOADER }}
           java: ${{ env.JAVA }}
@@ -126,11 +129,6 @@ jobs:
         with:
           name: build-artifacts-${{ inputs.branch }}
       - name: Publish Mod
-        env:
-          MC_VERSION: ${{ inputs.branch }}
-          LOADER: ${{ inputs.branch == '1.21.1' && 'neoforge' || 'forge' }}
-          JAVA: ${{ inputs.branch == '1.21.1' && '21' || '17' }}
-          VERSION_TYPE: 'release'
         uses: Kira-NT/mc-publish@v3.3.1
         with:
           curseforge-id: 1026040
@@ -141,7 +139,8 @@ jobs:
             ./!(mekanism_extras-${{ env.MC_VERSION }}-${{ needs.build.outputs.ver }}.jar)
           name: 'MekanismExtras ${{ env.MC_VERSION }}-${{ needs.build.outputs.ver }}'
           version: 'mc${{ env.MC_VERSION }}-${{ needs.build.outputs.ver }}'
-          version-type: ${{ env.VERSION_TYPE }}
+          version-type: release
+          game-versions: ${{ env.GAME_VERSIONS }}
           changelog: ${{ inputs.release-body }}
           loaders: ${{ env.LOADER }}
           java: ${{ env.JAVA }}
@@ -170,8 +169,10 @@ jobs:
           git commit -am "Bump version to ${BUMPED}"
       - name: Prepend to CHANGELOG
         if: inputs.changelog-body
+        env:
+          CHANGELOG_BODY: ${{ inputs.changelog-body }}
         run: |
-          { head -n 2 CHANGELOG.md; echo -e "${{ inputs.changelog-body }}"; tail -n +3 CHANGELOG.md; } > temp.md && mv temp.md CHANGELOG.md
+          { head -n 2 CHANGELOG.md; printf '%s\n' "$CHANGELOG_BODY"; tail -n +3 CHANGELOG.md; } > temp.md && mv temp.md CHANGELOG.md
           git commit -am "Updated CHANGELOG"
       - name: Push and PR
         env:
