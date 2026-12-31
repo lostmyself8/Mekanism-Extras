@@ -1,3 +1,4 @@
+def recipeViewer = providers.gradleProperty('recipe_viewer').get()
 def waila = providers.gradleProperty('waila').get()
 
 dependencies {
@@ -82,10 +83,20 @@ dependencies {
 //    localRuntime(forge.cucumber)
 //    localRuntime(forge.mysticalagriculture)
 
-    // Runtime Recipe Viewers - uncomment whichever one you want to use //
+    // Runtime Recipe Viewers
 //    modLocalRuntime(forge.jer)
-//    modLocalRuntime(forge.emi)
-    localRuntime(forge.jei.neoforge.impl)
+    switch (recipeViewer) {
+        case 'jei':
+            localRuntime(forge.jei.neoforge.impl)
+            break
+//        case 'emi':
+//            localRuntime(forge.emi)
+//            break
+        case 'none':
+            break
+        default:
+            throw new GradleException("Expected -Precipe_viewer=jei or none, got '${recipeViewer}'")
+    }
 
     // Client-only runtime mods //
     clientLocalRuntime(forge.sodium)
