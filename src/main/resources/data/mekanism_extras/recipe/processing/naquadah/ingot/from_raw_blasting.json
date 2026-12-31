@@ -1,7 +1,7 @@
 {
   "type": "minecraft:blasting",
   "cookingtime": 100,
-  "experience": 0.6,
+  "experience": 1.6,
   "group": "mekanism_extras:ingot_naquadah",
   "ingredient": "#c:raw_materials/naquadah",
   "result": {

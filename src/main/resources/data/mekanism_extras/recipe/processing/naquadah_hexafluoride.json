@@ -4,7 +4,7 @@
     "amount": 6,
     "ingredient": "mekanism:hydrofluoric_acid"
   },
-  "experience": 0.65,
+  "experience": 0.75,
   "item_input": {
     "count": 1,
     "ingredient": "#c:ingots/naquadah"

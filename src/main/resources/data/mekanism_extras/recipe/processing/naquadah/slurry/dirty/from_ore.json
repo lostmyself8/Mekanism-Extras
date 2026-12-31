@@ -5,7 +5,7 @@
     "amount": 1,
     "ingredient": "mekanism:sulfuric_acid"
   },
-  "experience": 0.3,
+  "experience": 0.8,
   "group": "mekanism_extras:dirty_naquadah",
   "item_input": {
     "count": 1,

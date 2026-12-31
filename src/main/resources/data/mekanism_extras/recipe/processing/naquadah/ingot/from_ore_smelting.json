@@ -1,7 +1,7 @@
 {
   "type": "minecraft:smelting",
   "cookingtime": 200,
-  "experience": 0.6,
+  "experience": 1.6,
   "group": "mekanism_extras:ingot_naquadah",
   "ingredient": "#c:ores/naquadah",
   "result": {

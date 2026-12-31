@@ -4,7 +4,7 @@
     "amount": 120,
     "ingredient": "#mekanism_extras:thermonuclear"
   },
-  "experience": 0.4,
+  "experience": 0.6,
   "item_input": {
     "count": 1,
     "ingredient": "#mekanism_extras:alloys/radiance"

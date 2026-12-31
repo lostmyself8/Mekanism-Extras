@@ -1,7 +1,7 @@
 {
   "type": "mekanism:reaction",
   "duration": 900,
-  "experience": 0.1,
+  "experience": 0.7,
   "fluid_input": {
     "amount": 500,
     "ingredient": "#c:lava"

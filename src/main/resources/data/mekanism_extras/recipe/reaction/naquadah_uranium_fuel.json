@@ -1,7 +1,7 @@
 {
   "type": "mekanism:reaction",
   "duration": 60,
-  "experience": 0.35,
+  "experience": 1.2,
   "fluid_input": {
     "amount": 200,
     "ingredient": "mekanism_extras:fluorinated_naquadah_uranium_fuel"

@@ -4,7 +4,7 @@
     "amount": 40,
     "ingredient": "#mekanism_extras:lead"
   },
-  "experience": 1.0,
+  "experience": 0.2,
   "item_input": {
     "count": 1,
     "ingredient": "mekanismgenerators:laser_focus_matrix"

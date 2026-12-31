@@ -1,7 +1,7 @@
 {
   "type": "mekanism:combining",
   "category": "building",
-  "experience": 1.2,
+  "experience": 3.2,
   "extra_input": {
     "count": 1,
     "ingredient": "#c:end_stones"

@@ -1,0 +1,17 @@
+{
+  "type": "mekanism:dissolution",
+  "chemical_input": {
+    "amount": 54,
+    "ingredient": "mekanism:hydrofluoric_acid"
+  },
+  "experience": 0.8,
+  "item_input": {
+    "count": 1,
+    "ingredient": "#c:storage_blocks/naquadah"
+  },
+  "output": {
+    "amount": 900,
+    "id": "mekanism_extras:naquadah_hexafluoride"
+  },
+  "per_tick_usage": true
+}

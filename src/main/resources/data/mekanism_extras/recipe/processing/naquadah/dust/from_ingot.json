@@ -1,6 +1,6 @@
 {
   "type": "mekanism:crushing",
-  "experience": 0.15,
+  "experience": 0.4,
   "group": "mekanism_extras:dust_naquadah",
   "input": {
     "count": 1,
