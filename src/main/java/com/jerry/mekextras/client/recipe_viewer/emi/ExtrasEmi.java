@@ -1,7 +1,7 @@
 package com.jerry.mekextras.client.recipe_viewer.emi;
 
 import com.jerry.mekextras.MekanismExtras;
-import com.jerry.mekextras.common.ExtraLang;
+import com.jerry.mekextras.common.ExtrasLang;
 import com.jerry.mekextras.common.integration.mekaf.registries.ExtraAdvancedFactoryBlocks;
 import com.jerry.mekextras.common.integration.mekmm.registries.ExtraMoreMachineBlocks;
 import com.jerry.mekextras.common.registries.ExtraBlocks;
@@ -38,9 +38,9 @@ public class ExtrasEmi implements EmiPlugin {
 
     private void addCategories(EmiRegistry registry) {
         registry.addRecipe(new EmiInfoRecipe(List.of(EmiStack.of(ExtraFluids.RICH_NAQUADAH_FUEL.value())), List.of(
-                ExtraLang.RECIPE_VIEWER_INFO_RICH_NAQUADAH_FUEL.translate()), MekanismExtras.rl("info/rich_naquadah_fuel")));
+                ExtrasLang.RECIPE_VIEWER_INFO_RICH_NAQUADAH_FUEL.translate()), MekanismExtras.rl("info/rich_naquadah_fuel")));
         registry.addRecipe(new EmiInfoRecipe(List.of(EmiStack.of(ExtraFluids.RICH_URANIUM_FUEL.value())), List.of(
-                ExtraLang.RECIPE_VIEWER_INFO_RICH_URANIUM_FUEL.translate()), MekanismExtras.rl("info/rich_uranium_fuel")));
+                ExtrasLang.RECIPE_VIEWER_INFO_RICH_URANIUM_FUEL.translate()), MekanismExtras.rl("info/rich_uranium_fuel")));
         if (MekanismExtras.hooks.mekanismGenerators.isLoaded()) {
             registry.addRecipe(new EmiInfoRecipe(List.of(EmiStack.of(GenExtraFluids.POLONIUM_CONTAINING_SOLUTION.value())), List.of(
                     GenExtraLang.RECIPE_VIEWER_INFO_POLONIUM_CONTAINING_SOLUTION.translate()), MekanismExtras.rl("info/polonium_containing_solution")));

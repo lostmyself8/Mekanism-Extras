@@ -1,7 +1,7 @@
 package com.jerry.mekextras.common.registries;
 
 import com.jerry.mekextras.MekanismExtras;
-import com.jerry.mekextras.common.ExtraChemicalConstants;
+import com.jerry.mekextras.common.ExtrasChemicalConstants;
 
 import mekanism.common.fluid.MekanismFluid;
 import mekanism.common.registration.impl.FluidDeferredRegister;
@@ -17,10 +17,10 @@ public class ExtraFluids {
 
     public static final FluidDeferredRegister EXTRA_FLUIDS = new FluidDeferredRegister(MekanismExtras.MOD_ID);
 
-    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> NAQUADAH_HEXAFLUORIDE = EXTRA_FLUIDS.registerLiquidChemical(ExtraChemicalConstants.NAQUADAH_HEXAFLUORIDE);
-    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> FLUORINATED_NAQUADAH_URANIUM_FUEL = EXTRA_FLUIDS.registerLiquidChemical(ExtraChemicalConstants.FLUORINATED_NAQUADAH_URANIUM_FUEL);
-    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> RICH_NAQUADAH_FUEL = EXTRA_FLUIDS.registerLiquidChemical(ExtraChemicalConstants.RICH_NAQUADAH_FUEL);
-    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> RICH_URANIUM_FUEL = EXTRA_FLUIDS.registerLiquidChemical(ExtraChemicalConstants.RICH_URANIUM_FUEL);
+    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> NAQUADAH_HEXAFLUORIDE = EXTRA_FLUIDS.registerLiquidChemical(ExtrasChemicalConstants.NAQUADAH_HEXAFLUORIDE);
+    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> FLUORINATED_NAQUADAH_URANIUM_FUEL = EXTRA_FLUIDS.registerLiquidChemical(ExtrasChemicalConstants.FLUORINATED_NAQUADAH_URANIUM_FUEL);
+    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> RICH_NAQUADAH_FUEL = EXTRA_FLUIDS.registerLiquidChemical(ExtrasChemicalConstants.RICH_NAQUADAH_FUEL);
+    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> RICH_URANIUM_FUEL = EXTRA_FLUIDS.registerLiquidChemical(ExtrasChemicalConstants.RICH_URANIUM_FUEL);
 
     public static void register(IEventBus eventBus) {
         EXTRA_FLUIDS.register(eventBus);

@@ -7,6 +7,7 @@ ae2 = "26.4.1-alpha"
 mekanism = "26.4.1-10.8.0.89"
 # shimmer = "1.20.1-0.2.4"
 ccTweaked = "1.123.1"
+wthit = "mojmap-22.1.0"
 # cucumber = "8035802"
 # mysticalagriculture = "10120346"
 
@@ -20,6 +21,7 @@ ferritecore = "9.0.0-neoforge"
 # modernfix = "4SPHwiDB" # 5.24.3+mc1.21.1
 
 ## curseforge maven ##
+top = "10496144" # 26.4_neo-17.0.1
 # mekanismcovers = "6071684"
 # igleelibrary = "7000755"
 # evolvedmekanism = "7321395"
@@ -51,6 +53,8 @@ mekanism            = { module = "mekanism:Mekanism", version.ref = "mekanism" }
 # mysticalagriculture = { module = "curse.maven:mystical-agriculture-246640", version.ref = "mysticalagriculture" }
 
 jade                = { module = "maven.modrinth:jade", version.ref = "jade" }
+top                 = { module = "curse.maven:the-one-probe-245211", version.ref = "top" }
+wthit               = { module = "mcp.mobius.waila:wthit", version.ref = "wthit" }
 sodium              = { module = "maven.modrinth:sodium", version.ref = "sodium" }
 iris                = { module = "maven.modrinth:iris", version.ref = "iris" }
 ferritecore         = { module = "maven.modrinth:uXXizFIs", version.ref = "ferritecore" }

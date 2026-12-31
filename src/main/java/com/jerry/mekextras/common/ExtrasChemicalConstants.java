@@ -9,7 +9,7 @@ import mekanism.common.base.IChemicalConstant;
 
 import net.minecraft.resources.ResourceKey;
 
-public enum ExtraChemicalConstants implements IChemicalConstant {
+public enum ExtrasChemicalConstants implements IChemicalConstant {
 
     // 一定要加FF不然jei不会有流体贴图
     MOLTEN_THERMONUCLEAR(ExtraChemicals.MOLTEN_THERMONUCLEAR, 0xFF810C0C, 15, 6276.3F, 2_300),
@@ -26,7 +26,7 @@ public enum ExtraChemicalConstants implements IChemicalConstant {
     private final float temperature;
     private final float density;
 
-    ExtraChemicalConstants(ResourceKey<Chemical> key, int color, int lightLevel, float temperature, float density) {
+    ExtrasChemicalConstants(ResourceKey<Chemical> key, int color, int lightLevel, float temperature, float density) {
         this.key = key;
         this.color = color;
         this.lightLevel = lightLevel;

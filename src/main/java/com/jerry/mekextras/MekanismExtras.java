@@ -1,10 +1,10 @@
 package com.jerry.mekextras;
 
-import com.jerry.mekextras.common.ExtraLang;
+import com.jerry.mekextras.common.ExtrasLang;
 import com.jerry.mekextras.common.command.builders.ExtraBuilders.NaquadahReactorBuilder;
 import com.jerry.mekextras.common.command.builders.ExtraBuilders.ReinforcedMatrixBuilder;
 import com.jerry.mekextras.common.config.ExtraConfig;
-import com.jerry.mekextras.common.integration.ExtraHooks;
+import com.jerry.mekextras.common.integration.ExtrasHooks;
 import com.jerry.mekextras.common.lib.multiblock.ExtraMultiblocks;
 import com.jerry.mekextras.common.network.ExtraPacketHandler;
 import com.jerry.mekextras.common.registries.*;
@@ -40,7 +40,7 @@ public class MekanismExtras implements IModModule {
     @Nullable
     public static MekanismExtras instance;
 
-    public static final ExtraHooks hooks = new ExtraHooks();
+    public static final ExtrasHooks hooks = new ExtrasHooks();
 
     public final Version versionNumber;
 
@@ -79,9 +79,9 @@ public class MekanismExtras implements IModModule {
     }
 
     private void registerCommands(RegisterCommandsEvent event) {
-        BuildCommand.register("reinforced_matrix", ExtraLang.REINFORCED_MATRIX, new ReinforcedMatrixBuilder());
+        BuildCommand.register("reinforced_matrix", ExtrasLang.REINFORCED_MATRIX, new ReinforcedMatrixBuilder());
         if (hooks.mekanismGenerators.isLoaded()) {
-            BuildCommand.register("naquadah", ExtraLang.NAQUADAH_REACTOR, new NaquadahReactorBuilder());
+            BuildCommand.register("naquadah", ExtrasLang.NAQUADAH_REACTOR, new NaquadahReactorBuilder());
         }
         event.getDispatcher().register(CommandMek.register());
 

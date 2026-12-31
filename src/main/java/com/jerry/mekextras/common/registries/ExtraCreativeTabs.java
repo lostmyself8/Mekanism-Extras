@@ -2,7 +2,7 @@ package com.jerry.mekextras.common.registries;
 
 import com.jerry.mekextras.MekanismExtras;
 import com.jerry.mekextras.api.upgrade.ExtraUpgradeIds;
-import com.jerry.mekextras.common.ExtraLang;
+import com.jerry.mekextras.common.ExtrasLang;
 
 import com.jerry.genextras.common.registries.GenExtraBlocks;
 import com.jerry.genextras.common.registries.GenExtraFluids;
@@ -21,7 +21,7 @@ public class ExtraCreativeTabs {
 
     public static final CreativeTabDeferredRegister EXTRA_CREATIVE_TABS = new CreativeTabDeferredRegister(MekanismExtras.MOD_ID);
 
-    public static final MekanismDeferredHolder<CreativeModeTab, CreativeModeTab> MEK_EXTRAS = EXTRA_CREATIVE_TABS.registerMain(ExtraLang.MEK_EXTRAS, ExtraItems.INFINITE_CONTROL_CIRCUIT, builder -> builder.displayItems((displayParameters, output) -> {
+    public static final MekanismDeferredHolder<CreativeModeTab, CreativeModeTab> MEK_EXTRAS = EXTRA_CREATIVE_TABS.registerMain(ExtrasLang.MEK_EXTRAS, ExtraItems.INFINITE_CONTROL_CIRCUIT, builder -> builder.displayItems((displayParameters, output) -> {
         CreativeTabDeferredRegister.addToDisplay(ExtraItems.EXTRA_ITEMS, displayParameters, output);
         var upgrades = displayParameters.holders().lookupOrThrow(Keys.UPGRADES);
         output.accept(IUpgradeHelper.INSTANCE.asStack(upgrades.getOrThrow(ExtraUpgradeIds.STACK)), TabVisibility.PARENT_TAB_ONLY);

@@ -6,6 +6,7 @@ import mekanism.api.MekanismRegistries.Keys;
 import mekanism.api.chemical.Chemical;
 
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.BlockItemTagId;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -15,6 +16,18 @@ import net.minecraft.world.level.material.Fluid;
 public class GeneratorExtraTags {
 
     private GeneratorExtraTags() {}
+
+    public static class BlockItems {
+
+        private BlockItems() {}
+
+        public static final BlockItemTagId STRUCTURES_NAQUADAH = tag("structures/reactors/naquadah");
+
+        private static BlockItemTagId tag(String name) {
+            Identifier tag = MekanismExtras.rl(name);
+            return BlockItemTagId.create(tag, tag);
+        }
+    }
 
     public static class Items {
 

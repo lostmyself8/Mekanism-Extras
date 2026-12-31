@@ -1,5 +1,7 @@
 {
-  "values": [
-    "#mekanism_extras:structures/matrix"
+  "values": [],
+  "remove": [
+    "#mekanism_extras:induction_cells",
+    "#mekanism_extras:induction_providers"
   ]
 }

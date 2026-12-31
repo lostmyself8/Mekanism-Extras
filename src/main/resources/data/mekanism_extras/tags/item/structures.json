@@ -1,5 +1,6 @@
 {
   "values": [
-    "#mekanism_extras:structures/matrix"
+    "#mekanism_extras:structures/matrix",
+    {"id": "#mekanism_extras:structures/reactors/naquadah", "required": false}
   ]
 }

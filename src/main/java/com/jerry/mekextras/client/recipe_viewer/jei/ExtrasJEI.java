@@ -1,7 +1,7 @@
 package com.jerry.mekextras.client.recipe_viewer.jei;
 
 import com.jerry.mekextras.MekanismExtras;
-import com.jerry.mekextras.common.ExtraLang;
+import com.jerry.mekextras.common.ExtrasLang;
 import com.jerry.mekextras.common.registries.ExtraBlocks;
 import com.jerry.mekextras.common.registries.ExtraFluids;
 
@@ -37,9 +37,9 @@ public class ExtrasJEI implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addIngredientInfo(ExtraFluids.RICH_NAQUADAH_FUEL.asStack(FluidInstance.BUCKET_VOLUME), NeoForgeTypes.FLUID_STACK,
-                ExtraLang.RECIPE_VIEWER_INFO_RICH_NAQUADAH_FUEL.translate());
+                ExtrasLang.RECIPE_VIEWER_INFO_RICH_NAQUADAH_FUEL.translate());
         registration.addIngredientInfo(ExtraFluids.RICH_URANIUM_FUEL.asStack(FluidInstance.BUCKET_VOLUME), NeoForgeTypes.FLUID_STACK,
-                ExtraLang.RECIPE_VIEWER_INFO_RICH_URANIUM_FUEL.translate());
+                ExtrasLang.RECIPE_VIEWER_INFO_RICH_URANIUM_FUEL.translate());
         if (MekanismExtras.hooks.mekanismGenerators.isLoaded()) {
             registration.addIngredientInfo(GenExtraFluids.POLONIUM_CONTAINING_SOLUTION.asStack(FluidInstance.BUCKET_VOLUME), NeoForgeTypes.FLUID_STACK,
                     GenExtraLang.RECIPE_VIEWER_INFO_POLONIUM_CONTAINING_SOLUTION.translate());

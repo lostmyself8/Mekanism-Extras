@@ -1,7 +1,7 @@
 package com.jerry.genextras.common.registries;
 
 import com.jerry.mekextras.MekanismExtras;
-import com.jerry.mekextras.common.ExtraChemicalConstants;
+import com.jerry.mekextras.common.ExtrasChemicalConstants;
 
 import mekanism.common.Mekanism;
 import mekanism.common.fluid.MekanismFluid;
@@ -19,5 +19,5 @@ public class GenExtraFluids {
 
     public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> POLONIUM_CONTAINING_SOLUTION = GEN_EXTRA_FLUIDS.register("polonium_containing_solution", 0xFF47C3A2)
             .textured(Mekanism.rl("mek_liquid/liquid"), Mekanism.rl("mek_liquid/steam_flow"));
-    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> POLONIUM208 = GEN_EXTRA_FLUIDS.registerLiquidChemical(ExtraChemicalConstants.POLONIUM208);
+    public static final FluidRegistryObject<MekanismFluid, LiquidBlock, BucketItem> POLONIUM208 = GEN_EXTRA_FLUIDS.registerLiquidChemical(ExtrasChemicalConstants.POLONIUM208);
 }

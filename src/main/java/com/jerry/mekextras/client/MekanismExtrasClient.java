@@ -4,7 +4,7 @@ import com.jerry.mekextras.MekanismExtras;
 import com.jerry.mekextras.client.registries.ExtraBlockEntityRenderers;
 import com.jerry.mekextras.client.registries.ExtraMenuScreens;
 import com.jerry.mekextras.client.registries.ExtraSpecialModelRendererTypes;
-import com.jerry.mekextras.common.ExtraLang;
+import com.jerry.mekextras.common.ExtrasLang;
 
 import com.jerry.genextras.client.registries.GenExtraBlockEntityRenderers;
 import com.jerry.genextras.client.registries.GenExtraMenuScreens;
@@ -44,7 +44,7 @@ public class MekanismExtrasClient {
             event.addPackFinders(
                     MekanismExtras.rl("stop_flashing"),
                     PackType.CLIENT_RESOURCES,
-                    Component.translatable(ExtraLang.STOP_FLASHING.getTranslationKey()),
+                    Component.translatable(ExtrasLang.STOP_FLASHING.getTranslationKey()),
                     PackSource.BUILT_IN,
                     false,
                     Position.TOP);

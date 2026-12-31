@@ -4,7 +4,7 @@ import com.jerry.mekextras.MekanismExtras;
 
 import mekanism.api.text.ILangEntry;
 
-public enum ExtraLang implements ILangEntry {
+public enum ExtrasLang implements ILangEntry {
 
     MEK_EXTRAS("constants", "mod_name"),
     // Pack
@@ -25,11 +25,11 @@ public enum ExtraLang implements ILangEntry {
 
     private final String key;
 
-    ExtraLang(String type, String path) {
+    ExtrasLang(String type, String path) {
         this(MekanismExtras.rl(path).toLanguageKey(type));
     }
 
-    ExtraLang(String key) {
+    ExtrasLang(String key) {
         this.key = key;
     }
 

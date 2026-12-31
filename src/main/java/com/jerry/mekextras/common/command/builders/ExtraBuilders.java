@@ -55,10 +55,10 @@ public class ExtraBuilders {
             buildFrame(world, start);
             buildWalls(world, start);
             if (empty) {
-                buildInteriorLayers(world, start, 1, 16, Blocks.AIR.defaultBlockState());
+                buildInteriorLayers(world, start, 1, sizeY - 2, Blocks.AIR.defaultBlockState());
             } else {
-                buildInteriorLayers(world, start, 1, 15, ExtraBlocks.INFINITE_INDUCTION_CELL.defaultState());
-                buildInteriorLayer(world, start, 16, ExtraBlocks.INFINITE_INDUCTION_PROVIDER.defaultState());
+                buildInteriorLayers(world, start, 1, sizeY - 3, ExtraBlocks.INFINITE_INDUCTION_CELL.defaultState());
+                buildInteriorLayer(world, start, sizeY - 2, ExtraBlocks.INFINITE_INDUCTION_PROVIDER.defaultState());
             }
         }
 

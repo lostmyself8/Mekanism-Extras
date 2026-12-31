@@ -13,7 +13,7 @@ import net.neoforged.fml.ModList;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-public class ExtraHooks {
+public class ExtrasHooks {
 
     public record IntegrationInfo(String modid, boolean isLoaded) {
 
@@ -40,7 +40,7 @@ public class ExtraHooks {
     public final IntegrationInfo mekmm;
     public final IntegrationInfo evolvedMekanism;
 
-    public ExtraHooks() {
+    public ExtrasHooks() {
         ModList modList = ModList.get();
         // Note: The modlist is null when running tests
         Predicate<String> loadedCheck = modList == null ? modid -> false : modList::isLoaded;
