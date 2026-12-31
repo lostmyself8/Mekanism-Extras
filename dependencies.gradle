@@ -1,7 +1,4 @@
-def useTop = providers.gradleProperty('useTop').getOrElse('false')
-if (useTop != 'true' && useTop != 'false') {
-    throw new GradleException("Expected -PuseTop=true or -PuseTop=false, got '${useTop}'")
-}
+def waila = providers.gradleProperty('waila').get()
 
 dependencies {
     compileOnly(libs.jetbrains.annotations)
@@ -41,8 +38,20 @@ dependencies {
     compileOnly(forge.top)
     compileOnly(forge.wthit)
 
+    switch (waila) {
+        case 'jade':
+            localRuntime(forge.jade)
+            break
+        case 'top':
+            localRuntime(forge.top)
+            break
+        case 'none':
+            break
+        default:
+            throw new GradleException("Expected -Pwaila=jade, top or none, got '${waila}'")
+    }
+
     // Standard runtime mods //
-    localRuntime(useTop == 'true' ? forge.top : forge.jade)
 //    localRuntime(forge.modernfix)
     localRuntime(forge.ferritecore)
 
@@ -82,21 +91,4 @@ dependencies {
     //////////////////////////////////////////////////////
     // Runtime mods for dev testing with unclean client //
     //////////////////////////////////////////////////////
-}
-
-// Exercise the WTHIT API in GameTest without loading a WTHIT platform mod.
-def testWthitApi = providers.gradleProperty('testWthitApi').getOrElse('false')
-if (testWthitApi == 'true') {
-    def wthit = configurations.detachedConfiguration(forge.wthit.get())
-    wthit.transitive = false
-    def apiJar = tasks.register('wthitGameTestApiJar', Zip) {
-        archiveFileName.set('wthit-api-test.jar')
-        destinationDirectory.set(layout.buildDirectory.dir('test-only/wthit'))
-        from(zipTree(providers.provider { wthit.singleFile }))
-        include 'mcp/mobius/waila/api/**/*.class'
-    }
-    dependencies.add('testRuntimeOnly', files(apiJar))
-    neoForge.runs.getByName('gameTestServer').systemProperty('mekanism_extras.testWthitApi', 'true')
-} else if (testWthitApi != 'false') {
-    throw new GradleException("Expected -PtestWthitApi=true or -PtestWthitApi=false, got '${testWthitApi}'")
 }
