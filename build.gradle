@@ -20,16 +20,19 @@ java {
 
 sourceSets {
     configureEach {
+        // The 26.4.1 ports of More Machine, Evolved Mekanism and EMI are not available yet.
         // Mekanism 26.4.1 has no EMI entry point for the plugin or its mixins.
         java.exclude '**/recipe_viewer/emi/**'
 
-        // Advanced Factory also depends on More Machine recipes and factory types.
+        // Advanced factories use More Machine's recipes and factory types.
         java.exclude '**/integration/mekmm/**', '**/integration/mekaf/**'
         java.exclude '**/StackablePlantingCachedRecipe.java', '**/BlockExtraAdvancedFactoryMachine.java'
         java.exclude '**/GuiExtraMoreMachineFactory.java', '**/GuiExtraAdvancedFactory.java'
         java.exclude '**/ExtraMoreMachineGuiSortingTab.java', '**/ExtraAdvancedFactoryGuiSortingTab.java'
         java.exclude '**/ExtraMMCatalystRegistryHelper.java', '**/ExtraAFCatalystRegistryHelper.java'
         java.exclude '**/MixinMekanismShapedRecipe.java'
+
+        // Exclude both overlays while their Java integrations are disabled.
         resources.exclude 'mekmm-compat/**', 'mekaf-compat/**'
 
         // Evolved Mekanism
