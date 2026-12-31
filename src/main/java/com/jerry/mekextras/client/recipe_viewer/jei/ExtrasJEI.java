@@ -10,7 +10,6 @@ import com.jerry.genextras.common.registries.GenExtraFluids;
 
 import mekanism.client.recipe_viewer.jei.MekanismJEI;
 import mekanism.client.recipe_viewer.type.RecipeViewerRecipeType;
-import mekanism.common.content.blocktype.FactoryType;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.display.SlotDisplay.Composite;
@@ -19,7 +18,6 @@ import net.neoforged.neoforge.fluids.FluidInstance;
 
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
-import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -48,20 +46,6 @@ public class ExtrasJEI implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registry) {
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.ENRICHING, FactoryType.ENRICHING);
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.CRUSHING, FactoryType.CRUSHING);
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.COMBINING, FactoryType.COMBINING);
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.PURIFYING, FactoryType.PURIFYING);
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.COMPRESSING, FactoryType.COMPRESSING);
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.INJECTING, FactoryType.INJECTING);
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.SAWING, FactoryType.SAWING);
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.METALLURGIC_INFUSING, FactoryType.INFUSING);
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.SMELTING, FactoryType.SMELTING);
-        ExtraCatalystRegistryHelper.register(registry, RecipeTypes.SMELTING, FactoryType.SMELTING);
-
-        ExtraCatalystRegistryHelper.register(registry, RecipeViewerRecipeType.CHEMICAL_CONVERSION,
-                FactoryType.PURIFYING, FactoryType.INFUSING, FactoryType.COMPRESSING, FactoryType.INJECTING);
-
         registry.addCraftingStation(MekanismJEI.genericRecipeType(RecipeViewerRecipeType.ENERGY_CONVERSION), new Composite(List.of(
                 new ItemSlotDisplay(ExtraBlocks.ABSOLUTE_ENERGY_CUBE.getItemHolder()),
                 new ItemSlotDisplay(ExtraBlocks.SUPREME_ENERGY_CUBE.getItemHolder()),
