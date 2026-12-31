@@ -1,0 +1,8 @@
+{
+  "mekanism_extras:plugin": {
+    "entrypoints": {
+      "common": "com.jerry.mekextras.common.integration.lookingat.wthit.MatrixWTHITPlugin",
+      "client": "com.jerry.mekextras.common.integration.lookingat.wthit.MatrixWTHITClientPlugin"
+    }
+  }
+}

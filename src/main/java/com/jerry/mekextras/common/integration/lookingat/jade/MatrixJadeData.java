@@ -1,15 +1,8 @@
-package com.jerry.mekextras.common.integration.jade;
+package com.jerry.mekextras.common.integration.lookingat.jade;
 
 import com.jerry.mekextras.MekanismExtras;
 import com.jerry.mekextras.common.content.matrix.MatrixEnergy;
-import com.jerry.mekextras.common.content.matrix.ReinforcedMatrixMultiblockData;
-import com.jerry.mekextras.common.lib.multiblock.ExtraMultiblocks;
-
-import mekanism.common.lib.multiblock.IMultiblock;
-import mekanism.common.lib.multiblock.IStructuralMultiblock;
-import mekanism.common.lib.multiblock.MultiblockData;
-import mekanism.common.lib.multiblock.MultiblockManager;
-import mekanism.common.lib.multiblock.Structure;
+import com.jerry.mekextras.common.integration.lookingat.MatrixEnergyData;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.LongArrayTag;
@@ -45,19 +38,10 @@ public enum MatrixJadeData implements IServerDataProvider<BlockAccessor> {
     }
 
     static void write(CompoundTag data, @Nullable BlockEntity tile) {
-        MultiblockData multiblock = null;
-        if (tile instanceof IStructuralMultiblock structural) {
-            // Structural glass can have entries for several managers. Only inspect the reinforced matrix.
-            Structure structure = structural.getStructureMap().get(MultiblockManager.get(structural.getLevel(), ExtraMultiblocks.REINFORCED_MATRIX));
-            if (structure != null && structure.isValid()) {
-                multiblock = structure.getMultiblockData();
-            }
-        } else if (tile instanceof IMultiblock<?> casing && casing.getMultiblockType() == ExtraMultiblocks.REINFORCED_MATRIX) {
-            multiblock = casing.getMultiblock();
-        }
-        if (multiblock instanceof ReinforcedMatrixMultiblockData matrix && matrix.isFormed()) {
-            MatrixEnergy stored = matrix.getExactEnergy();
-            MatrixEnergy capacity = matrix.getExactMaxEnergy();
+        MatrixEnergyData snapshot = MatrixEnergyData.from(tile);
+        if (snapshot != null) {
+            MatrixEnergy stored = snapshot.stored();
+            MatrixEnergy capacity = snapshot.capacity();
             data.putLongArray(KEY, new long[] { stored.high(), stored.low(), capacity.high(), capacity.low() });
         } else {
             data.remove(KEY);
@@ -67,7 +51,7 @@ public enum MatrixJadeData implements IServerDataProvider<BlockAccessor> {
     /**
      * Returns no overlay for absent or malformed data, leaving the rest of the tooltip untouched.
      */
-    public static @Nullable Energy read(CompoundTag data) {
+    public static @Nullable MatrixEnergyData read(CompoundTag data) {
         Tag tag = data.get(KEY);
         if (tag == null) {
             return null;
@@ -77,11 +61,6 @@ public enum MatrixJadeData implements IServerDataProvider<BlockAccessor> {
             return null;
         }
         long[] parts = array.getAsLongArray();
-        return new Energy(MatrixEnergy.fromParts(parts[0], parts[1]), MatrixEnergy.fromParts(parts[2], parts[3]));
+        return new MatrixEnergyData(MatrixEnergy.fromParts(parts[0], parts[1]), MatrixEnergy.fromParts(parts[2], parts[3]));
     }
-
-    /**
-     * Energy and capacity sampled together, with the current tick's accepted transfers included.
-     */
-    public record Energy(MatrixEnergy stored, MatrixEnergy capacity) {}
 }

@@ -95,6 +95,7 @@ apply from: "$rootDir/gradle/scripts/spotless.gradle"
 tasks.named('test', Test) {
     // NeoForge discovers these classes through runGameTestServer.
     exclude 'com/jerry/mekextras/**/*GameTests.class', 'com/jerry/mekextras/**/*GameTests$*.class'
+    exclude 'com/jerry/mekextras/common/integration/lookingat/MatrixTestHelper.class'
     exclude 'com/jerry/genextras/**/*GameTests.class', 'com/jerry/genextras/**/*GameTests$*.class'
 }
 

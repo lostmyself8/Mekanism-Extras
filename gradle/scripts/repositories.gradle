@@ -47,6 +47,10 @@ repositories {
         forRepository { maven { url = "https://maven.squiddev.cc" } }
         filter { includeGroup("cc.tweaked") }
     }
+    exclusiveContent { // WTHIT
+        forRepository { maven { url = "https://maven.bai.lol/" } }
+        filter { includeGroup("mcp.mobius.waila") }
+    }
     exclusiveContent { // Modrinth Maven
         forRepository { maven { url = "https://api.modrinth.com/maven" } }
         filter { includeGroup("maven.modrinth") }

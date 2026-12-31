@@ -1,8 +1,8 @@
-package com.jerry.mekextras.common.integration.jade;
+package com.jerry.mekextras.common.integration.lookingat.jade;
 
 import com.jerry.mekextras.common.tile.multiblock.TileEntityReinforcedInductionCasing;
 
-import mekanism.common.tile.multiblock.TileEntityStructuralGlass;
+import mekanism.common.tile.prefab.TileEntityStructuralMultiblock;
 
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IWailaClientRegistration;
@@ -11,7 +11,7 @@ import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
 
 /**
- * Keeps Jade optional and limits matrix data collection to casings, their ports and structural glass.
+ * Registers Jade data for reinforced matrix casings, ports and structural blocks, including both glass variants.
  */
 @WailaPlugin
 public final class MatrixJadePlugin implements IWailaPlugin {
@@ -19,7 +19,7 @@ public final class MatrixJadePlugin implements IWailaPlugin {
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(MatrixJadeData.INSTANCE, TileEntityReinforcedInductionCasing.class);
-        registration.registerBlockDataProvider(MatrixJadeData.INSTANCE, TileEntityStructuralGlass.class);
+        registration.registerBlockDataProvider(MatrixJadeData.INSTANCE, TileEntityStructuralMultiblock.class);
     }
 
     @Override
