@@ -46,6 +46,11 @@ public class ExtraJEI implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registry) {
+        // Initialize MekMM's recipe types before ordinary catalysts freeze Mekanism's type lookup.
+        if (Addons.MEKMM.isLoaded()) {
+            ExtraAFCatalystRegistryHelper.register(registry);
+            ExtraMMCatalystRegistryHelper.register(registry);
+        }
         // 只是添加JEI的侧面栏的显示
         ExtraCatalystRegistryHelper.register(registry, MekanismBlocks.ENRICHMENT_CHAMBER);
         ExtraCatalystRegistryHelper.register(registry, MekanismBlocks.CRUSHER);
@@ -59,10 +64,5 @@ public class ExtraJEI implements IModPlugin {
 
         ExtraCatalystRegistryHelper.register(registry, MekanismJEIRecipeType.ENERGY_CONVERSION, ExtraBlocks.ABSOLUTE_ENERGY_CUBE, ExtraBlocks.SUPREME_ENERGY_CUBE,
                 ExtraBlocks.COSMIC_ENERGY_CUBE, ExtraBlocks.INFINITE_ENERGY_CUBE);
-
-        if (Addons.MEKMM.isLoaded()) {
-            ExtraAFCatalystRegistryHelper.register(registry);
-            ExtraMMCatalystRegistryHelper.register(registry);
-        }
     }
 }

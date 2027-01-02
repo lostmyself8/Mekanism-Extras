@@ -1,6 +1,7 @@
 package com.jerry.mekanism_extras.client.gui.machine;
 
 import com.jerry.mekanism_extras.client.gui.element.tab.ExtraAdvancedFactoryGuiSortingTab;
+import com.jerry.mekanism_extras.common.integration.mekaf.tile.factory.TileEntityExtraCentrifugingFactory;
 import com.jerry.mekanism_extras.common.integration.mekaf.tile.factory.TileEntityExtraPaintingFactory;
 import com.jerry.mekanism_extras.common.integration.mekaf.tile.factory.TileEntityExtraPressurizedReactingFactory;
 import com.jerry.mekanism_extras.common.integration.mekaf.tile.factory.TileEntityExtraWashingFactory;
@@ -17,6 +18,7 @@ import com.jerry.mekanism_extras.common.integration.mekaf.tile.factory.base.Tile
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.client.SpecialColors;
 import mekanism.client.gui.GuiConfigurableTile;
+import mekanism.client.gui.element.GuiDownArrow;
 import mekanism.client.gui.element.GuiDumpButton;
 import mekanism.client.gui.element.GuiSideHolder;
 import mekanism.client.gui.element.bar.GuiChemicalBar;
@@ -35,6 +37,7 @@ import mekanism.client.jei.MekanismJEIRecipeType;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.warning.WarningTracker.WarningType;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.tile.machine.TileEntityPressurizedReactionChamber;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -80,11 +83,15 @@ public class GuiExtraAdvancedFactory extends GuiConfigurableTile<TileEntityExtra
             addRenderableWidget(GuiSideHolder.create(this, imageWidth, 66, 57, false, true, SpecialColors.TAB_CHEMICAL_WASHER));
         }
         super.addGuiElements();
-        if (!(tile instanceof TileEntityExtraMergedToItemFactory)) {
-            addRenderableWidget(new ExtraAdvancedFactoryGuiSortingTab(this, tile));
+        if (tile instanceof TileEntityExtraWashingFactory) {
+            addRenderableWidget(new GuiDownArrow(this, imageWidth + 8, 90));
         }
-        addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), imageWidth - 12, 16, getEnergyHeight()))
-                .warning(WarningType.NOT_ENOUGH_ENERGY, tile.getWarningCheck(RecipeError.NOT_ENOUGH_ENERGY, 0));
+        addRenderableWidget(new ExtraAdvancedFactoryGuiSortingTab(this, tile));
+        GuiVerticalPowerBar powerBar = addRenderableWidget(new GuiVerticalPowerBar(this, tile.getEnergyContainer(), imageWidth - 12, 16, getEnergyHeight()));
+        powerBar.warning(WarningType.NOT_ENOUGH_ENERGY, tile.getWarningCheck(RecipeError.NOT_ENOUGH_ENERGY, 0));
+        if (tile instanceof TileEntityExtraWashingFactory || tile instanceof TileEntityExtraCentrifugingFactory) {
+            powerBar.warning(WarningType.NOT_ENOUGH_ENERGY_REDUCED_RATE, tile.getWarningCheck(RecipeError.NOT_ENOUGH_ENERGY_REDUCED_RATE, 0));
+        }
         // 左下角能量面板
         addRenderableWidget(new GuiEnergyTab(this, tile.getEnergyContainer(), tile::getLastUsage));
 
@@ -99,10 +106,10 @@ public class GuiExtraAdvancedFactory extends GuiConfigurableTile<TileEntityExtra
                         .warning(WarningType.NO_SPACE_IN_OUTPUT, factory.getWarningCheck(TileEntityExtraPressurizedReactingFactory.NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR, 0));
                 // 化学储罐条
                 addRenderableWidget(new GuiChemicalBar<>(this, GuiChemicalBar.getProvider(factory.getGasTankBar(), factory.getGasTanks(null)), 7, 76, getBarWidth(), 4, true))
-                        .warning(WarningType.NO_MATCHING_RECIPE, factory.getWarningCheck(RecipeError.NOT_ENOUGH_SECONDARY_INPUT, 0));
+                        .warning(WarningType.NO_MATCHING_RECIPE, factory.getWarningCheck(TileEntityPressurizedReactionChamber.NOT_ENOUGH_GAS_INPUT_ERROR, 0));
                 // 流体储罐条
                 addRenderableWidget(new GuiFluidBar(this, GuiFluidBar.getProvider(factory.getFluidTankBar(), factory.getFluidTanks(null)), 7, 84, getBarWidth(), 4, true))
-                        .warning(WarningType.NO_MATCHING_RECIPE, factory.getWarningCheck(RecipeError.NOT_ENOUGH_SECONDARY_INPUT, 0));
+                        .warning(WarningType.NO_MATCHING_RECIPE, factory.getWarningCheck(TileEntityPressurizedReactionChamber.NOT_ENOUGH_FLUID_INPUT_ERROR, 0));
             } else if (tile instanceof TileEntityExtraPaintingFactory factory) {
                 // 化学储罐条
                 addRenderableWidget(new GuiChemicalBar<>(this, GuiChemicalBar.getProvider(factory.pigmentTank, factory.getPigmentTanks(null)), 7, 76, getBarWidth(), 4, true))
@@ -147,7 +154,7 @@ public class GuiExtraAdvancedFactory extends GuiConfigurableTile<TileEntityExtra
             for (int i = 0; i < tile.tier.processes; i++) {
                 int index = i;
                 addRenderableWidget(new GuiGasGauge(() -> factory.inputGasTanks.get(index), () -> tile.getGasTanks(null), GaugeType.SMALL, this, factory.getXPos(index) - 1, 13))
-                        .warning(WarningType.NO_MATCHING_RECIPE, factory.getWarningCheck(RecipeError.NOT_ENOUGH_LEFT_INPUT, index));
+                        .warning(WarningType.NO_MATCHING_RECIPE, factory.getWarningCheck(RecipeError.NOT_ENOUGH_INPUT, index));
                 addRenderableWidget(new GuiGasGauge(() -> factory.outputGasTanks.get(index), () -> tile.getGasTanks(null), GaugeType.SMALL, this, factory.getXPos(index) - 1, 70))
                         .warning(WarningType.NO_SPACE_IN_OUTPUT, factory.getWarningCheck(RecipeError.NOT_ENOUGH_OUTPUT_SPACE, index));
             }
@@ -158,7 +165,7 @@ public class GuiExtraAdvancedFactory extends GuiConfigurableTile<TileEntityExtra
             for (int i = 0; i < tile.tier.processes; i++) {
                 int index = i;
                 addRenderableWidget(new GuiSlurryGauge(() -> factory.inputSlurryTanks.get(index), () -> tile.getSlurryTanks(null), GaugeType.SMALL, this, factory.getXPos(index) - 1, 13))
-                        .warning(WarningType.NO_MATCHING_RECIPE, factory.getWarningCheck(RecipeError.NOT_ENOUGH_LEFT_INPUT, index));
+                        .warning(WarningType.NO_MATCHING_RECIPE, factory.getWarningCheck(RecipeError.NOT_ENOUGH_INPUT, index));
                 addRenderableWidget(new GuiSlurryGauge(() -> factory.outputSlurryTanks.get(index), () -> tile.getSlurryTanks(null), GaugeType.SMALL, this, factory.getXPos(index) - 1, 70))
                         .warning(WarningType.NO_SPACE_IN_OUTPUT, factory.getWarningCheck(RecipeError.NOT_ENOUGH_OUTPUT_SPACE, index));
             }

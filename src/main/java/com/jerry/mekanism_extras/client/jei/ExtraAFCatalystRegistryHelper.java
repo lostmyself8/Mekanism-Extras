@@ -20,13 +20,15 @@ public class ExtraAFCatalystRegistryHelper {
     public static void register(IRecipeCatalystRegistration registry) {
         register(registry, false, MekanismJEIRecipeType.OXIDIZING, MekanismJEIRecipeType.DISSOLUTION, MekanismJEIRecipeType.WASHING,
                 MekanismJEIRecipeType.CRYSTALLIZING, MekanismJEIRecipeType.REACTION, MekanismJEIRecipeType.CENTRIFUGING,
-                MekanismJEIRecipeType.NUTRITIONAL_LIQUIFICATION, MekanismJEIRecipeType.PIGMENT_EXTRACTING, MekanismJEIRecipeType.PAINTING);
+                MekanismJEIRecipeType.NUTRITIONAL_LIQUIFICATION, MekanismJEIRecipeType.PIGMENT_EXTRACTING, MekanismJEIRecipeType.PAINTING, MekanismJEIRecipeType.GAS_CONVERSION);
     }
 
     public static void register(IRecipeCatalystRegistration registry, boolean needOrdinary, MekanismJEIRecipeType<?>... categories) {
         for (MekanismJEIRecipeType<?> category : categories) {
             RecipeType<?> recipeType = MekanismJEI.recipeType(category);
-            if (category == MekanismJEIRecipeType.OXIDIZING) {
+            if (category == MekanismJEIRecipeType.GAS_CONVERSION) {
+                register(registry, recipeType, MekanismBlocks.CHEMICAL_DISSOLUTION_CHAMBER, AdvancedFactoryType.DISSOLVING, needOrdinary);
+            } else if (category == MekanismJEIRecipeType.OXIDIZING) {
                 register(registry, recipeType, MekanismBlocks.CHEMICAL_OXIDIZER, AdvancedFactoryType.OXIDIZING, needOrdinary);
             } else if (category == MekanismJEIRecipeType.DISSOLUTION) {
                 register(registry, recipeType, MekanismBlocks.CHEMICAL_DISSOLUTION_CHAMBER, AdvancedFactoryType.DISSOLVING, needOrdinary);
