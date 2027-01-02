@@ -2,11 +2,10 @@ package com.jerry.mekanism_extras.mixin;
 
 import mekanism.common.content.network.InventoryNetwork;
 import mekanism.common.content.transporter.TransporterPathfinder.Pathfinder;
-import mekanism.common.util.WorldUtils;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,7 +13,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
@@ -36,8 +34,8 @@ public abstract class MixinTransporterPathfinder {
     }
 
     // Ordinal two is the estimate for a neighbor. The first two distances bound the search area.
-    @Redirect(method = "find", at = @At(value = "INVOKE", target = "Lmekanism/common/util/WorldUtils;distanceBetween(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)D", ordinal = 2))
-    private double mekanismExtras$estimateRemainingCost(BlockPos start, BlockPos end) {
-        return mekanismExtras$hasSubUnitCost ? 0 : WorldUtils.distanceBetween(start, end);
+    @ModifyExpressionValue(method = "find", at = @At(value = "INVOKE", target = "Lmekanism/common/util/WorldUtils;distanceBetween(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)D", ordinal = 2))
+    private double mekanismExtras$estimateRemainingCost(double original) {
+        return mekanismExtras$hasSubUnitCost ? 0 : original;
     }
 }

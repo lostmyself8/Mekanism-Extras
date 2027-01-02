@@ -16,14 +16,13 @@ import mekanism.common.util.MekanismUtils;
 
 import net.minecraft.nbt.CompoundTag;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.function.Predicate;
 
@@ -33,9 +32,6 @@ public abstract class MixinMachineEnergyContainer<TILE extends TileEntityMekanis
     @Shadow
     @Final
     protected TILE tile;
-
-    @Shadow
-    protected FloatingLong currentEnergyPerTick;
 
     @Shadow
     public abstract void setMaxEnergy(FloatingLong maxEnergy);
@@ -53,11 +49,9 @@ public abstract class MixinMachineEnergyContainer<TILE extends TileEntityMekanis
         super(maxEnergy, canExtract, canInsert, listener);
     }
 
-    @Inject(method = "getEnergyPerTick", at = @At(value = "RETURN"), cancellable = true)
-    public void mixinGetEnergyPerTick(CallbackInfoReturnable<FloatingLong> cir) {
-        if (tile.supportsUpgrade(ExtraUpgrade.CREATIVE)) {
-            cir.setReturnValue(tile.getComponent().isUpgradeInstalled(ExtraUpgrade.CREATIVE) ? FloatingLong.ZERO : currentEnergyPerTick);
-        }
+    @ModifyReturnValue(method = "getEnergyPerTick", at = @At(value = "RETURN"))
+    public FloatingLong mixinGetEnergyPerTick(FloatingLong original) {
+        return tile.supportsUpgrade(ExtraUpgrade.CREATIVE) && tile.getComponent().isUpgradeInstalled(ExtraUpgrade.CREATIVE) ? FloatingLong.ZERO : original;
     }
 
     @Override

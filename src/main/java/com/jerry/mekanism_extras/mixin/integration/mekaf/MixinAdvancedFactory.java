@@ -11,12 +11,14 @@ import mekanism.common.tier.FactoryTier;
 import com.jerry.mekaf.common.content.blocktype.AdvancedFactory;
 import com.jerry.mekmm.common.content.blocktype.MoreMachineMachine.MoreMachineFactoryMachine;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.function.Supplier;
 
+@Pseudo
 @Mixin(value = AdvancedFactory.class, remap = false)
 public abstract class MixinAdvancedFactory extends BlockType {
 

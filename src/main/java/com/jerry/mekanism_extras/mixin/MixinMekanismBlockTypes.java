@@ -14,35 +14,38 @@ import mekanism.common.tier.ChemicalTankTier;
 import mekanism.common.tier.EnergyCubeTier;
 import mekanism.common.tier.FluidTankTier;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.function.Supplier;
 
 @Mixin(value = MekanismBlockTypes.class, remap = false)
 public class MixinMekanismBlockTypes {
 
-    @Inject(method = "createBin", at = @At("RETURN"))
-    private static void injectBinUltimateToAbsolute(BinTier tier, Supplier<?> tile, Supplier<?> upgradeBlock, CallbackInfoReturnable<Machine<?>> cir) {
-        mekanism_extras$addUltimateToAbsolute(tier, cir.getReturnValue(), () -> ExtraBlocks.ABSOLUTE_BIN);
+    @ModifyReturnValue(method = "createBin", at = @At("RETURN"))
+    private static Machine<?> injectBinUltimateToAbsolute(Machine<?> original, BinTier tier, Supplier<?> tile, Supplier<?> upgradeBlock) {
+        mekanism_extras$addUltimateToAbsolute(tier, original, () -> ExtraBlocks.ABSOLUTE_BIN);
+        return original;
     }
 
-    @Inject(method = "createEnergyCube", at = @At("RETURN"))
-    private static void injectEnergyCubeUltimateToAbsolute(EnergyCubeTier tier, Supplier<?> tile, Supplier<?> upgradeBlock, CallbackInfoReturnable<Machine<?>> cir) {
-        mekanism_extras$addUltimateToAbsolute(tier, cir.getReturnValue(), () -> ExtraBlocks.ABSOLUTE_ENERGY_CUBE);
+    @ModifyReturnValue(method = "createEnergyCube", at = @At("RETURN"))
+    private static Machine<?> injectEnergyCubeUltimateToAbsolute(Machine<?> original, EnergyCubeTier tier, Supplier<?> tile, Supplier<?> upgradeBlock) {
+        mekanism_extras$addUltimateToAbsolute(tier, original, () -> ExtraBlocks.ABSOLUTE_ENERGY_CUBE);
+        return original;
     }
 
-    @Inject(method = "createFluidTank", at = @At("RETURN"))
-    private static void injectFluidTankUltimateToAbsolute(FluidTankTier tier, Supplier<?> tile, Supplier<?> upgradeBlock, CallbackInfoReturnable<Machine<?>> cir) {
-        mekanism_extras$addUltimateToAbsolute(tier, cir.getReturnValue(), () -> ExtraBlocks.ABSOLUTE_FLUID_TANK);
+    @ModifyReturnValue(method = "createFluidTank", at = @At("RETURN"))
+    private static Machine<?> injectFluidTankUltimateToAbsolute(Machine<?> original, FluidTankTier tier, Supplier<?> tile, Supplier<?> upgradeBlock) {
+        mekanism_extras$addUltimateToAbsolute(tier, original, () -> ExtraBlocks.ABSOLUTE_FLUID_TANK);
+        return original;
     }
 
-    @Inject(method = "createChemicalTank", at = @At("RETURN"))
-    private static void injectChemicalTankUltimateToAbsolute(ChemicalTankTier tier, Supplier<?> tile, Supplier<?> upgradeBlock, CallbackInfoReturnable<Machine<?>> cir) {
-        mekanism_extras$addUltimateToAbsolute(tier, cir.getReturnValue(), () -> ExtraBlocks.ABSOLUTE_CHEMICAL_TANK);
+    @ModifyReturnValue(method = "createChemicalTank", at = @At("RETURN"))
+    private static Machine<?> injectChemicalTankUltimateToAbsolute(Machine<?> original, ChemicalTankTier tier, Supplier<?> tile, Supplier<?> upgradeBlock) {
+        mekanism_extras$addUltimateToAbsolute(tier, original, () -> ExtraBlocks.ABSOLUTE_CHEMICAL_TANK);
+        return original;
     }
 
     @Unique
