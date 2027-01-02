@@ -34,7 +34,6 @@ import mekanism.common.recipe.lookup.cache.InputRecipeCache.FluidChemical;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
-import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.SlurrySlotInfo;
 import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
 import mekanism.common.upgrade.IUpgradeData;
@@ -63,6 +62,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraSlurryToSlurry
             RecipeError.NOT_ENOUGH_OUTPUT_SPACE,
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
     private static final Set<RecipeError> GLOBAL_ERROR_TYPES = Set.of(
+            RecipeError.NOT_ENOUGH_ENERGY_REDUCED_RATE,
             RecipeError.NOT_ENOUGH_ENERGY,
             RecipeError.NOT_ENOUGH_SECONDARY_INPUT);
 
@@ -88,13 +88,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraSlurryToSlurry
             itemConfig.addSlotInfo(DataType.INPUT_OUTPUT, new InventorySlotInfo(true, true, fluidInputSlot, fluidOutputSlot));
             itemConfig.setDefaults();
         }
-        ConfigInfo slurryConfig = configComponent.getConfig(TransmissionType.SLURRY);
-        if (slurryConfig != null) {
-            slurryConfig.addSlotInfo(DataType.INPUT, new SlurrySlotInfo(true, false, inputSlurryTanks));
-            List<ISlurryTank> ioTank = outputSlurryTanks;
-            ioTank.addAll(inputSlurryTanks);
-            slurryConfig.addSlotInfo(DataType.INPUT_OUTPUT, new SlurrySlotInfo(true, true, ioTank));
-        }
+
         configComponent.setupInputConfig(TransmissionType.FLUID, fluidTank);
 
         ejectorComponent = new TileComponentEjector(this);
@@ -120,7 +114,7 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraSlurryToSlurry
     }
 
     private int getFluidSlotX() {
-        int index = tier.ordinal() - 4;
+        int index = tier.ordinal();
         return 180 + (36 * (index + 2)) + (2 * index);
     }
 
@@ -140,14 +134,14 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraSlurryToSlurry
 
     @Override
     protected boolean isCachedRecipeValid(@Nullable CachedRecipe<FluidSlurryToSlurryRecipe> cached, @NotNull SlurryStack stack) {
-        return false;
+        return cached != null && cached.getRecipe().getChemicalInput().testType(stack) && (fluidTank.isEmpty() || cached.getRecipe().getFluidInput().testType(fluidTank.getFluid()));
     }
 
     @Nullable
     protected FluidSlurryToSlurryRecipe findRecipe(int process, @NotNull SlurryStack fallbackInput, @NotNull ISlurryTank outputTanks) {
         FluidStack inputA = fluidTank.getFluid();
         SlurryStack output = outputTanks.getStack();
-        return getRecipeType().getInputCache().findTypeBasedRecipe(level, inputA, fallbackInput, recipe -> output.isTypeEqual(recipe.getOutput(inputA, fallbackInput)));
+        return getRecipeType().getInputCache().findTypeBasedRecipe(level, inputA, fallbackInput, recipe -> output.isEmpty() || output.isTypeEqual(recipe.getOutput(inputA, fallbackInput)));
     }
 
     @Override
@@ -190,9 +184,6 @@ public class TileEntityExtraWashingFactory extends TileEntityExtraSlurryToSlurry
     public List<Component> getInfo(@NotNull Upgrade upgrade) {
         return upgrade == Upgrade.SPEED ? UpgradeUtils.getExpScaledInfo(this, upgrade) : super.getInfo(upgrade);
     }
-
-    @Override
-    protected void sortInventoryOrTank() {}
 
     @Override
     public void parseUpgradeData(@NotNull IUpgradeData upgradeData) {

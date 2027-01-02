@@ -72,6 +72,10 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
         ConfigInfo slurryConfig = configComponent.getConfig(TransmissionType.SLURRY);
         if (slurryConfig != null) {
             slurryConfig.addSlotInfo(DataType.OUTPUT, new SlurrySlotInfo(false, true, outputSlurryTanks));
+            slurryConfig.addSlotInfo(DataType.INPUT, new SlurrySlotInfo(true, false, inputSlurryTanks));
+            List<ISlurryTank> ioTanks = new ArrayList<>(outputSlurryTanks);
+            ioTanks.addAll(inputSlurryTanks);
+            slurryConfig.addSlotInfo(DataType.INPUT_OUTPUT, new SlurrySlotInfo(true, true, ioTanks));
             slurryConfig.fill(DataType.INPUT);
             slurryConfig.setDataType(DataType.OUTPUT, RelativeSide.RIGHT);
             slurryConfig.setEjecting(true);
@@ -137,7 +141,7 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
         if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<RECIPE> cached = getCachedRecipe(process);
-            if (isCachedRecipeValid(cached, fallbackInput)) {
+            if (outputTank.isEmpty() && isCachedRecipeValid(cached, fallbackInput)) {
                 // Our input matches the recipe we have cached for this slot
                 return cached.getRecipe();
             }
@@ -149,8 +153,8 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
             // We could not find any valid recipe for the given item that matches the items in the current output slots
             return null;
         }
-        if (updateCache) {
-            // If we want to update the cache, then create a new cache with the recipe we found and update the cache
+        if (updateCache && (progress[process] == 0 || getCachedRecipe(process) != null)) {
+            // Preserve a missing cache with saved progress so its first lookup restores persistent recipe state.
             recipeCacheLookupMonitors[process].updateCachedRecipe(foundRecipe);
         }
         return foundRecipe;
@@ -187,7 +191,6 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
         if (upgradeData instanceof SlurryToSlurryUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(data.energySlot.serializeNBT());
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -195,12 +198,13 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
                 // Copy the stack using NBT so that if it is not actually valid due to a reload we don't crash
                 inputSlurryTanks.get(i).deserializeNBT(data.inputTanks.get(i).serializeNBT());
             }
-            for (int i = 0; i < data.outputTanks.size(); i++) {
+            for (int i = 0; i < data.inputTanks.size(); i++) {
                 outputSlurryTanks.get(i).setStack(data.outputTanks.get(i).getStack());
             }
             for (ITileComponent component : getComponents()) {
                 component.read(data.components);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
         } else {
             super.parseUpgradeData(upgradeData);
         }
@@ -221,7 +225,7 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
                 emptyProcesses.add(processInfo);
             } else {
                 SlurryStack inputStack = inputTank.getStack();
-                SlurryToSlurryRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(inputStack, i -> new SlurryToSlurryRecipeProcessInfo());
+                SlurryToSlurryRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(new SlurryStack(inputStack, 1), i -> new SlurryToSlurryRecipeProcessInfo());
                 recipeProcessInfo.processes.add(processInfo);
                 recipeProcessInfo.totalAmount += inputStack.getAmount();
                 if (recipeProcessInfo.lazyMinPerTank == null && !CommonWorldTickHandler.flushTagAndRecipeCaches) {
@@ -240,8 +244,8 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
             if (recipeProcessInfo.lazyMinPerTank == null) {
                 recipeProcessInfo.lazyMinPerTank = () -> {
                     SlurryStack item = entry.getKey();
-                    SlurryStack largerInput = new SlurryStack(item, Math.min(MAX_CHEMICAL * tier.processes, recipeProcessInfo.totalAmount));
                     SlurryToSlurryProcessInfo processInfo = recipeProcessInfo.processes.get(0);
+                    SlurryStack largerInput = new SlurryStack(item, Math.min(processInfo.inputTank().getCapacity(), recipeProcessInfo.totalAmount));
                     RECIPE recipe = getRecipeForInput(processInfo.process(), largerInput, processInfo.outputTank(), true);
                     if (recipe != null) {
                         return Math.max(1, getNeededInput(recipe, largerInput));
@@ -273,7 +277,7 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
             int added = 0;
             List<SlurryToSlurryProcessInfo> toRemove = new ArrayList<>();
             for (SlurryToSlurryProcessInfo emptyProcess : emptyProcesses) {
-                if (inputProducesOutput(emptyProcess.process(), sourceStack, emptyProcess.outputTank(), true)) {
+                if (emptyProcess.inputTank().isValid(sourceStack) && inputProducesOutput(emptyProcess.process(), sourceStack, emptyProcess.outputTank(), true)) {
                     recipeProcessInfo.processes.add(emptyProcess);
                     toRemove.add(emptyProcess);
                     added++;
@@ -297,7 +301,7 @@ public abstract class TileEntityExtraSlurryToSlurryFactory<RECIPE extends Mekani
                 continue;
             }
             SlurryStack item = entry.getKey();
-            long maxAmount = MAX_CHEMICAL * tier.processes;
+            long maxAmount = recipeProcessInfo.processes.get(0).inputTank().getCapacity();
             long numberPerTank = recipeProcessInfo.totalAmount / processAmount;
             if (numberPerTank == maxAmount) {
                 continue;

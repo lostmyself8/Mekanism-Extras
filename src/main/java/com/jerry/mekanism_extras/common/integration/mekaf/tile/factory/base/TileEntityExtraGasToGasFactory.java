@@ -72,6 +72,10 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
         ConfigInfo gasConfig = configComponent.getConfig(TransmissionType.GAS);
         if (gasConfig != null) {
             gasConfig.addSlotInfo(DataType.OUTPUT, new GasSlotInfo(false, true, outputGasTanks));
+            gasConfig.addSlotInfo(DataType.INPUT, new GasSlotInfo(true, false, inputGasTanks));
+            List<IGasTank> ioTanks = new ArrayList<>(outputGasTanks);
+            ioTanks.addAll(inputGasTanks);
+            gasConfig.addSlotInfo(DataType.INPUT_OUTPUT, new GasSlotInfo(true, true, ioTanks));
         }
 
         ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
@@ -136,7 +140,7 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
         if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<RECIPE> cached = getCachedRecipe(process);
-            if (isCachedRecipeValid(cached, fallbackInput)) {
+            if (outputTank.isEmpty() && isCachedRecipeValid(cached, fallbackInput)) {
                 // Our input matches the recipe we have cached for this slot
                 return cached.getRecipe();
             }
@@ -148,8 +152,8 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
             // We could not find any valid recipe for the given item that matches the items in the current output slots
             return null;
         }
-        if (updateCache) {
-            // If we want to update the cache, then create a new cache with the recipe we found and update the cache
+        if (updateCache && (progress[process] == 0 || getCachedRecipe(process) != null)) {
+            // Preserve a missing cache with saved progress so its first lookup restores persistent recipe state.
             recipeCacheLookupMonitors[process].updateCachedRecipe(foundRecipe);
         }
         return foundRecipe;
@@ -186,7 +190,6 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
         if (upgradeData instanceof GasToGasUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(data.energySlot.serializeNBT());
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -195,13 +198,14 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
                 inputGasTanks.get(i).deserializeNBT(data.inputTanks.get(i).serializeNBT());
             }
 
-            for (int i = 0; i < data.outputTanks.size(); i++) {
+            for (int i = 0; i < data.inputTanks.size(); i++) {
                 outputGasTanks.get(i).setStack(data.outputTanks.get(i).getStack());
             }
 
             for (ITileComponent component : getComponents()) {
                 component.read(data.components);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
         } else {
             super.parseUpgradeData(upgradeData);
         }
@@ -222,7 +226,7 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
                 emptyProcesses.add(processInfo);
             } else {
                 GasStack inputStack = inputTank.getStack();
-                GasToGasRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(inputStack, i -> new GasToGasRecipeProcessInfo());
+                GasToGasRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(new GasStack(inputStack, 1), i -> new GasToGasRecipeProcessInfo());
                 recipeProcessInfo.processes.add(processInfo);
                 recipeProcessInfo.totalAmount += inputStack.getAmount();
                 if (recipeProcessInfo.lazyMinPerTank == null && !CommonWorldTickHandler.flushTagAndRecipeCaches) {
@@ -241,8 +245,8 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
             if (recipeProcessInfo.lazyMinPerTank == null) {
                 recipeProcessInfo.lazyMinPerTank = () -> {
                     GasStack item = entry.getKey();
-                    GasStack largerInput = new GasStack(item, Math.min(MAX_CHEMICAL * tier.processes, recipeProcessInfo.totalAmount));
                     GasToGasProcessInfo processInfo = recipeProcessInfo.processes.get(0);
+                    GasStack largerInput = new GasStack(item, Math.min(processInfo.inputTank().getCapacity(), recipeProcessInfo.totalAmount));
                     RECIPE recipe = getRecipeForInput(processInfo.process(), largerInput, processInfo.outputTank(), true);
                     if (recipe != null) {
                         return Math.max(1, getNeededInput(recipe, largerInput));
@@ -274,7 +278,7 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
             int added = 0;
             List<GasToGasProcessInfo> toRemove = new ArrayList<>();
             for (GasToGasProcessInfo emptyProcess : emptyProcesses) {
-                if (inputProducesOutput(emptyProcess.process(), sourceStack, emptyProcess.outputTank(), true)) {
+                if (emptyProcess.inputTank().isValid(sourceStack) && inputProducesOutput(emptyProcess.process(), sourceStack, emptyProcess.outputTank(), true)) {
                     recipeProcessInfo.processes.add(emptyProcess);
                     toRemove.add(emptyProcess);
                     added++;
@@ -298,7 +302,7 @@ public abstract class TileEntityExtraGasToGasFactory<RECIPE extends MekanismReci
                 continue;
             }
             GasStack item = entry.getKey();
-            long maxAmount = MAX_CHEMICAL * tier.processes;
+            long maxAmount = recipeProcessInfo.processes.get(0).inputTank().getCapacity();
             long numberPerTank = recipeProcessInfo.totalAmount / processAmount;
             if (numberPerTank == maxAmount) {
                 continue;

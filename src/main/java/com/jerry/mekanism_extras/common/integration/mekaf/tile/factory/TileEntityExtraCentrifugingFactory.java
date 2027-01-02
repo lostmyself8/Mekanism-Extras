@@ -22,7 +22,6 @@ import mekanism.common.tile.base.SubstanceType;
 import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
-import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.GasSlotInfo;
 import mekanism.common.tile.interfaces.IBoundingBlock;
 import mekanism.common.util.MekanismUtils;
 import mekanism.common.util.UpgradeUtils;
@@ -47,6 +46,7 @@ public class TileEntityExtraCentrifugingFactory extends TileEntityExtraGasToGasF
             RecipeError.NOT_ENOUGH_OUTPUT_SPACE,
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
     private static final Set<RecipeError> GLOBAL_ERROR_TYPES = Set.of(
+            RecipeError.NOT_ENOUGH_ENERGY_REDUCED_RATE,
             RecipeError.NOT_ENOUGH_ENERGY);
 
     public TileEntityExtraCentrifugingFactory(IBlockProvider blockProvider, BlockPos pos, BlockState state) {
@@ -54,10 +54,6 @@ public class TileEntityExtraCentrifugingFactory extends TileEntityExtraGasToGasF
 
         ConfigInfo gasConfig = configComponent.getConfig(TransmissionType.GAS);
         if (gasConfig != null) {
-            gasConfig.addSlotInfo(DataType.INPUT, new GasSlotInfo(true, false, inputGasTanks));
-            List<IGasTank> ioTank = outputGasTanks;
-            ioTank.addAll(inputGasTanks);
-            gasConfig.addSlotInfo(DataType.INPUT_OUTPUT, new GasSlotInfo(true, true, ioTank));
             gasConfig.fill(DataType.INPUT);
             gasConfig.setDataType(DataType.OUTPUT, RelativeSide.FRONT);
             gasConfig.setEjecting(true);
@@ -78,7 +74,7 @@ public class TileEntityExtraCentrifugingFactory extends TileEntityExtraGasToGasF
     protected GasToGasRecipe findRecipe(int process, @NotNull GasStack fallbackInput, @NotNull IGasTank outputTanks) {
         GasStack output = outputTanks.getStack();
         SingleChemical<Gas, GasStack, GasToGasRecipe> inputCache = getRecipeType().getInputCache();
-        return inputCache.findTypeBasedRecipe(level, fallbackInput, recipe -> output.isTypeEqual(recipe.getOutput(fallbackInput)));
+        return inputCache.findTypeBasedRecipe(level, fallbackInput, recipe -> output.isEmpty() || output.isTypeEqual(recipe.getOutput(fallbackInput)));
     }
 
     @Override

@@ -27,6 +27,7 @@ import mekanism.common.capabilities.holder.slot.InventorySlotHelper;
 import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerChemicalTankWrapper;
 import mekanism.common.integration.computer.SpecialComputerMethodWrapper.ComputerIInventorySlotWrapper;
 import mekanism.common.integration.computer.annotation.WrappingComputerMethod;
+import mekanism.common.inventory.container.slot.SlotOverlay;
 import mekanism.common.inventory.slot.chemical.GasInventorySlot;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
@@ -104,13 +105,14 @@ public class TileEntityExtraDissolvingFactory extends TileEntityExtraItemToMerge
     @Override
     protected void addGasTanks(ChemicalTankHelper<Gas, GasStack, IGasTank> builder, IContentsListener listener, IContentsListener updateSortingListener) {
         super.addGasTanks(builder, listener, updateSortingListener);
-        builder.addTank(injectTank = ChemicalTankBuilder.GAS.input(MAX_CHEMICAL * tier.processes, this::containsRecipeB, markAllMonitorsChanged(listener)));
+        builder.addTank(injectTank = ChemicalTankBuilder.GAS.input(MAX_CHEMICAL * tier.processes * tier.processes, this::containsRecipeB, markAllMonitorsChanged(listener)));
     }
 
     @Override
     protected void addSlots(InventorySlotHelper builder, IContentsListener listener, IContentsListener updateSortingListener) {
         super.addSlots(builder, listener, updateSortingListener);
         builder.addSlot(gasInputSlot = GasInventorySlot.fillOrConvert(injectTank, this::getLevel, listener, 7, 70));
+        gasInputSlot.setSlotOverlay(SlotOverlay.MINUS);
     }
 
     @Override
@@ -136,15 +138,18 @@ public class TileEntityExtraDissolvingFactory extends TileEntityExtraItemToMerge
     @Nullable
     protected ChemicalDissolutionRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull MergedChemicalTank outputTanks) {
         return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, injectTank.getStack(), recipe -> {
+            if (outputTanks.getCurrent() == MergedChemicalTank.Current.EMPTY) {
+                return true;
+            }
             ChemicalStack<?> stack = recipe.getOutput(fallbackInput, injectTank.getStack()).getChemicalStack();
             if (stack instanceof GasStack output) {
-                return output.isTypeEqual(output);
+                return outputTanks.getGasTank().getStack().isTypeEqual(output);
             } else if (stack instanceof InfusionStack output) {
-                return output.isTypeEqual(output);
+                return outputTanks.getInfusionTank().getStack().isTypeEqual(output);
             } else if (stack instanceof PigmentStack output) {
-                return output.isTypeEqual(output);
+                return outputTanks.getPigmentTank().getStack().isTypeEqual(output);
             } else if (stack instanceof SlurryStack output) {
-                return output.isTypeEqual(output);
+                return outputTanks.getSlurryTank().getStack().isTypeEqual(output);
             }
             return false;
         });
