@@ -116,7 +116,7 @@ public class TileEntityExtraPlantingFactory extends TileEntityExtraMoreMachineFa
     @Override
     public @Nullable IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener) {
         ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper.forSideGasWithConfig(this::getDirection, this::getConfig);
-        gasTank = ChemicalTankBuilder.GAS.create(TileEntityAdvancedElectricMachine.MAX_GAS * tier.processes, this::containsRecipeB,
+        gasTank = ChemicalTankBuilder.GAS.create(TileEntityAdvancedElectricMachine.MAX_GAS * tier.processes * tier.processes, this::containsRecipeB,
                 markAllMonitorsChanged(listener));
         builder.addTank(gasTank);
         return builder.build();

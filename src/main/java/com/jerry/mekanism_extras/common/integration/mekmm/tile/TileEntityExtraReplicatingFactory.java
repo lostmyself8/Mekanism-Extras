@@ -93,7 +93,7 @@ public class TileEntityExtraReplicatingFactory extends TileEntityExtraItemToItem
     @Override
     public @Nullable IChemicalTankHolder<Gas, GasStack, IGasTank> getInitialGasTanks(IContentsListener listener) {
         ChemicalTankHelper<Gas, GasStack, IGasTank> builder = ChemicalTankHelper.forSideGasWithConfig(this::getDirection, this::getConfig);
-        gasTank = ChemicalTankBuilder.GAS.create(MAX_GAS * tier.processes, TileEntityExtraReplicatingFactory::isValidChemicalInput, markAllMonitorsChanged(listener));
+        gasTank = ChemicalTankBuilder.GAS.create(MAX_GAS * tier.processes * tier.processes, TileEntityExtraReplicatingFactory::isValidChemicalInput, markAllMonitorsChanged(listener));
         builder.addTank(gasTank);
         return builder.build();
     }
