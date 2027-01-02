@@ -22,6 +22,7 @@
     "MixinTurbineMultiblockData",
     "MixinUpgrade",
     "MixinUpgradeUtils",
+    "WTHITLookingAtHelperAccessor",
     "integration.mekaf.MixinAdvancedFactory",
     "integration.mekmm.MixinMoreMachineFactory"
   ],

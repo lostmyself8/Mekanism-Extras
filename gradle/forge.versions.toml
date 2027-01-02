@@ -9,6 +9,9 @@ mekanism = "1.20.1-10.4.16.80"
 
 ## modrinth maven ##
 jade = "11.13.2+forge"
+wthit = "forge-8.22.0"
+badpackets = "forge-0.4.3"
+top = "1.20.1-10.0.6"
 jer = "1.4.0.247"
 embeddium = "0.3.31+mc1.20.1"
 oculus = "1.20.1-1.8.0"
@@ -38,6 +41,9 @@ jer                 = { module = "maven.modrinth:just-enough-resources-jer", ver
 mekanism            = { module = "mekanism:Mekanism", version.ref = "mekanism" }
 shimmer             = { module = "com.lowdragmc.shimmer:Shimmer-forge", version.ref = "shimmer" }
 jade                = { module = "maven.modrinth:jade", version.ref = "jade" }
+wthit               = { module = "maven.modrinth:wthit", version.ref = "wthit" }
+badpackets          = { module = "maven.modrinth:badpackets", version.ref = "badpackets" }
+top                 = { module = "maven.modrinth:the-one-probe", version.ref = "top" }
 embeddium           = { module = "maven.modrinth:embeddium", version.ref = "embeddium" }
 oculus              = { module = "maven.modrinth:oculus", version.ref = "oculus" }
 ferritecore         = { module = "maven.modrinth:uXXizFIs", version.ref = "ferritecore" }

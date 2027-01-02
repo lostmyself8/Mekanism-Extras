@@ -1,16 +1,12 @@
-package com.jerry.mekanism_extras.common.integration.jade;
+package com.jerry.mekanism_extras.common.integration.lookingat.jade;
 
-import com.jerry.mekanism_extras.common.integration.jade.MatrixJadeData.Energy;
-import com.jerry.mekanism_extras.common.util.text.ExtraEnergyDisplay;
+import com.jerry.mekanism_extras.common.integration.lookingat.MatrixEnergyData;
+import com.jerry.mekanism_extras.common.integration.lookingat.MatrixEnergyElement;
 
-import mekanism.client.render.MekanismRenderer;
-import mekanism.common.integration.lookingat.LookingAtElement;
 import mekanism.common.integration.lookingat.LookingAtUtils;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec2;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,36 +21,18 @@ import java.util.List;
  */
 public final class MatrixJadeTooltip extends Element {
 
-    private final LookingAtElement bar;
+    private final MatrixEnergyElement bar;
 
-    private MatrixJadeTooltip(Energy energy) {
+    private MatrixJadeTooltip(MatrixEnergyData energy) {
         tag(LookingAtUtils.ENERGY);
-        bar = new LookingAtElement(0xFF000000, 0xFFFFFF) {
-
-            private final Component text = ExtraEnergyDisplay.of(energy.stored(), energy.capacity()).getTextComponent();
-
-            @Override
-            public int getScaledLevel(int level) {
-                return energy.stored().scale(level, energy.capacity());
-            }
-
-            @Override
-            public TextureAtlasSprite getIcon() {
-                return MekanismRenderer.energyIcon;
-            }
-
-            @Override
-            public Component getText() {
-                return text;
-            }
-        };
+        bar = new MatrixEnergyElement(energy);
     }
 
     /**
      * Replacing only an existing energy element respects Mekanism's visibility setting and keeps the row in place.
      */
     public static void replace(ITooltip tooltip, CompoundTag serverData) {
-        Energy energy = MatrixJadeData.read(serverData);
+        MatrixEnergyData energy = MatrixJadeData.read(serverData);
         if (energy == null) {
             return;
         }
