@@ -5,7 +5,10 @@ dependencies {
 
     // Mixin (& Extras)
     annotationProcessor(variantOf(libs.mixin) { classifier("processor") })
-    api(annotationProcessor(forge.mixinExtras.common.get()))
+    compileOnly(annotationProcessor(forge.mixinExtras.common.get()))
+    // Forge's platform jar supplies the early bootstrap and the nested runtime library.
+    modLocalRuntime(forge.mixinExtras.forge)
+    jarJar(forge.mixinExtras.forge)
 
     // Recipe Viewers
     modCompileOnly(forge.bundles.jei)
