@@ -14,7 +14,6 @@
     "LogisticalTransporterBaseAccessor",
     "MixinMachineEnergyContainer",
     "MixinMekanismBlockTypes",
-    "MixinMekanismShapedRecipe",
     "MixinSimpleJsonResourceReloadListener",
     "MixinTileComponentEjector",
     "MixinTileEntityLogisticalSorter",
