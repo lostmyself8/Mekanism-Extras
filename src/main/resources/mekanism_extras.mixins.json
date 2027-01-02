@@ -14,6 +14,7 @@
     "LogisticalTransporterBaseAccessor",
     "MixinMachineEnergyContainer",
     "MixinMekanismBlockTypes",
+    "MixinSimpleJsonResourceReloadListener",
     "MixinTileComponentEjector",
     "MixinTileEntityLogisticalSorter",
     "MixinTransporterPathfinder",
@@ -21,6 +22,7 @@
     "MixinTurbineMultiblockData",
     "MixinUpgrade",
     "MixinUpgradeUtils",
+    "WTHITLookingAtHelperAccessor",
     "integration.mekaf.MixinAdvancedFactory",
     "integration.mekmm.MixinMoreMachineFactory"
   ],

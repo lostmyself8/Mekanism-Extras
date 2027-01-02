@@ -5,6 +5,7 @@ import com.jerry.mekanism_extras.common.integration.mekaf.inventory.slot.ExtraAd
 import mekanism.api.Action;
 import mekanism.api.IContentsListener;
 import mekanism.api.RelativeSide;
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.IChemicalTank;
 import mekanism.api.chemical.gas.Gas;
 import mekanism.api.chemical.gas.GasStack;
@@ -39,6 +40,7 @@ import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.GasSlotInfo;
 import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.InfusionSlotInfo;
 import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.PigmentSlotInfo;
 import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.SlurrySlotInfo;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.upgrade.IUpgradeData;
 
 import net.minecraft.core.BlockPos;
@@ -50,7 +52,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -127,7 +128,12 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
             slurryConfig.fill(DataType.INPUT);
             slurryConfig.setCanEject(false);
         }
-        configComponent.setupItemIOConfig(Collections.emptyList(), outputItemSlots, energySlot, false);
+        ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
+        if (itemConfig != null) {
+            itemConfig.addSlotInfo(DataType.OUTPUT, new InventorySlotInfo(false, true, outputItemSlots));
+            itemConfig.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, energySlot));
+            itemConfig.setDefaults();
+        }
     }
 
     @Override
@@ -187,7 +193,6 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
         if (upgradeData instanceof MergedToItemUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(data.energySlot.serializeNBT());
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -204,6 +209,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
             for (ITileComponent component : getComponents()) {
                 component.read(data.components);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
         } else {
             super.parseUpgradeData(upgradeData);
         }
@@ -213,6 +219,12 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     public int TankCount() {
         return 1;
     }
+
+    /** Gets the complete recipe input size before balancing one chemical type across processes. */
+    protected abstract long getNeededInput(ChemicalStack<?> input);
+
+    /** Checks that a newly assigned chemical can produce an item compatible with this process output. */
+    protected abstract boolean inputProducesOutput(ChemicalStack<?> input, IInventorySlot outputSlot);
 
     @Override
     protected void sortInventoryOrTank() {
@@ -228,16 +240,23 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
         for (MergedToItemProcessInfo processInfo : processInfoSlots) {
             IGasTank inputTank = processInfo.inputTank().getGasTank();
             if (inputTank.isEmpty()) {
-                emptyProcesses.add(processInfo);
+                if (processInfo.inputTank().getCurrent() == Current.EMPTY) {
+                    emptyProcesses.add(processInfo);
+                }
             } else {
                 GasStack inputStack = inputTank.getStack();
-                GasToItemRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(inputStack, i -> new GasToItemRecipeProcessInfo());
+                GasToItemRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(new GasStack(inputStack, 1), i -> new GasToItemRecipeProcessInfo());
                 recipeProcessInfo.processes.add(processInfo);
                 recipeProcessInfo.totalAmount += inputStack.getAmount();
             }
         }
         if (processes.isEmpty()) {
             return;
+        }
+        for (Entry<GasStack, GasToItemRecipeProcessInfo> entry : processes.entrySet()) {
+            GasToItemRecipeProcessInfo info = entry.getValue();
+            long capacity = info.processes.get(0).inputTank().getGasTank().getCapacity();
+            info.minPerTank = Math.max(1, getNeededInput(new GasStack(entry.getKey(), Math.min(capacity, info.totalAmount))));
         }
         if (!emptyProcesses.isEmpty()) {
             addEmptyGasTanksAsTargets(processes, emptyProcesses);
@@ -248,7 +267,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     protected void addEmptyGasTanksAsTargets(Map<GasStack, GasToItemRecipeProcessInfo> processes, List<MergedToItemProcessInfo> emptyProcesses) {
         for (Entry<GasStack, GasToItemRecipeProcessInfo> entry : processes.entrySet()) {
             GasToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
-            long minPerTank = 1;
+            long minPerTank = recipeProcessInfo.minPerTank;
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
             if (maxTanks <= 1) {
                 continue;
@@ -261,6 +280,10 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
             int added = 0;
             List<MergedToItemProcessInfo> toRemove = new ArrayList<>();
             for (MergedToItemProcessInfo emptyProcess : emptyProcesses) {
+                GasStack candidate = new GasStack(entry.getKey(), Math.min(emptyProcess.inputTank().getGasTank().getCapacity(), recipeProcessInfo.totalAmount));
+                if (emptyProcess.inputTank().getCurrent() != Current.EMPTY || !inputProducesOutput(candidate, emptyProcess.outputSlot())) {
+                    continue;
+                }
                 recipeProcessInfo.processes.add(emptyProcess);
                 toRemove.add(emptyProcess);
                 added++;
@@ -283,19 +306,25 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
                 continue;
             }
             GasStack item = entry.getKey();
-            long maxAmount = MAX_CHEMICAL * tier.processes;
+            long maxAmount = recipeProcessInfo.processes.get(0).inputTank().getGasTank().getCapacity();
             long numberPerTank = recipeProcessInfo.totalAmount / processAmount;
             if (numberPerTank == maxAmount) {
                 continue;
             }
             long remainder = recipeProcessInfo.totalAmount % processAmount;
+            long minPerTank = recipeProcessInfo.minPerTank;
+            long perTankRemainder = numberPerTank % minPerTank;
+            numberPerTank -= perTankRemainder;
+            remainder += perTankRemainder * processAmount;
+            long increment = Math.min(minPerTank, maxAmount - numberPerTank);
             for (int i = 0; i < processAmount; i++) {
                 MergedToItemProcessInfo processInfo = recipeProcessInfo.processes.get(i);
                 IGasTank inputTank = processInfo.inputTank().getGasTank();
                 long sizeForTank = numberPerTank;
                 if (remainder > 0) {
-                    sizeForTank++;
-                    remainder--;
+                    long extra = Math.min(remainder, increment);
+                    sizeForTank += extra;
+                    remainder -= extra;
                 }
                 if (inputTank.isEmpty()) {
                     if (sizeForTank > 0) {
@@ -318,16 +347,23 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
         for (MergedToItemProcessInfo processInfo : processInfoSlots) {
             IInfusionTank inputTank = processInfo.inputTank().getInfusionTank();
             if (inputTank.isEmpty()) {
-                emptyProcesses.add(processInfo);
+                if (processInfo.inputTank().getCurrent() == Current.EMPTY) {
+                    emptyProcesses.add(processInfo);
+                }
             } else {
                 InfusionStack inputStack = inputTank.getStack();
-                InfusionToItemRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(inputStack, i -> new InfusionToItemRecipeProcessInfo());
+                InfusionToItemRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(new InfusionStack(inputStack, 1), i -> new InfusionToItemRecipeProcessInfo());
                 recipeProcessInfo.processes.add(processInfo);
                 recipeProcessInfo.totalAmount += inputStack.getAmount();
             }
         }
         if (processes.isEmpty()) {
             return;
+        }
+        for (Entry<InfusionStack, InfusionToItemRecipeProcessInfo> entry : processes.entrySet()) {
+            InfusionToItemRecipeProcessInfo info = entry.getValue();
+            long capacity = info.processes.get(0).inputTank().getInfusionTank().getCapacity();
+            info.minPerTank = Math.max(1, getNeededInput(new InfusionStack(entry.getKey(), Math.min(capacity, info.totalAmount))));
         }
         if (!emptyProcesses.isEmpty()) {
             addEmptyInfusionTanksAsTargets(processes, emptyProcesses);
@@ -338,7 +374,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     protected void addEmptyInfusionTanksAsTargets(Map<InfusionStack, InfusionToItemRecipeProcessInfo> processes, List<MergedToItemProcessInfo> emptyProcesses) {
         for (Entry<InfusionStack, InfusionToItemRecipeProcessInfo> entry : processes.entrySet()) {
             InfusionToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
-            long minPerTank = 1;
+            long minPerTank = recipeProcessInfo.minPerTank;
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
             if (maxTanks <= 1) {
                 continue;
@@ -351,6 +387,10 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
             int added = 0;
             List<MergedToItemProcessInfo> toRemove = new ArrayList<>();
             for (MergedToItemProcessInfo emptyProcess : emptyProcesses) {
+                InfusionStack candidate = new InfusionStack(entry.getKey(), Math.min(emptyProcess.inputTank().getInfusionTank().getCapacity(), recipeProcessInfo.totalAmount));
+                if (emptyProcess.inputTank().getCurrent() != Current.EMPTY || !inputProducesOutput(candidate, emptyProcess.outputSlot())) {
+                    continue;
+                }
                 recipeProcessInfo.processes.add(emptyProcess);
                 toRemove.add(emptyProcess);
                 added++;
@@ -373,19 +413,25 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
                 continue;
             }
             InfusionStack item = entry.getKey();
-            long maxAmount = MAX_CHEMICAL * tier.processes;
+            long maxAmount = recipeProcessInfo.processes.get(0).inputTank().getInfusionTank().getCapacity();
             long numberPerTank = recipeProcessInfo.totalAmount / processAmount;
             if (numberPerTank == maxAmount) {
                 continue;
             }
             long remainder = recipeProcessInfo.totalAmount % processAmount;
+            long minPerTank = recipeProcessInfo.minPerTank;
+            long perTankRemainder = numberPerTank % minPerTank;
+            numberPerTank -= perTankRemainder;
+            remainder += perTankRemainder * processAmount;
+            long increment = Math.min(minPerTank, maxAmount - numberPerTank);
             for (int i = 0; i < processAmount; i++) {
                 MergedToItemProcessInfo processInfo = recipeProcessInfo.processes.get(i);
                 IInfusionTank inputTank = processInfo.inputTank().getInfusionTank();
                 long sizeForTank = numberPerTank;
                 if (remainder > 0) {
-                    sizeForTank++;
-                    remainder--;
+                    long extra = Math.min(remainder, increment);
+                    sizeForTank += extra;
+                    remainder -= extra;
                 }
                 if (inputTank.isEmpty()) {
                     if (sizeForTank > 0) {
@@ -408,16 +454,23 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
         for (MergedToItemProcessInfo processInfo : processInfoSlots) {
             IPigmentTank inputTank = processInfo.inputTank().getPigmentTank();
             if (inputTank.isEmpty()) {
-                emptyProcesses.add(processInfo);
+                if (processInfo.inputTank().getCurrent() == Current.EMPTY) {
+                    emptyProcesses.add(processInfo);
+                }
             } else {
                 PigmentStack inputStack = inputTank.getStack();
-                PigmentToItemRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(inputStack, i -> new PigmentToItemRecipeProcessInfo());
+                PigmentToItemRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(new PigmentStack(inputStack, 1), i -> new PigmentToItemRecipeProcessInfo());
                 recipeProcessInfo.processes.add(processInfo);
                 recipeProcessInfo.totalAmount += inputStack.getAmount();
             }
         }
         if (processes.isEmpty()) {
             return;
+        }
+        for (Entry<PigmentStack, PigmentToItemRecipeProcessInfo> entry : processes.entrySet()) {
+            PigmentToItemRecipeProcessInfo info = entry.getValue();
+            long capacity = info.processes.get(0).inputTank().getPigmentTank().getCapacity();
+            info.minPerTank = Math.max(1, getNeededInput(new PigmentStack(entry.getKey(), Math.min(capacity, info.totalAmount))));
         }
         if (!emptyProcesses.isEmpty()) {
             addEmptyPigmentTanksAsTargets(processes, emptyProcesses);
@@ -428,7 +481,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     protected void addEmptyPigmentTanksAsTargets(Map<PigmentStack, PigmentToItemRecipeProcessInfo> processes, List<MergedToItemProcessInfo> emptyProcesses) {
         for (Entry<PigmentStack, PigmentToItemRecipeProcessInfo> entry : processes.entrySet()) {
             PigmentToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
-            long minPerTank = 1;
+            long minPerTank = recipeProcessInfo.minPerTank;
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
             if (maxTanks <= 1) {
                 continue;
@@ -441,6 +494,10 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
             int added = 0;
             List<MergedToItemProcessInfo> toRemove = new ArrayList<>();
             for (MergedToItemProcessInfo emptyProcess : emptyProcesses) {
+                PigmentStack candidate = new PigmentStack(entry.getKey(), Math.min(emptyProcess.inputTank().getPigmentTank().getCapacity(), recipeProcessInfo.totalAmount));
+                if (emptyProcess.inputTank().getCurrent() != Current.EMPTY || !inputProducesOutput(candidate, emptyProcess.outputSlot())) {
+                    continue;
+                }
                 recipeProcessInfo.processes.add(emptyProcess);
                 toRemove.add(emptyProcess);
                 added++;
@@ -463,19 +520,25 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
                 continue;
             }
             PigmentStack item = entry.getKey();
-            long maxAmount = MAX_CHEMICAL * tier.processes;
+            long maxAmount = recipeProcessInfo.processes.get(0).inputTank().getPigmentTank().getCapacity();
             long numberPerTank = recipeProcessInfo.totalAmount / processAmount;
             if (numberPerTank == maxAmount) {
                 continue;
             }
             long remainder = recipeProcessInfo.totalAmount % processAmount;
+            long minPerTank = recipeProcessInfo.minPerTank;
+            long perTankRemainder = numberPerTank % minPerTank;
+            numberPerTank -= perTankRemainder;
+            remainder += perTankRemainder * processAmount;
+            long increment = Math.min(minPerTank, maxAmount - numberPerTank);
             for (int i = 0; i < processAmount; i++) {
                 MergedToItemProcessInfo processInfo = recipeProcessInfo.processes.get(i);
                 IPigmentTank inputTank = processInfo.inputTank().getPigmentTank();
                 long sizeForTank = numberPerTank;
                 if (remainder > 0) {
-                    sizeForTank++;
-                    remainder--;
+                    long extra = Math.min(remainder, increment);
+                    sizeForTank += extra;
+                    remainder -= extra;
                 }
                 if (inputTank.isEmpty()) {
                     if (sizeForTank > 0) {
@@ -498,16 +561,23 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
         for (MergedToItemProcessInfo processInfo : processInfoSlots) {
             ISlurryTank inputTank = processInfo.inputTank().getSlurryTank();
             if (inputTank.isEmpty()) {
-                emptyProcesses.add(processInfo);
+                if (processInfo.inputTank().getCurrent() == Current.EMPTY) {
+                    emptyProcesses.add(processInfo);
+                }
             } else {
                 SlurryStack inputStack = inputTank.getStack();
-                SlurryToItemRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(inputStack, i -> new SlurryToItemRecipeProcessInfo());
+                SlurryToItemRecipeProcessInfo recipeProcessInfo = processes.computeIfAbsent(new SlurryStack(inputStack, 1), i -> new SlurryToItemRecipeProcessInfo());
                 recipeProcessInfo.processes.add(processInfo);
                 recipeProcessInfo.totalAmount += inputStack.getAmount();
             }
         }
         if (processes.isEmpty()) {
             return;
+        }
+        for (Entry<SlurryStack, SlurryToItemRecipeProcessInfo> entry : processes.entrySet()) {
+            SlurryToItemRecipeProcessInfo info = entry.getValue();
+            long capacity = info.processes.get(0).inputTank().getSlurryTank().getCapacity();
+            info.minPerTank = Math.max(1, getNeededInput(new SlurryStack(entry.getKey(), Math.min(capacity, info.totalAmount))));
         }
         if (!emptyProcesses.isEmpty()) {
             addEmptySlurryTanksAsTargets(processes, emptyProcesses);
@@ -518,7 +588,7 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
     protected void addEmptySlurryTanksAsTargets(Map<SlurryStack, SlurryToItemRecipeProcessInfo> processes, List<MergedToItemProcessInfo> emptyProcesses) {
         for (Entry<SlurryStack, SlurryToItemRecipeProcessInfo> entry : processes.entrySet()) {
             SlurryToItemRecipeProcessInfo recipeProcessInfo = entry.getValue();
-            long minPerTank = 1;
+            long minPerTank = recipeProcessInfo.minPerTank;
             long maxTanks = recipeProcessInfo.totalAmount / minPerTank;
             if (maxTanks <= 1) {
                 continue;
@@ -531,6 +601,10 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
             int added = 0;
             List<MergedToItemProcessInfo> toRemove = new ArrayList<>();
             for (MergedToItemProcessInfo emptyProcess : emptyProcesses) {
+                SlurryStack candidate = new SlurryStack(entry.getKey(), Math.min(emptyProcess.inputTank().getSlurryTank().getCapacity(), recipeProcessInfo.totalAmount));
+                if (emptyProcess.inputTank().getCurrent() != Current.EMPTY || !inputProducesOutput(candidate, emptyProcess.outputSlot())) {
+                    continue;
+                }
                 recipeProcessInfo.processes.add(emptyProcess);
                 toRemove.add(emptyProcess);
                 added++;
@@ -553,19 +627,25 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
                 continue;
             }
             SlurryStack item = entry.getKey();
-            long maxAmount = MAX_CHEMICAL * tier.processes;
+            long maxAmount = recipeProcessInfo.processes.get(0).inputTank().getSlurryTank().getCapacity();
             long numberPerTank = recipeProcessInfo.totalAmount / processAmount;
             if (numberPerTank == maxAmount) {
                 continue;
             }
             long remainder = recipeProcessInfo.totalAmount % processAmount;
+            long minPerTank = recipeProcessInfo.minPerTank;
+            long perTankRemainder = numberPerTank % minPerTank;
+            numberPerTank -= perTankRemainder;
+            remainder += perTankRemainder * processAmount;
+            long increment = Math.min(minPerTank, maxAmount - numberPerTank);
             for (int i = 0; i < processAmount; i++) {
                 MergedToItemProcessInfo processInfo = recipeProcessInfo.processes.get(i);
                 ISlurryTank inputTank = processInfo.inputTank().getSlurryTank();
                 long sizeForTank = numberPerTank;
                 if (remainder > 0) {
-                    sizeForTank++;
-                    remainder--;
+                    long extra = Math.min(remainder, increment);
+                    sizeForTank += extra;
+                    remainder -= extra;
                 }
                 if (inputTank.isEmpty()) {
                     if (sizeForTank > 0) {
@@ -604,24 +684,28 @@ public abstract class TileEntityExtraMergedToItemFactory<RECIPE extends Mekanism
 
     protected static class GasToItemRecipeProcessInfo {
 
+        private long minPerTank = 1;
         private final List<MergedToItemProcessInfo> processes = new ArrayList<>();
         private long totalAmount;
     }
 
     protected static class InfusionToItemRecipeProcessInfo {
 
+        private long minPerTank = 1;
         private final List<MergedToItemProcessInfo> processes = new ArrayList<>();
         private long totalAmount;
     }
 
     protected static class PigmentToItemRecipeProcessInfo {
 
+        private long minPerTank = 1;
         private final List<MergedToItemProcessInfo> processes = new ArrayList<>();
         private long totalAmount;
     }
 
     protected static class SlurryToItemRecipeProcessInfo {
 
+        private long minPerTank = 1;
         private final List<MergedToItemProcessInfo> processes = new ArrayList<>();
         private long totalAmount;
     }

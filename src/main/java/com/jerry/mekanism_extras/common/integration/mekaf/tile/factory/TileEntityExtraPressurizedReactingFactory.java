@@ -51,6 +51,7 @@ import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.ChemicalSlotInfo.GasSlotInfo;
 import mekanism.common.tile.interfaces.IHasDumpButton;
+import mekanism.common.tile.machine.TileEntityPressurizedReactionChamber;
 import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.util.MekanismUtils;
 
@@ -58,6 +59,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 import com.jerry.mekaf.common.upgrade.PRCUpgradeData;
 import org.jetbrains.annotations.Contract;
@@ -70,27 +72,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
 public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAdvancedFactoryBase<PressurizedReactionRecipe> implements IHasDumpButton, ItemFluidChemicalRecipeLookupHandler<Gas, GasStack, PressurizedReactionRecipe> {
 
     public static final RecipeError NOT_ENOUGH_ITEM_INPUT_ERROR = RecipeError.create();
-    public static final RecipeError NOT_ENOUGH_FLUID_INPUT_ERROR = RecipeError.create();
-    public static final RecipeError NOT_ENOUGH_GAS_INPUT_ERROR = RecipeError.create();
     public static final RecipeError NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR = RecipeError.create();
     public static final RecipeError NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR = RecipeError.create();
     private static final List<RecipeError> TRACKED_ERROR_TYPES = List.of(
             RecipeError.NOT_ENOUGH_ENERGY,
             NOT_ENOUGH_ITEM_INPUT_ERROR,
-            NOT_ENOUGH_FLUID_INPUT_ERROR,
-            NOT_ENOUGH_GAS_INPUT_ERROR,
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_FLUID_INPUT_ERROR,
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_GAS_INPUT_ERROR,
             NOT_ENOUGH_SPACE_ITEM_OUTPUT_ERROR,
             NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR,
             RecipeError.INPUT_DOESNT_PRODUCE_OUTPUT);
     private static final Set<RecipeError> GLOBAL_ERROR_TYPES = Set.of(
             RecipeError.NOT_ENOUGH_ENERGY,
-            NOT_ENOUGH_FLUID_INPUT_ERROR,
-            NOT_ENOUGH_GAS_INPUT_ERROR,
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_FLUID_INPUT_ERROR,
+            TileEntityPressurizedReactionChamber.NOT_ENOUGH_GAS_INPUT_ERROR,
             NOT_ENOUGH_SPACE_GAS_OUTPUT_ERROR);
     private static final int BASE_DURATION = 100;
     private static final long MAX_GAS = 10_000;
@@ -139,20 +140,34 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
         ejectorComponent.setOutputData(configComponent, TransmissionType.ITEM, TransmissionType.GAS)
                 .setCanTankEject(tank -> tank != inputGasTank);
 
-        fluidInputHandler = InputHelper.getInputHandler(inputFluidTank, NOT_ENOUGH_FLUID_INPUT_ERROR);
-        gasInputHandler = InputHelper.getInputHandler(inputGasTank, NOT_ENOUGH_GAS_INPUT_ERROR);
+        fluidInputHandler = InputHelper.getInputHandler(inputFluidTank, TileEntityPressurizedReactionChamber.NOT_ENOUGH_FLUID_INPUT_ERROR);
+        gasInputHandler = InputHelper.getInputHandler(inputGasTank, TileEntityPressurizedReactionChamber.NOT_ENOUGH_GAS_INPUT_ERROR);
     }
 
     @Override
     protected void addGasTanks(ChemicalTankHelper<Gas, GasStack, IGasTank> builder, IContentsListener listener, IContentsListener updateSortingListener) {
-        builder.addTank(inputGasTank = ChemicalTankBuilder.GAS.create(MAX_GAS * tier.processes, ChemicalTankHelper.radioactiveInputTankPredicate(() -> outputGasTank),
+        builder.addTank(inputGasTank = ChemicalTankBuilder.GAS.create(MAX_GAS * tier.processes * tier.processes, ChemicalTankHelper.radioactiveInputTankPredicate(() -> outputGasTank),
                 ConstantPredicates.alwaysTrueBi(), this::containsRecipeC, ChemicalAttributeValidator.ALWAYS_ALLOW, markAllMonitorsChanged(listener)));
-        builder.addTank(outputGasTank = ChemicalTankBuilder.GAS.output(MAX_GAS * tier.processes, markAllMonitorsChanged(listener)));
+        builder.addTank(outputGasTank = ChemicalTankBuilder.GAS.output(MAX_GAS * tier.processes * tier.processes, markAllMonitorsChanged(listener)));
+    }
+
+    /** Reports missing shared inputs even before the native recipe cache can identify a complete PRC recipe. */
+    @Override
+    public BooleanSupplier getWarningCheck(RecipeError error, int processIndex) {
+        BooleanSupplier cachedWarning = super.getWarningCheck(error, processIndex);
+        if (processIndex >= 0 && processIndex < tier.processes) {
+            if (error == TileEntityPressurizedReactionChamber.NOT_ENOUGH_FLUID_INPUT_ERROR) {
+                return () -> cachedWarning.getAsBoolean() || inputFluidTank.isEmpty() && inputItemSlots.stream().anyMatch(slot -> !slot.isEmpty());
+            } else if (error == TileEntityPressurizedReactionChamber.NOT_ENOUGH_GAS_INPUT_ERROR) {
+                return () -> cachedWarning.getAsBoolean() || inputGasTank.isEmpty() && inputItemSlots.stream().anyMatch(slot -> !slot.isEmpty());
+            }
+        }
+        return cachedWarning;
     }
 
     @Override
     protected void addFluidTanks(FluidTankHelper builder, IContentsListener listener, IContentsListener updateSortingListener) {
-        builder.addTank(inputFluidTank = BasicFluidTank.input(MAX_FLUID * tier.processes, ConstantPredicates.alwaysTrue(),
+        builder.addTank(inputFluidTank = BasicFluidTank.input(MAX_FLUID * tier.processes * tier.processes, ConstantPredicates.alwaysTrue(),
                 this::containsRecipeB, markAllMonitorsChanged(listener)));
     }
 
@@ -237,7 +252,7 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
 
     public boolean inputProducesOutput(
                                        int process, @NotNull ItemStack fallbackInput, IInventorySlot outputSlot, @NotNull IGasTank outputTank, boolean updateCache) {
-        return outputTank.isEmpty() || getRecipeForInput(process, fallbackInput, outputSlot, outputTank, updateCache) != null;
+        return (outputSlot.isEmpty() && outputTank.isEmpty()) || getRecipeForInput(process, fallbackInput, outputSlot, outputTank, updateCache) != null;
     }
 
     @Contract("null, _ -> false")
@@ -256,7 +271,7 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
         if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<PressurizedReactionRecipe> cached = getCachedRecipe(process);
-            if (isCachedRecipeValid(cached, fallbackInput)) {
+            if (isCachedRecipeValid(cached, fallbackInput) && isOutputCompatible(cached.getRecipe(), fallbackInput, outputSlot, outputTank)) {
                 // Our input matches the recipe we have cached for this slot
                 return cached.getRecipe();
             }
@@ -264,15 +279,20 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
         // If there is no cached item input, or it doesn't match our fallback then it is an out of date cache, so we
         // ignore the fact that we have a cache
         PressurizedReactionRecipe foundRecipe = findRecipe(process, fallbackInput);
-        if (foundRecipe == null) {
+        if (foundRecipe == null || !isOutputCompatible(foundRecipe, fallbackInput, outputSlot, outputTank)) {
             // We could not find any valid recipe for the given item that matches the items in the current output slots
             return null;
         }
-        if (updateCache) {
-            // If we want to update the cache, then create a new cache with the recipe we found and update the cache
+        if (updateCache && (progress[process] == 0 || getCachedRecipe(process) != null)) {
+            // Preserve a missing cache with saved progress so its first lookup restores persistent recipe state.
             recipeCacheLookupMonitors[process].updateCachedRecipe(foundRecipe);
         }
         return foundRecipe;
+    }
+
+    private boolean isOutputCompatible(PressurizedReactionRecipe recipe, ItemStack input, IInventorySlot itemOutput, IGasTank gasOutput) {
+        PressurizedReactionRecipeOutput output = recipe.getOutput(input, inputFluidTank.getFluid(), inputGasTank.getStack());
+        return (itemOutput.isEmpty() || output.item().isEmpty() || ItemHandlerHelper.canItemStacksStack(itemOutput.getStack(), output.item())) && (gasOutput.isEmpty() || output.gas().isEmpty() || gasOutput.getStack().isTypeEqual(output.gas()));
     }
 
     @Nullable
@@ -296,7 +316,6 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
         if (upgradeData instanceof PRCUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(data.energySlot.serializeNBT());
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -310,6 +329,7 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
             for (ITileComponent component : getComponents()) {
                 component.read(data.components);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             inputGasTank.deserializeNBT(data.inputChemicalTank.serializeNBT());
             inputFluidTank.deserializeNBT(data.inputFluidTank.serializeNBT());
             outputGasTank.deserializeNBT(data.outputTank.serializeNBT());
@@ -386,8 +406,8 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
                     // until it is needed. That way if we have no empty slots and all our input slots are filled
                     // we don't do any extra processing here, and can properly short circuit
                     HashedItem item = entry.getKey();
-                    ItemStack largerInput = item.createStack(Math.min(item.getMaxStackSize(), recipeProcessInfo.totalCount));
                     PRCProcessInfo processInfo = recipeProcessInfo.processes.get(0);
+                    ItemStack largerInput = item.createStack(Math.min(processInfo.inputSlot().getLimit(item.getInternalStack()), recipeProcessInfo.totalCount));
                     // Try getting a recipe for our input with a larger size, and update the cache if we find one
                     PressurizedReactionRecipe recipe = getRecipeForInput(processInfo.process(), largerInput, processInfo.outputSlot, outputGasTank, true);
                     if (recipe != null) {
@@ -459,7 +479,7 @@ public class TileEntityExtraPressurizedReactingFactory extends TileEntityExtraAd
                 continue;
             }
             HashedItem item = entry.getKey();
-            int maxStackSize = item.getMaxStackSize() * 8 << tier.ordinal();
+            int maxStackSize = recipeProcessInfo.processes.get(0).inputSlot().getLimit(item.getInternalStack());
             int numberPerSlot = recipeProcessInfo.totalCount / processCount;
             if (numberPerSlot == maxStackSize) {
                 // If all the slots are already maxed out; short-circuit, no balancing is needed

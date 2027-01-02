@@ -5,7 +5,10 @@ dependencies {
 
     // Mixin (& Extras)
     annotationProcessor(variantOf(libs.mixin) { classifier("processor") })
-    api(annotationProcessor(forge.mixinExtras.common.get()))
+    compileOnly(annotationProcessor(forge.mixinExtras.common.get()))
+    // Forge's platform jar supplies the early bootstrap and the nested runtime library.
+    modLocalRuntime(forge.mixinExtras.forge)
+    jarJar(forge.mixinExtras.forge)
 
     // Recipe Viewers
     modCompileOnly(forge.bundles.jei)
@@ -24,9 +27,28 @@ dependencies {
 
     // WAILA-likes
     modCompileOnly(forge.jade)
+    modCompileOnly(forge.wthit)
+    modCompileOnly(forge.top)
+
+    // Select one inspection overlay for local runs, e.g. -PlookingAt=wthit.
+    switch (providers.gradleProperty('lookingAt').getOrElse('jade')) {
+        case 'jade':
+            modLocalRuntime(forge.jade)
+            break
+        case 'wthit':
+            modLocalRuntime(forge.wthit)
+            modLocalRuntime(forge.badpackets)
+            break
+        case 'top':
+            modLocalRuntime(forge.top)
+            break
+        case 'none':
+            break
+        default:
+            throw new GradleException('Expected -PlookingAt=jade, wthit, top or none')
+    }
 
     // Standard runtime mods //
-    modLocalRuntime(forge.jade)
     modLocalRuntime(forge.modernfix)
     modLocalRuntime(forge.ferritecore)
 

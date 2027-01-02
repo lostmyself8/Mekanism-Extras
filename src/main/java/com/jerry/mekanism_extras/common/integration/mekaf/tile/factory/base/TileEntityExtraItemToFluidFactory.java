@@ -8,7 +8,7 @@ import mekanism.api.RelativeSide;
 import mekanism.api.fluid.IExtendedFluidTank;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.providers.IBlockProvider;
-import mekanism.api.recipes.MekanismRecipe;
+import mekanism.api.recipes.ItemStackToFluidRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.inputs.IInputHandler;
@@ -28,6 +28,7 @@ import mekanism.common.tile.component.ITileComponent;
 import mekanism.common.tile.component.config.ConfigInfo;
 import mekanism.common.tile.component.config.DataType;
 import mekanism.common.tile.component.config.slot.FluidSlotInfo;
+import mekanism.common.tile.component.config.slot.InventorySlotInfo;
 import mekanism.common.upgrade.IUpgradeData;
 import mekanism.common.util.MekanismUtils;
 
@@ -42,7 +43,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +50,7 @@ import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.IntSupplier;
 
-public abstract class TileEntityExtraItemToFluidFactory<RECIPE extends MekanismRecipe> extends TileEntityExtraAdvancedFactoryBase<RECIPE> {
+public abstract class TileEntityExtraItemToFluidFactory<RECIPE extends ItemStackToFluidRecipe> extends TileEntityExtraAdvancedFactoryBase<RECIPE> {
 
     private static final int MAX_FLUID = 10_000;
 
@@ -84,7 +84,12 @@ public abstract class TileEntityExtraItemToFluidFactory<RECIPE extends MekanismR
             gasConfig.setDataType(DataType.OUTPUT, RelativeSide.RIGHT);
             gasConfig.setEjecting(true);
         }
-        configComponent.setupItemIOConfig(inputItemSlots, Collections.emptyList(), energySlot, false);
+        ConfigInfo itemConfig = configComponent.getConfig(TransmissionType.ITEM);
+        if (itemConfig != null) {
+            itemConfig.addSlotInfo(DataType.INPUT, new InventorySlotInfo(true, false, inputItemSlots));
+            itemConfig.addSlotInfo(DataType.ENERGY, new InventorySlotInfo(true, true, energySlot));
+            itemConfig.setDefaults();
+        }
     }
 
     @Override
@@ -135,13 +140,14 @@ public abstract class TileEntityExtraItemToFluidFactory<RECIPE extends MekanismR
     protected abstract boolean isCachedRecipeValid(@Nullable CachedRecipe<RECIPE> cached, @NotNull ItemStack stack);
 
     @Nullable
-    protected RECIPE getRecipeForInput(int process, @NotNull ItemStack fallbackInput, @Nullable IExtendedFluidTank outputTank, boolean updateCache) {
+    protected RECIPE getRecipeForInput(int process, @NotNull ItemStack fallbackInput, @NotNull IExtendedFluidTank outputTank, boolean updateCache) {
         if (!CommonWorldTickHandler.flushTagAndRecipeCaches) {
             // If our recipe caches are valid, grab our cached recipe and see if it is still valid
             CachedRecipe<RECIPE> cached = getCachedRecipe(process);
             if (isCachedRecipeValid(cached, fallbackInput)) {
                 // Our input matches the recipe we have cached for this slot
-                return cached.getRecipe();
+                RECIPE recipe = cached.getRecipe();
+                return outputTank.isEmpty() || outputTank.isFluidEqual(recipe.getOutput(fallbackInput)) ? recipe : null;
             }
         }
         // If there is no cached item input, or it doesn't match our fallback then it is an out of date cache, so we
@@ -151,8 +157,8 @@ public abstract class TileEntityExtraItemToFluidFactory<RECIPE extends MekanismR
             // We could not find any valid recipe for the given item that matches the items in the current output slots
             return null;
         }
-        if (updateCache) {
-            // If we want to update the cache, then create a new cache with the recipe we found and update the cache
+        if (updateCache && (progress[process] == 0 || getCachedRecipe(process) != null)) {
+            // Preserve a missing cache with saved progress so its first lookup restores persistent recipe state.
             recipeCacheLookupMonitors[process].updateCachedRecipe(foundRecipe);
         }
         return foundRecipe;
@@ -172,7 +178,6 @@ public abstract class TileEntityExtraItemToFluidFactory<RECIPE extends MekanismR
         if (upgradeData instanceof ItemToFluidUpgradeData data) {
             redstone = data.redstone;
             setControlType(data.controlType);
-            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
             sorting = data.sorting;
             energySlot.deserializeNBT(data.energySlot.serializeNBT());
             System.arraycopy(data.progress, 0, progress, 0, data.progress.length);
@@ -186,6 +191,7 @@ public abstract class TileEntityExtraItemToFluidFactory<RECIPE extends MekanismR
             for (ITileComponent component : getComponents()) {
                 component.read(data.components);
             }
+            getEnergyContainer().setEnergy(data.energyContainer.getEnergy());
         } else {
             super.parseUpgradeData(upgradeData);
         }
@@ -238,8 +244,8 @@ public abstract class TileEntityExtraItemToFluidFactory<RECIPE extends MekanismR
                     // until it is needed. That way if we have no empty slots and all our input slots are filled
                     // we don't do any extra processing here, and can properly short circuit
                     HashedItem item = entry.getKey();
-                    ItemStack largerInput = item.createStack(Math.min(item.getMaxStackSize(), recipeProcessInfo.totalCount));
                     ItemToFluidProcessInfo processInfo = recipeProcessInfo.processes.get(0);
+                    ItemStack largerInput = item.createStack(Math.min(processInfo.inputSlot().getLimit(item.getInternalStack()), recipeProcessInfo.totalCount));
                     // Try getting a recipe for our input with a larger size, and update the cache if we find one
                     RECIPE recipe = getRecipeForInput(processInfo.process(), largerInput, processInfo.outputTank, true);
                     if (recipe != null) {
@@ -311,7 +317,7 @@ public abstract class TileEntityExtraItemToFluidFactory<RECIPE extends MekanismR
                 continue;
             }
             HashedItem item = entry.getKey();
-            int maxStackSize = item.getMaxStackSize() * 8 << tier.ordinal();
+            int maxStackSize = recipeProcessInfo.processes.get(0).inputSlot().getLimit(item.getInternalStack());
             int numberPerSlot = recipeProcessInfo.totalCount / processCount;
             if (numberPerSlot == maxStackSize) {
                 // If all the slots are already maxed out; short-circuit, no balancing is needed

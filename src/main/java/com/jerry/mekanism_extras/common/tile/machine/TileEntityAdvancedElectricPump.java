@@ -111,7 +111,6 @@ public class TileEntityAdvancedElectricPump extends TileEntityMekanism implement
     @Override
     protected IFluidTankHolder getInitialFluidTanks(IContentsListener listener) {
         FluidTankHelper builder = FluidTankHelper.forSide(this::getDirection);
-        // Pump capacity and internal output speed
         builder.addTank(fluidTank = BasicFluidTank.output(10_000_000, listener), RelativeSide.TOP);
         return builder.build();
     }
@@ -168,13 +167,20 @@ public class TileEntityAdvancedElectricPump extends TileEntityMekanism implement
         }
         usedEnergy = !clientEnergyUsed.isZero();
         if (!fluidTank.isEmpty()) {
-            // Automatic output speed top the pump
-            FluidUtils.emit(Collections.singleton(Direction.UP), fluidTank, this, 1024 * (1 + upgradeComponent.getUpgrades(Upgrade.SPEED)));
+            FluidUtils.emit(Collections.singleton(Direction.UP), fluidTank, this);
         }
     }
 
     public int estimateIncrementAmount() {
-        return fluidTank.getFluid().getFluid() == MekanismFluids.HEAVY_WATER.getFluid() ? LoadConfig.extraConfig.pumpHeavyWaterAmount.get() : FluidType.BUCKET_VOLUME;
+        Fluid storedFluid = fluidTank.getFluid().getFluid();
+        if (storedFluid == Fluids.WATER) {
+            return getWaterOutputAmount();
+        }
+        return storedFluid == MekanismFluids.HEAVY_WATER.getFluid() ? LoadConfig.extraConfig.pumpHeavyWaterAmount.get() : FluidType.BUCKET_VOLUME;
+    }
+
+    private static int getWaterOutputAmount() {
+        return MekanismConfig.general.pumpWaterSources.get() ? FluidType.BUCKET_VOLUME : FluidType.BUCKET_VOLUME * 100;
     }
 
     private boolean suck() {
@@ -271,8 +277,7 @@ public class TileEntityAdvancedElectricPump extends TileEntityMekanism implement
                 // The speed of pumping heavy water
                 return MekanismFluids.HEAVY_WATER.getFluidStack(LoadConfig.extraConfig.pumpHeavyWaterAmount.get());
             }
-            // The speed of pumping water
-            return MekanismConfig.general.pumpWaterSources.get() ? new FluidStack(sourceFluid, FluidType.BUCKET_VOLUME) : new FluidStack(sourceFluid, FluidType.BUCKET_VOLUME * 100);
+            return new FluidStack(sourceFluid, getWaterOutputAmount());
         }
         if (sourceFluid == ExtraFluids.NAQUADAH_TETRAFLUORIDE.getFluid()) {
             if (hasMembrane) {

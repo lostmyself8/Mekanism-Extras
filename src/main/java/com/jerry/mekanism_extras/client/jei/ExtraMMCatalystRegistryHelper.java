@@ -22,13 +22,16 @@ public class ExtraMMCatalystRegistryHelper {
 
     public static void register(IRecipeCatalystRegistration registry) {
         register(registry, false, MoreMachineJEIRecipeType.RECYCLING, MoreMachineJEIRecipeType.PLANTING, MoreMachineJEIRecipeType.CNC_STAMPING,
-                MoreMachineJEIRecipeType.CNC_LATHING, MoreMachineJEIRecipeType.CNC_ROLLING_MILL, MoreMachineJEIRecipeType.REPLICATOR);
+                MoreMachineJEIRecipeType.CNC_LATHING, MoreMachineJEIRecipeType.CNC_ROLLING_MILL, MoreMachineJEIRecipeType.REPLICATOR, MekanismJEIRecipeType.GAS_CONVERSION);
     }
 
     public static void register(IRecipeCatalystRegistration registry, boolean needOrdinary, MekanismJEIRecipeType<?>... categories) {
         for (MekanismJEIRecipeType<?> category : categories) {
             RecipeType<?> recipeType = MekanismJEI.recipeType(category);
-            if (category == MoreMachineJEIRecipeType.RECYCLING) {
+            if (category == MekanismJEIRecipeType.GAS_CONVERSION) {
+                register(registry, recipeType, MoreMachineBlocks.PLANTING_STATION, needOrdinary);
+                register(registry, recipeType, MoreMachineBlocks.REPLICATOR, needOrdinary);
+            } else if (category == MoreMachineJEIRecipeType.RECYCLING) {
                 register(registry, recipeType, MoreMachineBlocks.RECYCLER, needOrdinary);
             } else if (category == MoreMachineJEIRecipeType.PLANTING) {
                 register(registry, recipeType, MoreMachineBlocks.PLANTING_STATION, needOrdinary);

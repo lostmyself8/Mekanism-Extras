@@ -48,18 +48,28 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraItemToFluid
 
     @Override
     protected boolean isCachedRecipeValid(@Nullable CachedRecipe<ItemStackToFluidRecipe> cached, @NotNull ItemStack stack) {
-        return cached != null && isValidInputItem(stack);
+        return cached != null && isValidInputItem(stack) && cached.getRecipe().getInput().testType(stack);
     }
 
+    @Override
     @Nullable
-    protected ItemStackToFluidRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IExtendedFluidTank outputTanks) {
-        return null;
+    protected ItemStackToFluidRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IExtendedFluidTank outputTank) {
+        ItemStackToFluidRecipe recipe = getRecipe(fallbackInput);
+        return recipe != null && (outputTank.isEmpty() || outputTank.isFluidEqual(recipe.getOutput(fallbackInput))) ? recipe : null;
     }
 
     @Override
     public boolean isValidInputItem(@NotNull ItemStack stack) {
+        return getValidFood(stack) != null;
+    }
+
+    @Nullable
+    private static FoodProperties getValidFood(@NotNull ItemStack stack) {
+        if (stack.isEmpty() || !stack.getItem().isEdible()) {
+            return null;
+        }
         FoodProperties food = stack.getFoodProperties(null);
-        return food != null && food.getNutrition() > 0;
+        return food != null && food.getNutrition() > 0 ? food : null;
     }
 
     protected int getNeededInput(ItemStackToFluidRecipe recipe, ItemStack inputStack) {
@@ -73,13 +83,13 @@ public class TileEntityExtraLiquifyingFactory extends TileEntityExtraItemToFluid
 
     @Nullable
     public ItemStackToFluidRecipe getRecipe(int cacheIndex) {
-        ItemStack stack = itemInputHandlers[cacheIndex].getInput();
-        if (stack.isEmpty() || !stack.getItem().isEdible()) {
-            return null;
-        }
-        FoodProperties food = stack.getFoodProperties(null);
-        if (food == null || food.getNutrition() == 0) {
-            // If the food provides no healing don't allow consuming it as it won't provide any paste
+        return getRecipe(itemInputHandlers[cacheIndex].getInput());
+    }
+
+    @Nullable
+    private ItemStackToFluidRecipe getRecipe(@NotNull ItemStack stack) {
+        FoodProperties food = getValidFood(stack);
+        if (food == null) {
             return null;
         }
         return new NutritionalLiquifierIRecipe(stack.getItem(), IngredientCreatorAccess.item().from(stack, 1),

@@ -34,6 +34,7 @@ public class ExtraMoreMachineBlockTypes {
             .createExtraMoreMachineFactoryMachine(() -> MoreMachineTileEntityTypes.RECYCLER, MoreMachineLang.DESCRIPTION_RECYCLER, MoreMachineFactoryType.RECYCLING)
             .withSound(MekanismSounds.PRECISION_SAWMILL)
             .withEnergyConfig(MoreMachineConfig.usage.recycler, MoreMachineConfig.storage.recycler)
+            .withSupportedUpgrades(EnumSet.of(Upgrade.SPEED, Upgrade.ENERGY, Upgrade.MUFFLING, ExtraUpgrade.STACK, ExtraUpgrade.CREATIVE))
             .build();
     // Planting Station
     public static final ExtraFactoryMachine<TileEntityPlantingStation> PLANTING_STATION = ExtraMachineBuilder

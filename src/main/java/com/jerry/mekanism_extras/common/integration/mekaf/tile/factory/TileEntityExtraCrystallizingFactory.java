@@ -2,13 +2,17 @@ package com.jerry.mekanism_extras.common.integration.mekaf.tile.factory;
 
 import com.jerry.mekanism_extras.common.integration.mekaf.tile.factory.base.TileEntityExtraMergedToItemFactory;
 
+import mekanism.api.chemical.ChemicalStack;
 import mekanism.api.chemical.ChemicalTankBuilder;
+import mekanism.api.chemical.merged.BoxedChemicalStack;
 import mekanism.api.chemical.merged.MergedChemicalTank;
+import mekanism.api.inventory.IInventorySlot;
 import mekanism.api.providers.IBlockProvider;
 import mekanism.api.recipes.ChemicalCrystallizerRecipe;
 import mekanism.api.recipes.cache.CachedRecipe;
 import mekanism.api.recipes.cache.CachedRecipe.OperationTracker.RecipeError;
 import mekanism.api.recipes.cache.ChemicalCrystallizerCachedRecipe;
+import mekanism.api.recipes.ingredients.ChemicalStackIngredient;
 import mekanism.api.recipes.inputs.BoxedChemicalInputHandler;
 import mekanism.common.lib.transmitter.TransmissionType;
 import mekanism.common.recipe.IMekanismRecipeTypeProvider;
@@ -18,7 +22,9 @@ import mekanism.common.tile.component.TileComponentEjector;
 import mekanism.common.util.MekanismUtils;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 import com.jerry.mekaf.common.upgrade.MergedToItemUpgradeData;
 import org.jetbrains.annotations.NotNull;
@@ -68,6 +74,24 @@ public class TileEntityExtraCrystallizingFactory extends TileEntityExtraMergedTo
     @Nullable
     public ChemicalCrystallizerRecipe getRecipe(int cacheIndex) {
         return getRecipeType().getInputCache().findFirstRecipe(level, mergedInputHandlers[cacheIndex].getInput());
+    }
+
+    @Override
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    protected long getNeededInput(ChemicalStack<?> input) {
+        ChemicalCrystallizerRecipe recipe = getRecipeType().getInputCache().findFirstRecipe(level, BoxedChemicalStack.box(input));
+        return recipe == null ? 1 : ((ChemicalStackIngredient) recipe.getInput()).getNeededAmount(input);
+    }
+
+    @Override
+    protected boolean inputProducesOutput(ChemicalStack<?> input, IInventorySlot outputSlot) {
+        BoxedChemicalStack boxed = BoxedChemicalStack.box(input);
+        ChemicalCrystallizerRecipe recipe = getRecipeType().getInputCache().findFirstRecipe(level, boxed);
+        if (recipe == null) {
+            return false;
+        }
+        ItemStack output = outputSlot.getStack();
+        return output.isEmpty() || ItemHandlerHelper.canItemStacksStack(output, recipe.getOutput(boxed));
     }
 
     @NotNull

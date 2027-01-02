@@ -54,7 +54,7 @@ public class TileEntityExtraPigmentExtractingFactory extends TileEntityExtraItem
     @Nullable
     protected ItemStackToPigmentRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IPigmentTank outputTanks) {
         PigmentStack output = outputTanks.getStack();
-        return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, recipe -> output.isTypeEqual(recipe.getOutput(fallbackInput)));
+        return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, recipe -> output.isEmpty() || output.isTypeEqual(recipe.getOutput(fallbackInput)));
     }
 
     @Override

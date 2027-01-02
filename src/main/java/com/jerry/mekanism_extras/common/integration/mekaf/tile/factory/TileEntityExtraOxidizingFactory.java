@@ -55,7 +55,7 @@ public class TileEntityExtraOxidizingFactory extends TileEntityExtraItemToGasFac
     @Nullable
     protected ItemStackToGasRecipe findRecipe(int process, @NotNull ItemStack fallbackInput, @NotNull IGasTank outputTanks) {
         GasStack output = outputTanks.getStack();
-        return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, recipe -> output.isTypeEqual(recipe.getOutput(fallbackInput)));
+        return getRecipeType().getInputCache().findTypeBasedRecipe(level, fallbackInput, recipe -> output.isEmpty() || output.isTypeEqual(recipe.getOutput(fallbackInput)));
     }
 
     @Override
